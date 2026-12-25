@@ -1,0 +1,495 @@
+
+'use strict';
+const $=id=>document.getElementById(id);
+const ui={home:$('home'),hud:$('hud'),panel:$('overlay'),canvas:$('world'),voice:$('voiceTrack')};
+const SKINS=[
+ {name:'松岭戎装',price:0,colors:['#38381e','#736a36','#a08b44','#67582b','#414524'],scarf:''},
+ {name:'丹霞逐日',price:18,colors:['#541f1c','#a72d1d','#ef7740','#7a241b','#431e18'],scarf:'#ffb83c'},
+ {name:'苍蓝疾风',price:45,colors:['#102534','#1d5069','#498c9b','#223959','#142637'],scarf:'#78e3df'},
+ {name:'雪峰金甲',price:80,colors:['#827056','#f6e4b9','#fffef5','#c89a52','#aa751e'],scarf:'#d13819'}
+];
+const MODES={mix:'登顶',endless:'无尽',side:'横版',back:'纵深'};
+const GOAL=600, JUMP=.99, DUCK=1.02;
+const key='dengfeng.records.v1';
+let stored=true,scores={nick:'登山客',gold:0,skins:[0],worn:0,mix:[],endless:[],side:[],back:[],sound:true};
+try{
+ const data=JSON.parse(localStorage.getItem(key));
+ if(data&&Array.isArray(data.back)&&Array.isArray(data.side)) scores={...scores,...data};
+ localStorage.setItem(key,JSON.stringify(scores));
+}catch{stored=false}
+function save(){try{localStorage.setItem(key,JSON.stringify(scores))}catch{stored=false}}
+const clamp=(a,b,c)=>Math.min(c,Math.max(a,b));
+let state='home',lastMode='mix',g,modal='',last=0,noticeT=0,clock=0,audioCtx,swipe=null;
+const view=new MountainView(ui.canvas);
+function balance(){$('balance').textContent=scores.gold;const best=scores.endless[0]?.m;$('bestRun').textContent=best?'最佳 '+best+' 米':'随机山道'}
+balance();
+function size(){view.resize();if(g&&state!=='home')view.draw(g,clock)}
+window.addEventListener('resize',size);
+size();
+function sound(f,d=.1,t='sine',vol=.05,end=f,delay=0){
+ if(!audioCtx||!scores.sound)return;
+ const c=audioCtx,a=c.createGain(),o=c.createOscillator(),now=c.currentTime+delay;
+ o.type=t;o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(end,now+d);
+ a.gain.setValueAtTime(.0001,now);a.gain.exponentialRampToValueAtTime(vol,now+.012);a.gain.exponentialRampToValueAtTime(.0001,now+d);
+ o.connect(a);a.connect(c.destination);o.start(now);o.stop(now+d+.005);
+}
+function arm(){
+ try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
+}
+function showSound(){
+ for(const b of document.querySelectorAll('.soundbtn')){
+  b.querySelector('use').setAttribute('href',scores.sound?'#sound':'#muted');b.setAttribute('aria-label',scores.sound?'关闭音效':'打开音效')
+ }
+}
+showSound();
+document.querySelectorAll('.soundbtn').forEach(b=>b.onclick=()=>{scores.sound=!scores.sound;save();showSound();arm();sound(580)});
+function voiceLabel(active){
+ $('listen').classList.toggle('playing',active);
+ $('listen').querySelector('span').textContent=active?'停止播放':'主角原声';
+ $('listen').setAttribute('aria-label',active?'停止播放':'播放主角原声');
+}
+function stopVoice(){ui.voice.pause();ui.voice.currentTime=0;voiceLabel(false)}
+ui.voice.onended=()=>voiceLabel(false);
+$('listen').onclick=()=>{if(!ui.voice.paused){stopVoice();return}
+ ui.voice.play().then(()=>voiceLabel(true)).catch(()=>voiceLabel(false));
+}
+function format(seconds){
+ const tenths=Math.floor(seconds*10+1e-6);
+ return Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+'.'+tenths%10
+}
+function notify(s,secs=1.25,bad=false){
+ const n=$('notice');n.textContent=s;n.style.opacity=1;n.classList.toggle('warn',bad);noticeT=secs
+}
+// Jump and duck are determined by the silhouette, including moving obstacles.
+const HAZARDS={
+ R:{name:'山石',jump:true,crop:[12,18,490,455],ratio:0.64},
+ H:{name:'路障',jump:true,crop:[532,123,474,314],ratio:0.49},
+ L:{name:'原木堆',jump:true,crop:[1027,134,499,280],ratio:0.5},
+ B:{name:'低树枝',jump:false,crop:[5,520,504,478],ratio:1.1},
+ T:{name:'低横梁',jump:false,crop:[521,555,493,433],ratio:0.99},
+ P:{name:'竹架',jump:false,crop:[1028,544,505,452],ratio:1.08},
+ F:{name:'落石',jump:true,crop:[12,18,490,455],ratio:0.64},
+ G:{name:'断路',jump:true,ratio:.12}
+};
+const eased=x=>{x=clamp(0,x,1);return x*x*x*(10+x*(-15+6*x))};
+const LEG=240;
+function course(mode){
+ if(mode==='endless')return [];
+ const rows=[
+ [32,'.R.'],[64,'.B.'],[94,'HH.'],[121,'.PP'],[146,'LLL'],[170,'TTT'],
+ [194,'.F.'],[218,'.P.'],[248,'G.G'],[270,'T.T'],[290,'FFF'],[314,'BB.'],
+ [337,'.PL'],[360,'H.B'],[383,'TTT'],[406,'HR.'],[428,'BFB'],[450,'RPR'],
+ [472,'.FB'],[494,'BP.'],[515,'GGG'],[536,'T.R'],[557,'LH.'],[578,'.PP']];
+ const side='RBHPLTFPGTFRPLTHBPHBGTLB';
+ return rows.map(([m,slots],i)=>{
+  const back=mode==='back'||(mode==='mix'&&(m<200||m>420));
+  return {m,slots:back?slots:'.'+side[i]+'.'};
+ }).filter(r=>mode!=='mix'||(r.m<=170||r.m>=242&&r.m<=383||r.m>=472))
+}
+function loot(mode,rows){
+ const drops=[];
+ const bolts=[76,253,348,503];
+ for(const m of bolts)if(rows.every(r=>Math.abs(r.m-m)>5))drops.push({m,l:0,kind:'bolt'});
+ let prev=0;
+ for(let i=0;i<=rows.length;i++){
+  const next=rows[i],end=next?next.m:GOAL;
+  let l=0;
+  if(next&&next.slots.includes('.')&&cameraAt(mode,end)>.99&&i%3===2){
+   l=(i%2===0?next.slots.indexOf('.'):next.slots.lastIndexOf('.'))-1
+  }
+  for(let m=prev+7;m<end-5;m+=5.25){
+   if(bolts.some(b=>Math.abs(m-b)<4.5))continue;
+   const cam=cameraAt(mode,m);
+   drops.push({m,l:cam>.99&&end-m<23?l:0,kind:'coin'})
+  }
+  prev=end
+ }
+ return drops.sort((a,b)=>a.m-b.m)
+}
+// Extend just beyond the camera. Both turns have a clear approach and exit.
+function extendRun(){
+ if(g.mode!=='endless')return;
+ const rng=()=>{let s=g.seed;s^=s<<13;s^=s>>>17;s^=s<<5;g.seed=s>>>0;return g.seed/4294967296};
+ const pick=a=>a[Math.floor(rng()*a.length)];
+ while(g.nextM<g.m+148){
+  const m=g.nextM,stage=Math.floor(m/LEG),back=stage%2===0;
+  const ramp=Math.min(1,m/1600);
+  const pool=m<90?'RBHTP':m<200?'RLHBTGP':'RHLBTPFG';
+  let type=pick(pool);
+  if(g.prevHazard===type)type=pick(pool.replace(type,''));
+  g.prevHazard=type;
+  let slots=['.',type,'.'];
+  if(back&&m>80){
+   const free=pick([0,1,2]),pattern=rng();
+   if(pattern<.23)slots[1]=type;
+   else if(pattern<.78-ramp*.26){
+    slots=[type,type,type];slots[free]='.';
+    if(rng()<.5)slots[(free+1)%3]=pick(pool);
+   }else{
+    slots=[type,type,type];
+    if(m>450&&rng()<.5)slots[free]=pick(HAZARDS[type].jump?'BPT':'RHLG')
+   }
+  }
+  g.rows.push({m,slots:slots.join('')});
+  const safe=slots.indexOf('.');
+  const target=back&&safe!==-1&&m>80?safe-1:0;
+  for(let p=g.prevM+7;p<m-5;p+=5.9){
+   const lane=m-p<22?target:0;
+   const bolt=p>=g.nextBolt;
+   if(bolt)g.nextBolt=p+110+rng()*61;
+   g.drops.push({m:p,l:lane,kind:bolt?'bolt':'coin'})
+  }
+  equipRow(g.rows[g.rows.length-1]);
+  g.prevM=m;
+  const gap=Math.ceil(30-7*ramp+rng()*5);
+  let next=m+gap;
+  const turn=(stage+1)*LEG;
+  if(next>turn-42)next=turn+48+Math.floor(rng()*6);
+  g.nextM=next
+ }
+ while(g.row>0&&g.rows[0].m<g.m-20){g.rows.shift();g.row--}
+ while(g.drops.length&&g.drops[0].m<g.m-5)g.drops.shift();
+}
+function biome(m){
+ const k=m%960;
+ return eased((k-438)/84)*(1-eased((k-875)/80));
+}
+
+function collect(dt){
+ g.boost=Math.max(0,g.boost-dt);
+ g.rush+=clamp(-dt*2.5,(g.boost>0?1:0)-g.rush,dt*3.1);
+ for(const item of g.drops){
+  if(item.m>g.m+.82)break;
+  if(item.gone||item.m<g.m-.58||Math.abs(g.x-item.l)>.54)continue;
+  if(item.bonus){
+   if(item.high?(g.lift<.68):g.action!=='s')continue;
+   g.bonusFlash=.32
+  }
+  item.gone=true;
+  if(item.kind==='coin'){
+   g.coins++;scores.gold++;save();balance();g.coinGlow=.25;
+   sound(825,.125,'sine',.038,1240);
+  }else{
+   g.boost=3.5;notify('疾风加速  +30%',1.1);
+   sound(285,.46,'triangle',.061,960);
+  }
+ }
+ g.coinGlow=Math.max(0,g.coinGlow-dt)
+}
+function controls(){
+ const side=g.cam<.5;
+ document.querySelector('[data-dir=a] span').textContent=side?'减速':'左移';
+ document.querySelector('[data-dir=d] span').textContent=side?'加速':'右移';
+ $('deskhelp').textContent=side?'A / D 调速　 W 连按二段跳　 S 下落 / 滑行　 空格 钩爪':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  滑行　 ·　 Esc  暂停';
+}
+function start(mode){
+ lastMode=mode;state='playing';modal='';arm();stopVoice();swipe=null;
+ g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
+  speed:9,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:course(mode),row:0,buffer:'',bufferT:0,turn:0,bob:0};
+ resetMotion();
+ g.drops=mode==='endless'?[]:loot(mode,g.rows);g.rows.forEach(equipRow);g.drops.sort((a,b)=>a.m-b.m);extendRun();
+ $('distanceTail').textContent=mode==='endless'?' 米':' / 600 米';
+ $('endStatus').hidden=mode!=='endless';$('startCount').hidden=true;
+ ui.hud.classList.toggle('marathon',mode==='endless');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
+ controls();ui.hud.classList.toggle('split',mode==='mix');
+ refresh();view.draw(g,clock);
+ notify(mode==='side'?'连跳两次可二段跳，空中下滑可落地':mode==='endless'?'无尽山道 · 一条命，挑战最远距离':'橙色向上跳，青色向下滑',2.25);
+ sound(330,.2);sound(495,.23,'sine',.05,495,.1);
+ last=performance.now();
+}
+function refresh(){
+ showTricks();
+ $('runCoins').textContent=g.coins;$('runGold').style.transform='scale('+(1+g.coinGlow*.55)+')';
+ $('boost').hidden=g.boost<=0;
+ if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
+ $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
+ $('progress').style.width=(g.mode==='endless'?100*(g.m%LEG)/LEG:100*g.m/GOAL)+'%';
+ if(g.mode==='endless'){
+  const zone=biome(g.m)>.5?'雪峰':'松岭';
+  $('endStatus').textContent=zone+' · 第 '+(1+Math.floor(g.m/LEG))+' 段'
+ }
+ $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['慢速','常速','快速'][g.pace+1];
+ Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
+ $('flash').style.opacity=clamp(0,g.stun*2,1);
+}
+function action(k){
+ if(state!=='playing')return;
+ if(k==='a'||k==='d'){
+  const delta=k==='a'?-1:1;
+  if(g.cam<.5){g.pace=clamp(-1,g.pace+delta,1)}
+  else{g.lane=clamp(-1,g.lane+delta,1);g.turn=(g.lane-g.x)}
+  sound(250,.09,'sine',.024,375);return
+ }
+ actVertical(k);
+}
+function tick(dt){
+ clock+=dt;g.time+=dt;
+ if((noticeT-=dt)<=0)$('notice').style.opacity=0;
+ g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
+ if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
+ g.turn+=(0-g.turn)*Math.min(1,dt*9);
+ const cruise=g.mode==='endless'?8.9+6.6*(1-Math.exp(-g.m/1050)):9+4.2*g.m/GOAL;
+ const pass=passAt(g.mode,g.m),targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.72:1);
+ const turnCap=1-eased((Math.abs(g.m-pass.mid)-14)/18);
+ g.speed=Math.min(17,targetSpeed);g.speed+=turnCap*(Math.min(10.9,g.speed)-g.speed);
+ g.m=g.mode==='endless'?g.m+dt*g.speed:Math.min(GOAL,g.m+dt*g.speed);
+ extendRun();
+ collect(dt);
+ const prevCam=g.cam;
+ g.cam=cameraAt(g.mode,g.m);
+ if((g.cam>=.5)!==(prevCam>=.5)){
+  controls();noticeT=0;
+  if(g.cam<.5)g.lane=0;
+  sound(440,.28,'sine',.04,660);
+ }
+ g.step+=dt*2*Math.PI*(1.22+g.speed*.042);
+ g.bufferT-=dt;motion(dt);
+ const r=g.rows[g.row];
+ if(r&&g.m>=r.m-1.2){
+  const type=r.slots[Math.round(g.x)+1],thing=HAZARDS[type];
+  const hit=thing&&g.action!==(thing.jump?'w':'s');
+  r.done=true;g.row++;
+  if(hit&&g.shield<=0){
+   crash(type);return
+  }else if(type!=='.'){sound(680,.09,'sine',.035,950)}
+ }
+ if(g.mode!=='endless'&&g.m>=GOAL)finish(true)
+}
+function frame(now){
+ let dt=clamp(0,(now-last)/1000,.12);last=now;
+ if(state==='countdown'&&!document.hidden){
+  g.reentry-=dt;$('startCount').textContent=Math.max(1,Math.ceil(g.reentry));
+  if(g.reentry<=0){state='playing';$('startCount').hidden=true;notify('复活成功 · 短暂无敌',1.65);sound(690,.31);dt=0}
+ }
+ if(state==='playing'){
+  while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
+  refresh();view.draw(g,clock);
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+function home(){
+ state='home';modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
+}
+function dialog(type,title,label,canClose,buttons){
+ modal=type;ui.panel.hidden=false;$('heading').textContent=title;$('eyebrow').textContent=label;
+ $('body').replaceChildren();$('actions').replaceChildren();$('closeDialog').hidden=!canClose;
+ for(const [label,f,css] of buttons){const b=document.createElement('button');b.textContent=label;b.className=css;b.onclick=f;$('actions').append(b)}
+ $('panel').scrollTop=0
+}
+// A collision stops simulation before any further pickups or score changes.
+const film=$('clip');
+const movieSource='../reward.mp4';
+let verifiedTime=0,filmError=false,viewingRound=0;
+function crash(type){
+ g.life=0;g.hits++;g.stun=0;swipe=null;$('notice').style.opacity=0;
+ sound(140,.35,'triangle',.16,38);sound(76,.3,'sine',.18,31);
+ if(g.revived){finish(false);return}
+ state='choice';const thing=HAZARDS[type];
+ dialog('revive','挑战中断',MODES[g.mode]+' · '+Math.floor(g.m)+' 米',false,[['直接结算',()=>finish(false),'soft'],['看广告复活',watchAd,'red']]);
+ const box=$('body');
+ box.innerHTML='<div class="hitTip"><canvas width="188" height="144" id="hitArt"></canvas><div><b>'+thing.name+'</b><br>'+ (thing.jump?'上滑或按 W 跳过':'下滑或按 S 滑过')+'</div></div><p>看完约 51 秒的视频，原地复活一次。</p><div class="note">每局仅一次，保留已获得的 '+g.coins+' 枚金币。</div>';
+ const a=$('hitArt').getContext('2d');
+ if(thing.crop&&view.hazards.naturalWidth){
+  const [x,y,w,h]=thing.crop,f=Math.min(175/w,130/h);
+  a.drawImage(view.hazards,x,y,w,h,(188-w*f)/2,(144-h*f)/2,w*f,h*f)
+ }else{
+  a.font='bold 35px sans-serif';a.fillStyle='#a3371a';a.fillText('↑  跳跃',23,92)
+ }
+}
+function watchAd(){
+ if(state!=='choice'||g.revived)return;
+ state='watch';modal='watch';ui.panel.hidden=true;ui.hud.hidden=true;$('watch').hidden=false;
+ verifiedTime=0;filmError=false;viewingRound++;$('remain').textContent='约 51 秒';$('seen').style.width='0%';
+ film.src=movieSource;film.playbackRate=1;film.muted=!scores.sound;
+ $('volumeAd').textContent=film.muted?'开声音':'静音';
+ playMovie()
+}
+function playMovie(){
+ if(state!=='watch')return;
+ const id=viewingRound;
+ $('playAd').textContent='暂停';$('videoInfo').textContent='看完自动复活，退出将结束本局。';
+ if(filmError){filmError=false;verifiedTime=0;film.load()}
+ film.play().catch(()=>{if(id!==viewingRound||state!=='watch')return;
+  $('playAd').textContent=filmError?'重试':'继续播放';
+  $('videoInfo').textContent=filmError?'视频加载失败，可重试或直接结算。':'请点击继续播放，完整观看后复活。'
+ })
+}
+function leaveMovie(){
+ viewingRound++;$('watch').hidden=true;film.pause();film.removeAttribute('src');film.load();ui.hud.hidden=false
+}
+function watched(){
+ const ranges=film.played;
+ let through=0;
+ for(let n=0;n<ranges.length;n++){
+  if(ranges.start(n)>through+.12)break;
+  through=Math.max(through,ranges.end(n))
+ }
+ return through
+}
+film.ontimeupdate=()=>{
+ if(state!=='watch'||!Number.isFinite(film.duration))return;
+ verifiedTime=Math.max(verifiedTime,watched());
+ $('remain').textContent='剩余 '+Math.max(0,Math.ceil(film.duration-verifiedTime))+' 秒';
+ $('seen').style.width=Math.min(100,100*verifiedTime/film.duration)+'%'
+};
+film.onseeking=()=>{
+ if(state==='watch'&&film.currentTime>Math.max(verifiedTime,watched())+.32)film.currentTime=verifiedTime
+};
+film.onratechange=()=>{if(film.playbackRate!==1)film.playbackRate=1};
+film.onpause=()=>{if(state==='watch'&&!film.ended&&!filmError)$('playAd').textContent='继续播放'};
+film.onplay=()=>{if(state==='watch')$('playAd').textContent='暂停'};
+film.onerror=()=>{if(state!=='watch'||!film.hasAttribute('src'))return;filmError=true;$('playAd').textContent='重试';$('videoInfo').textContent='视频加载失败，可重试或直接结算。'};
+film.onended=()=>{
+ if(state!=='watch'||g.revived)return;
+ const duration=film.duration;
+ if(!film.ended||!Number.isFinite(duration)||duration<50||Math.max(verifiedTime,watched())<duration-.33){
+  filmError=true;$('playAd').textContent='重试';$('videoInfo').textContent='视频未完整播放，请重新观看或结算。';return
+ }
+ g.revived=true;state='countdown';modal='';leaveMovie();
+ resetMotion();g.life=1;g.action='';g.age=0;g.bufferT=0;g.stun=0;g.lane=0;g.x=0;g.turn=0;g.boost=0;g.rush=0;g.pace=0;
+ g.reentry=3;g.shield=2.1;
+ $('startCount').hidden=false;$('startCount').textContent='3';
+ $('boost').hidden=true;refresh();view.draw(g,clock);
+ last=performance.now()
+};
+$('playAd').onclick=()=>{if(film.paused||filmError)playMovie();else film.pause()};
+$('volumeAd').onclick=()=>{film.muted=!film.muted;$('volumeAd').textContent=film.muted?'开声音':'静音'};
+$('leaveAd').onclick=()=>{if(state==='watch'){state='choice';leaveMovie();finish(false)}};
+function backgroundPause(){
+ if(state==='watch'){film.pause();$('videoInfo').textContent='视频已暂停，点击继续播放。'}
+ else if(state==='countdown'){g.reentry=3}
+ else pause()
+}
+
+function pause(){
+ if(state!=='playing')return;
+ state='paused';swipe=null;
+ dialog('pause','暂歇片刻',MODES[g.mode]+' · 松风岭',true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
+ $('body').innerHTML='<b>'+Math.floor(g.m)+(g.mode==='endless'?' 米　':' / 600 米　')+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>向下滑或按 S 滑过青色障碍<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>金环亮起时点钩爪或按空格荡过':'切换山道')+'</p>'
+}
+function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();last=performance.now()}}
+function compare(a,b){return b.m-a.m||a.time-b.time}
+function finish(win){
+ if(state==='finished')return;
+ state='finished';$('notice').style.opacity=0;
+ const mode=g.mode,t=+(g.time+g.penalty).toFixed(2),entry={m:Math.floor(g.m),time:t,nick:scores.nick,date:new Date().toLocaleDateString('zh-CN')};
+ const table=scores[mode];table.push(entry);table.sort(compare);table.splice(10);balance();
+ const rank=table.indexOf(entry)+1;
+ save();
+ if(win)[392,494,587,784,988].forEach((n,i)=>sound(n,.4,'triangle',.08,n,i*.115));
+ dialog('result',win?'成功登顶':mode==='endless'?'本次征程':'再接再厉',MODES[mode]+' · '+(mode==='endless'?'山道挑战':'松风岭'),false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(mode),'red']]);
+ drawResult(entry,rank,win);
+}
+function drawResult(entry,rank,win){
+ const summary=$('body');
+ summary.innerHTML='<div class="stats"><div>跑过距离<b>'+entry.m+' 米</b></div><div>总用时<b>'+format(entry.time)+'</b></div><div>复活<b>'+(g.revived?'1 次':'未使用')+'</b></div></div><p class="best">本局获得 '+g.coins+' 金币　·　'+(rank?'本模式第 '+rank+' 名':win?'再次征服松风岭':'本次未进入前十')+'</p>';
+ if(rank){
+  const lb=document.createElement('label'),input=document.createElement('input');
+  lb.className='name';lb.textContent='榜上昵称';input.maxLength=10;input.value=entry.nick;input.placeholder='登山客';input.autocomplete='off';
+  input.oninput=()=>{scores.nick=entry.nick=input.value.trim()||'登山客';save()};lb.append(input);summary.append(lb);
+ }
+ const p=document.createElement('p');p.className='note';p.textContent=stored?'成绩已保存在本机，修改昵称会自动保存。':'浏览器未开放存储，成绩仅在本次打开时保留。';
+ summary.append(p);
+ const feedback=document.createElement('div');feedback.className='feedback';
+ feedback.innerHTML='<label for="opinion">试玩感受</label><textarea id="opinion" rows="2" maxlength="480" placeholder="哪里最好玩？镜头切换、操作或难度有什么可以改进的？"></textarea><button type="button" id="copyReply">复制试玩反馈</button><div role="status" class="note">复制后请粘贴发给邀请你的人，意见不会自动发送。</div>';
+ summary.append(feedback);
+ const message=feedback.querySelector('textarea'),note=feedback.querySelector('[role=status]');
+ const intro='《睡衣登山》'+MODES[g.mode]+' · '+entry.m+' 米 · 用时 '+format(entry.time)+' · '+g.coins+' 金币';
+ feedback.querySelector('button').onclick=async()=>{
+  const txt=message.value.trim();
+  if(!txt){message.focus();note.textContent='先写下你的感受，再复制给朋友吧。';return}
+  const report=txt.startsWith(intro)?txt:intro+'\n'+txt;
+  try{
+   await navigator.clipboard.writeText(report);
+   note.textContent='成绩和意见已复制，请粘贴发给邀请你的人。';
+  }catch{
+   message.value=report;message.focus();message.select();message.setSelectionRange(0,report.length);
+   note.textContent='浏览器限制了自动复制，请手动复制选中的内容。';
+  }
+ };
+
+}
+function rankings(mode){
+ stopVoice();
+ const prev=state==='finished'&&modal==='result'?{body:Array.from($('body').childNodes),buttons:Array.from($('actions').childNodes),heading:$('heading').textContent,label:$('eyebrow').textContent}:null;
+ function close(){if(prev){dialog('result',prev.heading,prev.label,false,[]);$('body').append(...prev.body);$('actions').append(...prev.buttons)}else home()}
+ dialog('rank','本机排行榜','松风岭 · 前十名',true,[['返回',close,'teal']]);
+ const tabs=document.createElement('div');tabs.className='tabs';const area=document.createElement('div');
+ $('body').append(tabs,area);
+ function show(which){
+  Array.from(tabs.children).forEach(b=>b.classList.toggle('active',b.dataset.tab===which));
+  area.innerHTML='';
+  if(!scores[which].length){area.innerHTML='<p style="padding:25px 0">山道还没有足迹<br>来留下第一条成绩吧</p>'}
+  else{
+   const t=document.createElement('table');
+   t.innerHTML='<thead><tr><th>名次</th><th>昵称</th><th>距离</th><th>用时</th><th>日期</th></tr></thead>';
+   const body=t.createTBody();
+   scores[which].forEach((e,i)=>{const r=body.insertRow();[i+1,e.nick,which!=='endless'&&e.m===600?'登顶':e.m+' 米',format(e.time),String(e.date).replace(/^\d{4}\//,'')].forEach(s=>r.insertCell().textContent=s)});
+   area.append(t);
+  }
+  const p=document.createElement('p');p.className='note';p.textContent='距离优先，同距离用时短者在前。每局最多复活一次。'+(stored?'':' 当前记录仅本次有效。');area.append(p)
+ }
+ for(const [id,name] of Object.entries(MODES)){const b=document.createElement('button');b.textContent=name;b.dataset.tab=id;b.onclick=()=>show(id);tabs.append(b)}
+ show(mode)
+}
+$('pause').onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();pause()}};
+$('pause').onclick=pause;
+$('ranks').onclick=()=>rankings(lastMode);
+$('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();action(b.dataset.dir)};b.onclick=e=>{if(e.detail===0)action(b.dataset.dir)}});
+bindHook();
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('input,textarea'))return;
+ if(state==='watch'||state==='choice'||state==='countdown')return;
+ if(e.code==='Space'&&state==='playing')e.preventDefault();
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==='Escape'||e.code==='KeyP'){
+  if(state==='playing')pause();else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
+ }
+ const k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:g?.cam<.001?'hook':'w'})[e.code];
+ if(k&&state==='playing'){e.preventDefault();action(k)}
+});
+ui.canvas.onpointerdown=e=>{
+ if(state!=='playing')return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+ ui.canvas.setPointerCapture(e.pointerId)
+};
+function gesture(e){
+ if(!swipe||e.pointerId!==swipe.id)return;
+ const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>=Math.max(16,Math.min(34,Math.min(innerWidth,innerHeight)*.045))){
+  action(Math.abs(dx)>Math.abs(dy)?dx<0?'a':'d':dy<0?'w':'s');swipe=null
+ }
+}
+ui.canvas.onpointermove=gesture;ui.canvas.onpointerup=e=>{gesture(e);swipe=null};ui.canvas.onpointercancel=()=>swipe=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){backgroundPause();stopVoice()}});
+window.addEventListener('blur',backgroundPause);
+function shop(){
+ stopVoice();dialog('shop','皮肤商店','持有 '+scores.gold+' 金币',true,[['返回首页',home,'teal']]);
+ const grid=document.createElement('div');grid.className='skinGrid';$('body').append(grid);
+ SKINS.forEach((outfit,id)=>{
+  const cell=document.createElement('div'),preview=document.createElement('canvas'),btn=document.createElement('button');
+  const own=scores.skins.includes(id),on=scores.worn===id,canBuy=scores.gold>=outfit.price;
+  preview.width=260;preview.height=232;
+  cell.className='outfit'+(on?' selected':'');grid.append(cell);
+  const ctx=preview.getContext('2d');
+  ctx.fillStyle='#59432824';ctx.beginPath();ctx.ellipse(129,211,70,9,0,0,Math.PI*2);ctx.fill();
+  paintRunner(ctx,{step:.86,turn:0,action:'',skin:id},124,209,188,.04,0,0);
+  const label=document.createElement('b');label.textContent=outfit.name;
+  btn.textContent=on?'已穿戴':own?'穿戴':canBuy?outfit.price+' 金币兑换':'还差 '+(outfit.price-scores.gold)+' 金币';
+  btn.disabled=on||(!own&&!canBuy);
+  btn.onclick=()=>{
+   if(!scores.skins.includes(id)){
+    if(scores.gold<outfit.price)return;
+    scores.gold-=outfit.price;scores.skins.push(id);
+   }
+   scores.worn=id;save();balance();arm();sound(620,.24,'sine',.06,930);shop()
+  };
+  cell.append(preview,label,btn)
+ });
+ const p=document.createElement('p');p.className='note';p.textContent=stored?'沿途拾取金币，兑换后自动穿戴。所有模式通用。':'当前浏览器限制存储，皮肤与金币仅本次有效。';$('body').append(p)
+}
+$('shop').onclick=shop;
+
+

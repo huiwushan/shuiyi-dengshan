@@ -1,0 +1,38 @@
+# 睡衣登山 · V1.2
+
+在松风岭跑完 600 米，或在无尽山道挑战自己的最远距离。支持电脑键盘和手机触控，金币、皮肤与排行榜保存在当前浏览器。
+
+**[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/)**　·　[反馈问题或提出想法](https://github.com/huiwushan/shuiyi-dengshan/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)　·　[查看待合并的修改](https://github.com/huiwushan/shuiyi-dengshan/pulls)
+
+## 怎么玩
+
+| 动作 | 电脑 | 手机 |
+| --- | --- | --- |
+| 跳跃、滑行 | W、S | 上滑、下滑 |
+| 纵深换道、横版调速 | A、D | 左滑、右滑 |
+| 横版二段跳、快速下落 | 空中再按 W 或按 S | 空中再上滑或下滑 |
+| 横版钩爪 | 金环发亮时按空格 | 点亮起的钩爪按钮 |
+
+每局一条命，第一次碰撞后可以看完视频原地复活一次。普通路线只用跳跃和滑行也能通过。
+
+## 第一次参与
+
+1. 查看[已有任务](https://github.com/huiwushan/shuiyi-dengshan/issues)，也可以从下方方向选一项，先开一个 Issue 描述打算怎么改。
+2. 点击 **Fork** 创建自己的副本，下载或克隆到电脑，浏览器打开 `src/index.html` 就能试玩。开发时无需服务器。
+3. 修改源码，按[协作说明](CONTRIBUTING.md)测试和打包，再提交 Pull Request 供维护者审核。
+
+| 想改的内容 | 从这里开始 |
+| --- | --- |
+| 障碍判定、道具、无尽模式、复活 | [game.js](src/game.js) |
+| 视角切换、二段跳、钩爪 | [moves.js](src/moves.js) |
+| 山景、道路、障碍、云层转场 | [art.js](src/art.js) |
+| 人物动作和着装 | [runner.js](src/runner.js) |
+| 菜单、移动端按钮 | [index.html](src/index.html) 和 [style.css](src/style.css) |
+
+## 可以从这些方向入手
+
+- **手机测试**　记录机型、屏幕方向和出问题的米数，特别留意 200 米和 420 米附近的视角切换。
+- **关卡设计**　设计一段可以只用跳、滑通过的山道，同时为熟练玩家安排空中金币路线。
+- **美术与交互**　检查雪峰和松岭背景下的障碍轮廓，在小屏上验证动作提示是否清晰。
+
+根目录的 `index.html` 是发布产物。请在 `src/` 中修改源码。游戏中的图片、语音、视频未单独授予其他用途的使用许可。
