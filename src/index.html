@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>睡衣登山 · 夜城飞索 · V1.3</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。挑战 600 米登顶赛和随机无尽山道。">
+<title>睡衣登山 · 昼夜无尽 · V1.4</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -32,7 +32,7 @@
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V1.3</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V1.4</span></div>
  <div class="tools">
  <button id="shop" aria-label="皮肤商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="listen" aria-label="播放主角原声"><svg><use href="#voice"/></svg><span>主角原声</span></button>
@@ -42,11 +42,10 @@
  </header>
  <div class="menu">
   <div class="wordmark"><h1>睡衣登山</h1><span class="seal">跑酷</span></div>
-  <div class="tagline">越山石 · 荡夜城 · 逐云巅</div>
+  <div class="tagline">昼夜交替 · 越跑越快</div>
   <div id="choices">
-   <button class="route red" data-mode="mix"><svg><use href="#runner"/></svg><b>开始登山</b><span>600 米登顶</span></button>
-   <button class="route teal" data-mode="endless"><svg><use href="#loop"/></svg><b>无尽模式</b><span id="bestRun">随机山道</span></button>
-   <div class="practices"><button class="teal" data-mode="side"><svg><use href="#runner"/></svg>夜城横版</button><button class="teal" data-mode="back"><svg><use href="#road"/></svg>纵深练习</button></div>
+   <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>无尽开跑</b><span id="bestRun">挑战最远距离</span></button>
+   <div class="journey">松风岭　→　高楼飞索　→　雪峰<br>每 100 米自动提速 · 按住空格或钩索摆荡</div>
   </div>
  </div>
  <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>调速 / 换道</span></div>
@@ -58,7 +57,7 @@
    <div id="life" aria-label="一条生命"><svg><use href="#heart"/></svg></div>
    <span id="modeLabel"></span><div id="runGold"><span class="gold"></span><b id="runCoins">0</b></div>
   </div>
-  <div class="track"><div class="metrics"><span><b id="meters">0</b><span id="distanceTail"> / 600 米</span></span><span id="timer">0:00.0</span></div><div id="endStatus" hidden></div><div class="rail"><i></i><i></i><div id="progress"></div><svg><use href="#flag"/></svg></div></div>
+  <div class="track"><div class="metrics"><span><b id="meters">0</b><span id="distanceTail"> 米</span></span><span id="timer">0:00.0</span></div><div id="endStatus" hidden></div><div class="rail"><i></i><i></i><div id="progress"></div><svg><use href="#flag"/></svg></div></div>
   <div class="tools"><button class="soundbtn circle" aria-label="关闭音效"><svg><use href="#sound"/></svg></button><button id="pause" class="circle" aria-label="暂停"><svg><use href="#pauseic"/></svg></button></div>
  </div>
  <div id="startCount" hidden></div><div id="boost" hidden>⚡ 加速　<span id="seconds"></span></div><div id="notice" role="status"></div>

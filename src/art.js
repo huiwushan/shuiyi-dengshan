@@ -155,7 +155,7 @@ class MountainView{
    c.translate(w/2,ty-h*.038*(f-.5));c.font='bold '+size+'px "Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle';
    c.fillStyle='#103853dc';c.beginPath();c.roundRect(-tw/2,-size*1.03,tw,2*size,size);c.fill();
    c.strokeStyle='#fff1bc';c.lineWidth=1.5;c.stroke();
-   c.fillStyle='#fff6d9';c.fillText(side?'飞越夜城':'重回山道',0,0);
+   c.fillStyle='#fff6d9';c.fillText(side?'飞越楼群':'重回山道',0,0);
    for(const x of [-1,1])this.oval(x*size*2.51,0,3,3,'#ffca46')
   }
   c.restore()
@@ -167,10 +167,15 @@ class MountainView{
   const u=Math.max(w*.58,h),sunX=w*.78,sunY=h*(.382+.025*motion),sunR=Math.min(h*.093,w*.126);
   c.save();c.globalAlpha=fade;
   c.fillStyle=this.gradient(0,.68*h,'#101942','#393573','#a74e83','#ff7f66','#ffce85','#ea7076');c.fillRect(0,0,w,h);
+  const light=daylight(g.m);
+  c.globalAlpha=fade*(1-light.warm)*(1-light.night);
+  c.fillStyle=this.gradient(0,h*.66,'#2377c4','#7bd9fb','#fff6d1');c.fillRect(0,0,w,h);
+  c.globalAlpha=fade*(1-light.night);
   const halo=c.createRadialGradient(sunX,sunY,0,sunX,sunY,sunR*3.7);
   halo.addColorStop(0,'#fffaad');halo.addColorStop(.36,'#ffb33888');halo.addColorStop(1,'#ff793900');
   this.oval(sunX,sunY,sunR*3.7,sunR*3.7,halo);
   this.oval(sunX,sunY,sunR,sunR,this.gradient(sunY-sunR,sunY+sunR,'#fffee5','#ffdb87'));
+  c.globalAlpha=fade;
   for(let i=1;i<37;i++){
    const x=((rnd(i+6)*2-g.m*.0007)%1+1)%1*w,y=rnd(i*2.1)*h*.46;
    const d=(.05+rnd(i*3.2)*.22)*u;
@@ -399,7 +404,7 @@ class MountainView{
   const c=this.c,w=this.w,h=this.h,q=g.cam;
   c.save();c.fillStyle='#f8e1ad';c.fillRect(0,0,w,h);
   if(g.stun>0)c.translate(Math.sin(t*74)*g.stun*5,Math.cos(t*83)*g.stun*4);
-  const snow=g.mode==='endless'?biome(g.m):0;
+  const snow=biome(g.m);
   const turn=passAt(g.mode,g.m),bh=Math.max(h*1.02,w*.53)*(1+.042*turn.power),bw=Math.max(w*1.08,bh*1.83);
   const bx=clamp(w-bw,w*(.5+.155*(1-q)-(reduceMotion.matches?0:.028*g.flow))-bw*.34-7*g.x+.034*w*Math.sin(g.m*.007),0),by=-1;
   if(this.bg.naturalWidth){
@@ -412,6 +417,29 @@ class MountainView{
    c.fillStyle=this.gradient(h*.29,h*.8,'#d4faff00','#d2f8ffcb','#96dfef9c');c.fillRect(0,h*.29,w,h*.52);c.restore()
   }
   this.city(g,t,eased((.92-q)/.8));
+  const {night,warm}=daylight(g.m);
+  c.save();
+  if(warm>.001){
+   c.globalAlpha=warm*.68;
+   c.fillStyle=this.gradient(0,h*.62,'#733274','#ff8156','#ffbf6733');
+   c.fillRect(0,0,w,h)
+  }
+  if(night>.001){
+   c.globalAlpha=night;
+   c.fillStyle=this.gradient(0,h*.75,'#030924','#10194bee','#1d336c99','#29488455');
+   c.fillRect(0,0,w,h);
+   for(let i=1;i<86;i++){
+    const x=rnd(i+43)*w,y=rnd(5*i)*h*.32,r=.5+rnd(i*9)*.95;
+    this.oval(x,y,r,r,'#eaf7ffbc')
+   }
+   const x=w*.75,y=h*.225,r=Math.min(w,h)*.052;
+   const glow=c.createRadialGradient(x,y,r,x,y,r*3);
+   glow.addColorStop(0,'#b8ebff66');glow.addColorStop(1,'#7bbcff00');
+   this.oval(x,y,3*r,3*r,glow);
+   this.oval(x,y,r,r,'#f4fbff');
+   for(const [dx,dy,s] of [[-.4,.35,.22],[-.54,-.11,.12],[.35,-.43,.15]])this.oval(x+dx*r,y+dy*r,r*s,r*s,'#deeefa')
+  }
+  c.restore();
   this.passage(g,false);
   this.trail(g,t);
   this.passage(g,true);
@@ -438,7 +466,7 @@ class MountainView{
  // At yaw zero the view is orthographic. Perspective grows with yaw.
  trail(g,t){
   const c=this.c,w=this.w,h=this.h,q=g.cam,theta=q*Math.PI/2,S=Math.sin(theta),C=Math.cos(theta);
-  const snow=g.mode==='endless'?biome(g.m):0;
+  const snow=biome(g.m);
   const zoom=reduceMotion.matches?0:(1-q)*g.flow,liftCam=reduceMotion.matches?0:(1-q)*g.rise;
   const mix=(a,b)=>a+(b-a)*q,scale=w/31*(1-.105*zoom),lane=Math.min(h*.265,w*.213);
   const sweep=passAt(g.mode,g.m).power;
@@ -532,7 +560,7 @@ class MountainView{
      }else if(j%2===0&&q>0){
       c.save();c.globalAlpha*=S;obj(2.08,'rock',1+rnd(n-5)*.7,.57+rnd(n-5)*.43,.14,s===1);c.restore()
      }
-     if(j%6===3&&(j<199||g.mode==='endless')&&g.rows.every(r=>Math.abs(r.m-(g.m+d))>4)){
+     if(j%6===3&&g.rows.every(r=>Math.abs(r.m-(g.m+d))>4)){
       const a=project(d,s*1.72);this.flag(a.x,a.y,a.u*(.79+.36*S),t,s<0)
      }
      obj(1.88,'grass',.55+.28*S,.29+.2*S,.048,s===1);
@@ -544,23 +572,6 @@ class MountainView{
      }
     }])
    }
-  }
-  if(g.mode!=='endless'&&g.m>540){
-   const d=600-g.m,a=project(d);
-   objects.push([a.z+.005,()=>{
-    const post=project(d,-1.55);
-    this.flag(post.x,post.y,2.24*size*post.k,t,true);
-    if(q>.98){
-     const right=project(d,1.55);
-     this.flag(right.x,right.y,2.24*size*right.k,t,false);
-     this.line(post.x,post.y,right.x,right.y,'#fff4cd',a.u*.063);
-     this.line(post.x,post.y-1.65*a.u,right.x,right.y-1.65*a.u,'#7d471b',a.u*.02);
-     for(let j=-5;j<=5;j++){
-      const X=a.x+j*a.u*.28,Y=a.y-1.65*a.u;
-      this.poly([[X-.14*a.u,Y],[X+.14*a.u,Y],[X,Y+.28*a.u]],j%2?'#c43919':'#f2af41')
-     }
-    }
-   }])
   }
   for(const it of g.drops){
    const d=it.m-g.m;

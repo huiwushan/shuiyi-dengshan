@@ -1,12 +1,11 @@
 'use strict';
 // Camera is driven by distance, so pause, frame rate and resuming all keep the exact pose.
 function passAt(mode,m){
- const mid=mode==='mix'?(m<310?200:420):mode==='endless'?Math.max(1,Math.round(m/LEG))*LEG:-500;
+ const mid=Math.max(1,Math.round(m/LEG))*LEG;
  const f=clamp(0,(m-mid+22)/44,1);
- return {mid,f,power:Math.sin(Math.PI*f)**2,side:mode==='mix'?mid===200:(mid/LEG)%2===1};
+ return {mid,f,power:Math.sin(Math.PI*f)**2,side:(mid/LEG)%2===1};
 }
 function cameraAt(mode,m){
- if(mode==='side'||mode==='back')return +(mode==='back');
  const {f,side}=passAt(mode,m);
  const v=f*f*(3-2*f);
  return side?1-v:v

@@ -261,3 +261,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #hud #notice{max-width:96vw;text-align:center;white-space:normal;width:max-content}
 @media(max-width:360px){#touchpad .padpair{gap:5px}#touchpad button{width:14.3vw;height:14.3vw}}
 
+
+.journey{color:#fffae8;background:#142f37db;text-align:center;font-size:clamp(12px,min(1.23vw,2.34vh),21px);line-height:1.85;border-radius:12px;padding:1.2vh 0;border:1px solid #ffe0a166}
+@media(max-aspect-ratio:1/1){.journey{font-size:min(3.6vw,2.1vh)}}
+

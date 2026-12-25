@@ -8,8 +8,14 @@ const SKINS=[
  {name:'苍蓝疾风',price:45,colors:['#102534','#1d5069','#498c9b','#223959','#142637'],scarf:'#78e3df'},
  {name:'雪峰金甲',price:80,colors:['#827056','#f6e4b9','#fffef5','#c89a52','#aa751e'],scarf:'#d13819'}
 ];
-const MODES={mix:'登顶',endless:'无尽',side:'横版',back:'纵深'};
-const GOAL=600, DUCK=1.02;
+const MODES={endless:'无尽'};
+function daylight(m){
+ const phase=m%800,light=Math.cos(phase*Math.PI/400);
+ return {night:eased((.32-light)/.91),warm:Math.pow(1-light*light,3),
+  label:light>.4?'白天':light<-.4?'黑夜':phase<400?'黄昏':'黎明'}
+}
+function rollingSpeed(m){return Math.min(18,8+m/100)}
+const DUCK=1.02;
 const key='dengfeng.records.v1';
 let stored=true,scores={nick:'登山客',gold:0,skins:[0],worn:0,mix:[],endless:[],side:[],back:[],sound:true};
 try{
@@ -19,9 +25,9 @@ try{
 }catch{stored=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(scores))}catch{stored=false}}
 const clamp=(a,b,c)=>Math.min(c,Math.max(a,b));
-let state='home',lastMode='mix',g,modal='',last=0,noticeT=0,clock=0,audioCtx,swipe=null;
+let state='home',lastMode='endless',g,modal='',last=0,noticeT=0,clock=0,audioCtx,swipe=null;
 const view=new MountainView(ui.canvas);
-function balance(){$('balance').textContent=scores.gold;const best=scores.endless[0]?.m;$('bestRun').textContent=best?'最佳 '+best+' 米':'随机山道'}
+function balance(){$('balance').textContent=scores.gold;const best=scores.endless[0]?.m;$('bestRun').textContent=best?'最佳 '+best+' 米':'挑战最远距离'}
 balance();
 function size(){view.resize();if(g&&state!=='home')view.draw(g,clock)}
 window.addEventListener('resize',size);
@@ -74,42 +80,8 @@ const HAZARDS={
 };
 const eased=x=>{x=clamp(0,x,1);return x*x*x*(10+x*(-15+6*x))};
 const LEG=240;
-function course(mode){
- if(mode==='endless')return [];
- const rows=[
- [32,'.R.'],[64,'.B.'],[94,'HH.'],[121,'.PP'],[146,'LLL'],[170,'TTT'],
- [194,'.F.'],[218,'.P.'],[248,'G.G'],[270,'T.T'],[290,'FFF'],[314,'BB.'],
- [337,'.PL'],[360,'H.B'],[383,'TTT'],[406,'HR.'],[428,'BFB'],[450,'RPR'],
- [472,'.FB'],[494,'BP.'],[515,'GGG'],[536,'T.R'],[557,'LH.'],[578,'.PP']];
- const side='RBHPLTFPGTFRPLTHBPHBGTLB';
- return rows.map(([m,slots],i)=>{
-  const back=mode==='back'||(mode==='mix'&&(m<200||m>420));
-  return {m,slots:back?slots:'.'+side[i]+'.'};
- }).filter(r=>mode!=='mix'||(r.m<=170||r.m>=242&&r.m<=383||r.m>=472))
-}
-function loot(mode,rows){
- const drops=[];
- const bolts=[76,253,348,503];
- for(const m of bolts)if(rows.every(r=>Math.abs(r.m-m)>5))drops.push({m,l:0,kind:'bolt'});
- let prev=0;
- for(let i=0;i<=rows.length;i++){
-  const next=rows[i],end=next?next.m:GOAL;
-  let l=0;
-  if(next&&next.slots.includes('.')&&cameraAt(mode,end)>.99&&i%3===2){
-   l=(i%2===0?next.slots.indexOf('.'):next.slots.lastIndexOf('.'))-1
-  }
-  for(let m=prev+7;m<end-5;m+=5.25){
-   if(bolts.some(b=>Math.abs(m-b)<4.5))continue;
-   const cam=cameraAt(mode,m);
-   drops.push({m,l:cam>.99&&end-m<23?l:0,kind:'coin'})
-  }
-  prev=end
- }
- return drops.sort((a,b)=>a.m-b.m)
-}
-// Extend just beyond the camera. Both turns have a clear approach and exit.
 function extendRun(){
- if(g.mode!=='endless')return;
+
  const rng=()=>{let s=g.seed;s^=s<<13;s^=s>>>17;s^=s<<5;g.seed=s>>>0;return g.seed/4294967296};
  const pick=a=>a[Math.floor(rng()*a.length)];
  while(g.nextM<g.m+148){
@@ -142,7 +114,7 @@ function extendRun(){
   }
   equipRow(g.rows[g.rows.length-1]);
   g.prevM=m;
-  const gap=Math.ceil(30-7*ramp+rng()*5);
+  const gap=Math.ceil(31+rng()*5);
   let next=m+gap;
   const turn=(stage+1)*LEG;
   if(next>turn-42)next=turn+48+Math.floor(rng()*6);
@@ -183,18 +155,18 @@ function controls(){
  document.querySelector('[data-dir=d] span').textContent=side?'加速':'右移';
  $('deskhelp').textContent=side?'A / D 调速　 W 连按二段跳　 S 下落 / 滑行　 按住空格摆荡，松手飞出':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
-function start(mode){
+function start(){
+ const mode='endless';
  lastMode=mode;state='playing';modal='';arm();stopVoice();swipe=null;
  g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
-  speed:9,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:course(mode),row:0,turn:0,bob:0};
+  speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
- g.drops=mode==='endless'?[]:loot(mode,g.rows);g.rows.forEach(equipRow);g.drops.sort((a,b)=>a.m-b.m);extendRun();
- $('distanceTail').textContent=mode==='endless'?' 米':' / 600 米';
- $('endStatus').hidden=mode!=='endless';$('startCount').hidden=true;
- ui.hud.classList.toggle('marathon',mode==='endless');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
- controls();ui.hud.classList.toggle('split',mode==='mix');
+ g.drops=[];extendRun();
+ $('endStatus').hidden=false;$('startCount').hidden=true;
+ ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
+ controls();
  refresh();view.draw(g,clock);
- notify(mode==='side'?'按住钩索摆荡，松开飞出，下滑快落':mode==='endless'?'无尽山道 · 一条命，挑战最远距离':'橙色向上跳，青色向下滑',2.25);
+ notify('每 100 米提速 1 米/秒 · 昼夜自动交替',2.45);
  sound(330,.2);sound(495,.23,'sine',.05,495,.1);
  last=performance.now();
 }
@@ -204,12 +176,9 @@ function refresh(){
  $('boost').hidden=g.boost<=0;
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
  $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
- $('progress').style.width=(g.mode==='endless'?100*(g.m%LEG)/LEG:100*g.m/GOAL)+'%';
- if(g.mode==='endless'){
-  const zone=g.cam<.5?'夜城':biome(g.m)>.5?'雪峰':'松岭';
-  $('endStatus').textContent=zone+' · 第 '+(1+Math.floor(g.m/LEG))+' 段'
- }
- $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['慢速','常速','快速'][g.pace+1];
+ $('progress').style.width=(100*(g.m%LEG)/LEG)+'%';
+ $('endStatus').textContent=daylight(g.m).label+' · '+g.speed.toFixed(1)+' 米/秒'
+ $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['减速','渐速','加速'][g.pace+1];
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
  $('flash').style.opacity=clamp(0,g.stun*2,1);
 }
@@ -229,12 +198,10 @@ function tick(dt){
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
- const cruise=g.mode==='endless'?8.9+6.6*(1-Math.exp(-g.m/1050)):9+4.2*g.m/GOAL;
- const pass=passAt(g.mode,g.m),targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.72:1);
- const turnCap=1-eased((Math.abs(g.m-pass.mid)-14)/18);
- const pace=Math.min(17,targetSpeed);
- advance(dt,pace+turnCap*(Math.min(10.9,pace)-pace));
- g.m=g.mode==='endless'?g.m+dt*g.speed:Math.min(GOAL,g.m+dt*g.speed);
+ const cruise=rollingSpeed(g.m);
+ const targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.72:1);
+ advance(dt,Math.min(21,targetSpeed));
+ g.m+=dt*g.speed;
  extendRun();
  collect(dt);
  const prevCam=g.cam;
@@ -256,7 +223,6 @@ function tick(dt){
    crash(type);return
   }else if(type!=='.'){sound(680,.09,'sine',.035,950)}
  }
- if(g.mode!=='endless'&&g.m>=GOAL)finish(true)
 }
 function frame(now){
  let dt=clamp(0,(now-last)/1000,.12);last=now;
@@ -289,9 +255,9 @@ let verifiedTime=0,filmError=false,viewingRound=0;
 function crash(type){
  g.life=0;g.hits++;g.stun=0;swipe=null;$('notice').style.opacity=0;
  sound(140,.35,'triangle',.16,38);sound(76,.3,'sine',.18,31);
- if(g.revived){finish(false);return}
+ if(g.revived){finish();return}
  state='choice';const thing=HAZARDS[type];
- dialog('revive','挑战中断',MODES[g.mode]+' · '+Math.floor(g.m)+' 米',false,[['直接结算',()=>finish(false),'soft'],['看广告复活',watchAd,'red']]);
+ dialog('revive','挑战中断',MODES[g.mode]+' · '+Math.floor(g.m)+' 米',false,[['直接结算',()=>finish(),'soft'],['看广告复活',watchAd,'red']]);
  const box=$('body');
  box.innerHTML='<div class="hitTip"><canvas width="188" height="144" id="hitArt"></canvas><div><b>'+thing.name+'</b><br>'+ (thing.jump?'上滑或按 W 跳过':'下滑或按 S 滑过')+'</div></div><p>看完约 51 秒的视频，原地复活一次。</p><div class="note">每局仅一次，保留已获得的 '+g.coins+' 枚金币。</div>';
  const a=$('hitArt').getContext('2d');
@@ -360,7 +326,7 @@ film.onended=()=>{
 };
 $('playAd').onclick=()=>{if(film.paused||filmError)playMovie();else film.pause()};
 $('volumeAd').onclick=()=>{film.muted=!film.muted;$('volumeAd').textContent=film.muted?'开声音':'静音'};
-$('leaveAd').onclick=()=>{if(state==='watch'){state='choice';leaveMovie();finish(false)}};
+$('leaveAd').onclick=()=>{if(state==='watch'){state='choice';leaveMovie();finish()}};
 function backgroundPause(){
  wind(0);
  if(state==='watch'){film.pause();$('videoInfo').textContent='视频已暂停，点击继续播放。'}
@@ -371,25 +337,24 @@ function backgroundPause(){
 function pause(){
  if(state!=='playing')return;
  detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 夜城':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+(g.mode==='endless'?' 米　':' / 600 米　')+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
+ dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 楼群':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
 }
 function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();last=performance.now()}}
 function compare(a,b){return b.m-a.m||a.time-b.time}
-function finish(win){
+function finish(){
  if(state==='finished')return;
  state='finished';$('notice').style.opacity=0;
  const mode=g.mode,t=+(g.time+g.penalty).toFixed(2),entry={m:Math.floor(g.m),time:t,nick:scores.nick,date:new Date().toLocaleDateString('zh-CN')};
  const table=scores[mode];table.push(entry);table.sort(compare);table.splice(10);balance();
  const rank=table.indexOf(entry)+1;
  save();
- if(win)[392,494,587,784,988].forEach((n,i)=>sound(n,.4,'triangle',.08,n,i*.115));
- dialog('result',win?'成功登顶':mode==='endless'?'本次征程':'再接再厉',MODES[mode]+' · '+(mode==='endless'?'山道挑战':'松风岭'),false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(mode),'red']]);
- drawResult(entry,rank,win);
+ dialog('result','本次征程',MODES[mode]+' · '+'山道挑战',false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(mode),'red']]);
+ drawResult(entry,rank);
 }
-function drawResult(entry,rank,win){
+function drawResult(entry,rank){
  const summary=$('body');
- summary.innerHTML='<div class="stats"><div>跑过距离<b>'+entry.m+' 米</b></div><div>总用时<b>'+format(entry.time)+'</b></div><div>复活<b>'+(g.revived?'1 次':'未使用')+'</b></div></div><p class="best">本局获得 '+g.coins+' 金币　·　'+(rank?'本模式第 '+rank+' 名':win?'再次征服松风岭':'本次未进入前十')+'</p>';
+ summary.innerHTML='<div class="stats"><div>跑过距离<b>'+entry.m+' 米</b></div><div>总用时<b>'+format(entry.time)+'</b></div><div>复活<b>'+(g.revived?'1 次':'未使用')+'</b></div></div><p class="best">本局获得 '+g.coins+' 金币　·　'+(rank?'本模式第 '+rank+' 名':'本次未进入前十')+'</p>';
  if(rank){
   const lb=document.createElement('label'),input=document.createElement('input');
   lb.className='name';lb.textContent='榜上昵称';input.maxLength=10;input.value=entry.nick;input.placeholder='登山客';input.autocomplete='off';
@@ -431,7 +396,7 @@ function rankings(mode){
    const t=document.createElement('table');
    t.innerHTML='<thead><tr><th>名次</th><th>昵称</th><th>距离</th><th>用时</th><th>日期</th></tr></thead>';
    const body=t.createTBody();
-   scores[which].forEach((e,i)=>{const r=body.insertRow();[i+1,e.nick,which!=='endless'&&e.m===600?'登顶':e.m+' 米',format(e.time),String(e.date).replace(/^\d{4}\//,'')].forEach(s=>r.insertCell().textContent=s)});
+   scores[which].forEach((e,i)=>{const r=body.insertRow();[i+1,e.nick,e.m+' 米',format(e.time),String(e.date).replace(/^\d{4}\//,'')].forEach(s=>r.insertCell().textContent=s)});
    area.append(t);
   }
   const p=document.createElement('p');p.className='note';p.textContent='距离优先，同距离用时短者在前。每局最多复活一次。'+(stored?'':' 当前记录仅本次有效。');area.append(p)
