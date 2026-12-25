@@ -28,6 +28,11 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   let a=gait([31,15,-12,-26,-7,27,59,51],t),b=gait([-5,-21,-31,-68,-104,-96,-48,3],t);
   a=lerp(lerp(a,s<0?-2:68,jump),s<0?54:83,slide)*rad;
   b=lerp(lerp(b,s<0?-91:-12,jump),s<0?100:84,slide)*rad;
+  if(g.flow&&!slide){
+   const float=g.flow*Math.min(1,air*2.4);
+   a=lerp(a,(s>0?60:-24)*rad+g.lean*.48,float);
+   b=lerp(b,(s>0?-18:-104)*rad+g.lean*.42,float)
+  }
   return {s,a,b,k:41*Math.sin(a),z:41*Math.cos(a),f:41*Math.sin(a)+40*Math.sin(b),h:41*Math.cos(a)+40*Math.cos(b)}
  });
  let hip=-(Math.max(...legs.map(v=>v.h))+9+Math.max(0,-Math.cos(g.step*2-.5))*6);
@@ -55,7 +60,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   c.restore()
  }
  if(!back){leg(legs[0]);leg(legs[1])}else{legs.slice().sort((a,b)=>b.f-a.f).forEach(leg)}
- const tilt=g.hook?-.1:lerp(.19+jump*.08,-1.04,slide);
+ const tilt=g.hook?-.27*g.hook.angle:lerp(.19+jump*.08+(g.flow||0)*(.35-.25*g.lean||0),-1.04,slide);
  c.save();c.rotate(tilt*cos);c.translate(0,slide*11*sin);
  function arm(s){
   const far=s<0&&!back;
@@ -66,7 +71,9 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   const el=[s*(30+6*swing)*sin+Math.sin(a)*29*cos,lerp(sh[1]+Math.cos(a)*29,-20-swing*8,yaw)];
   const fist=[s*(36+swing*7)*sin+(Math.sin(a)*29+Math.sin(b)*25)*cos,el[1]+lerp(Math.cos(b)*25,-9-swing*5,yaw)];
   if(g.hook&&s===1){
-   el[0]=14;el[1]=-70;fist[0]=23;fist[1]=-95
+   const a=g.hook.angle;
+   el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);
+   fist[0]=-36*Math.sin(a);fist[1]=-46-46*Math.cos(a)
   }
   bone(sh,el,9.8,7.9,far?pal[0]:pal[1],far?pal[1]:pal[2]);
   oval(...el,7.6,7.8,pal[1]);

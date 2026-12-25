@@ -9,7 +9,7 @@ const SKINS=[
  {name:'雪峰金甲',price:80,colors:['#827056','#f6e4b9','#fffef5','#c89a52','#aa751e'],scarf:'#d13819'}
 ];
 const MODES={mix:'登顶',endless:'无尽',side:'横版',back:'纵深'};
-const GOAL=600, JUMP=.99, DUCK=1.02;
+const GOAL=600, DUCK=1.02;
 const key='dengfeng.records.v1';
 let stored=true,scores={nick:'登山客',gold:0,skins:[0],worn:0,mix:[],endless:[],side:[],back:[],sound:true};
 try{
@@ -37,6 +37,7 @@ function arm(){
  try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
 }
 function showSound(){
+ if(!scores.sound)wind(0);
  for(const b of document.querySelectorAll('.soundbtn')){
   b.querySelector('use').setAttribute('href',scores.sound?'#sound':'#muted');b.setAttribute('aria-label',scores.sound?'关闭音效':'打开音效')
  }
@@ -180,12 +181,12 @@ function controls(){
  const side=g.cam<.5;
  document.querySelector('[data-dir=a] span').textContent=side?'减速':'左移';
  document.querySelector('[data-dir=d] span').textContent=side?'加速':'右移';
- $('deskhelp').textContent=side?'A / D 调速　 W 连按二段跳　 S 下落 / 滑行　 空格 钩爪':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  滑行　 ·　 Esc  暂停';
+ $('deskhelp').textContent=side?'A / D 调速　 W 连按二段跳　 S 下落 / 滑行　 按住空格摆荡，松手飞出':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
 function start(mode){
  lastMode=mode;state='playing';modal='';arm();stopVoice();swipe=null;
  g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
-  speed:9,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:course(mode),row:0,buffer:'',bufferT:0,turn:0,bob:0};
+  speed:9,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:course(mode),row:0,turn:0,bob:0};
  resetMotion();
  g.drops=mode==='endless'?[]:loot(mode,g.rows);g.rows.forEach(equipRow);g.drops.sort((a,b)=>a.m-b.m);extendRun();
  $('distanceTail').textContent=mode==='endless'?' 米':' / 600 米';
@@ -193,7 +194,7 @@ function start(mode){
  ui.hud.classList.toggle('marathon',mode==='endless');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
  controls();ui.hud.classList.toggle('split',mode==='mix');
  refresh();view.draw(g,clock);
- notify(mode==='side'?'连跳两次可二段跳，空中下滑可落地':mode==='endless'?'无尽山道 · 一条命，挑战最远距离':'橙色向上跳，青色向下滑',2.25);
+ notify(mode==='side'?'按住钩索摆荡，松开飞出，下滑快落':mode==='endless'?'无尽山道 · 一条命，挑战最远距离':'橙色向上跳，青色向下滑',2.25);
  sound(330,.2);sound(495,.23,'sine',.05,495,.1);
  last=performance.now();
 }
@@ -205,7 +206,7 @@ function refresh(){
  $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(g.mode==='endless'?100*(g.m%LEG)/LEG:100*g.m/GOAL)+'%';
  if(g.mode==='endless'){
-  const zone=biome(g.m)>.5?'雪峰':'松岭';
+  const zone=g.cam<.5?'夜城':biome(g.m)>.5?'雪峰':'松岭';
   $('endStatus').textContent=zone+' · 第 '+(1+Math.floor(g.m/LEG))+' 段'
  }
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['慢速','常速','快速'][g.pace+1];
@@ -231,7 +232,8 @@ function tick(dt){
  const cruise=g.mode==='endless'?8.9+6.6*(1-Math.exp(-g.m/1050)):9+4.2*g.m/GOAL;
  const pass=passAt(g.mode,g.m),targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.72:1);
  const turnCap=1-eased((Math.abs(g.m-pass.mid)-14)/18);
- g.speed=Math.min(17,targetSpeed);g.speed+=turnCap*(Math.min(10.9,g.speed)-g.speed);
+ const pace=Math.min(17,targetSpeed);
+ advance(dt,pace+turnCap*(Math.min(10.9,pace)-pace));
  g.m=g.mode==='endless'?g.m+dt*g.speed:Math.min(GOAL,g.m+dt*g.speed);
  extendRun();
  collect(dt);
@@ -243,11 +245,12 @@ function tick(dt){
   sound(440,.28,'sine',.04,660);
  }
  g.step+=dt*2*Math.PI*(1.22+g.speed*.042);
- g.bufferT-=dt;motion(dt);
+ motion(dt);flight(dt);
  const r=g.rows[g.row];
  if(r&&g.m>=r.m-1.2){
   const type=r.slots[Math.round(g.x)+1],thing=HAZARDS[type];
-  const hit=thing&&g.action!==(thing.jump?'w':'s');
+  const safe=thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
+  const hit=thing&&!safe;
   r.done=true;g.row++;
   if(hit&&g.shield<=0){
    crash(type);return
@@ -263,15 +266,17 @@ function frame(now){
  }
  if(state==='playing'){
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
-  refresh();view.draw(g,clock);
+  refresh();view.draw(g,clock);wind(g.flow<.035?0:g.flow);
  }
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
 function home(){
+ wind(0);
  state='home';modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
 }
 function dialog(type,title,label,canClose,buttons){
+ wind(0);
  modal=type;ui.panel.hidden=false;$('heading').textContent=title;$('eyebrow').textContent=label;
  $('body').replaceChildren();$('actions').replaceChildren();$('closeDialog').hidden=!canClose;
  for(const [label,f,css] of buttons){const b=document.createElement('button');b.textContent=label;b.className=css;b.onclick=f;$('actions').append(b)}
@@ -347,7 +352,7 @@ film.onended=()=>{
   filmError=true;$('playAd').textContent='重试';$('videoInfo').textContent='视频未完整播放，请重新观看或结算。';return
  }
  g.revived=true;state='countdown';modal='';leaveMovie();
- resetMotion();g.life=1;g.action='';g.age=0;g.bufferT=0;g.stun=0;g.lane=0;g.x=0;g.turn=0;g.boost=0;g.rush=0;g.pace=0;
+ resetMotion();g.life=1;g.action='';g.age=0;g.stun=0;g.lane=0;g.x=0;g.turn=0;g.boost=0;g.rush=0;g.pace=0;
  g.reentry=3;g.shield=2.1;
  $('startCount').hidden=false;$('startCount').textContent='3';
  $('boost').hidden=true;refresh();view.draw(g,clock);
@@ -357,6 +362,7 @@ $('playAd').onclick=()=>{if(film.paused||filmError)playMovie();else film.pause()
 $('volumeAd').onclick=()=>{film.muted=!film.muted;$('volumeAd').textContent=film.muted?'开声音':'静音'};
 $('leaveAd').onclick=()=>{if(state==='watch'){state='choice';leaveMovie();finish(false)}};
 function backgroundPause(){
+ wind(0);
  if(state==='watch'){film.pause();$('videoInfo').textContent='视频已暂停，点击继续播放。'}
  else if(state==='countdown'){g.reentry=3}
  else pause()
@@ -364,9 +370,9 @@ function backgroundPause(){
 
 function pause(){
  if(state!=='playing')return;
- state='paused';swipe=null;
- dialog('pause','暂歇片刻',MODES[g.mode]+' · 松风岭',true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+(g.mode==='endless'?' 米　':' / 600 米　')+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>向下滑或按 S 滑过青色障碍<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>金环亮起时点钩爪或按空格荡过':'切换山道')+'</p>'
+ detach();state='paused';swipe=null;
+ dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 夜城':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
+ $('body').innerHTML='<b>'+Math.floor(g.m)+(g.mode==='endless'?' 米　':' / 600 米　')+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
 }
 function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();last=performance.now()}}
 function compare(a,b){return b.m-a.m||a.time-b.time}
@@ -448,7 +454,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP'){
   if(state==='playing')pause();else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
  }
- const k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:g?.cam<.001?'hook':'w'})[e.code];
+ const k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:g?.cam<=.001?'hook':'w'})[e.code];
  if(k&&state==='playing'){e.preventDefault();action(k)}
 });
 ui.canvas.onpointerdown=e=>{
