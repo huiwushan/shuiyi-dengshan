@@ -1,0 +1,52 @@
+name: Merge iyoyovo game branches
+on:
+  push:
+    branches-ignore: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: merge-game-branches
+  cancel-in-progress: false
+jobs:
+  integrate:
+    if: github.repository == 'huiwushan/shuiyi-dengshan' && (github.event_name != 'push' || (github.event.sender.id == 151429892 && !github.event.deleted))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check pushed revisions and merge without force
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            jq -r '[.ref,.after]|@tsv' "$GITHUB_EVENT_PATH" > candidates
+          else
+            gh api "$repo/events?per_page=100" --jq '.[]|select(.type=="PushEvent" and .actor.id==151429892)|[.payload.ref,.payload.head]|@tsv' > candidates
+          fi
+          failures=0
+          changed=0
+          while IFS=$'\t' read -r ref sha; do
+            [[ "$ref" == refs/heads/* && "$ref" != refs/heads/main && "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+            encoded=$(jq -nr --arg name "${ref#refs/heads/}" '$name|@uri')
+            live=$(gh api "$repo/branches/$encoded" --jq .commit.sha 2>/dev/null) || continue
+            [[ "$sha" == "$live" ]] || continue
+            ahead=$(gh api "$repo/compare/main...$sha" --jq .ahead_by)
+            [[ "$ahead" != 0 ]] || continue
+            if gh api "$repo/merges" -f base=main -f head="$sha" -f commit_message="Integrate iyoyovo game update $sha" --silent; then
+              echo "Merged $sha" >> "$GITHUB_STEP_SUMMARY"
+              changed=1
+            else
+              echo "::error::Could not merge $sha. Resolve conflicts on the source branch."
+              failures=1
+            fi
+          done < candidates
+          if [[ "$changed" == 1 ]]; then
+            gh api -X POST "$repo/pages/builds" --silent
+          fi
+          echo "Checked $(wc -l < candidates) candidate pushes" >> "$GITHUB_STEP_SUMMARY"
+          exit "$failures"
