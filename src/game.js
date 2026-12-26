@@ -42,7 +42,28 @@ function sound(f,d=.1,t='sine',vol=.05,end=f,delay=0){
 function arm(){
  try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
 }
+const scoreTrack=new Audio();
+scoreTrack.preload='metadata';
+scoreTrack.loop=true;
+scoreTrack.volume=.88;
+scoreTrack.src='../summit.mp3';
+let playingScore=false;
+function syncScore(reset=false){
+ const desired=state==='playing'&&!document.hidden;
+ if(reset)scoreTrack.currentTime=0;
+ if(!reset&&desired===playingScore)return;
+ playingScore=desired;
+ if(desired)scoreTrack.play().catch(()=>{});
+ else scoreTrack.pause()
+}
+document.addEventListener('visibilitychange',()=>syncScore());
+function retryTrack(){
+ if(playingScore&&scoreTrack.paused&&!scoreTrack.error)scoreTrack.play().catch(()=>{})
+}
+document.addEventListener('pointerdown',retryTrack);
+document.addEventListener('keydown',retryTrack);
 function showSound(){
+ scoreTrack.muted=!scores.sound;
  if(!scores.sound)wind(0);
  for(const b of document.querySelectorAll('.soundbtn')){
   b.querySelector('use').setAttribute('href',scores.sound?'#sound':'#muted');b.setAttribute('aria-label',scores.sound?'关闭音效':'打开音效')
@@ -157,7 +178,7 @@ function controls(){
 }
 function start(){
  const mode='endless';
- lastMode=mode;state='playing';modal='';arm();stopVoice();swipe=null;
+ lastMode=mode;state='playing';modal='';arm();stopVoice();syncScore(true);swipe=null;
  g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
@@ -234,6 +255,7 @@ function frame(now){
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   refresh();view.draw(g,clock);wind(g.flow<.035?0:g.flow);
  }
+ syncScore();
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
@@ -340,7 +362,7 @@ function pause(){
  dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 楼群':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
 }
-function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();last=performance.now()}}
+function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();syncScore();last=performance.now()}}
 function compare(a,b){return b.m-a.m||a.time-b.time}
 function finish(){
  if(state==='finished')return;
