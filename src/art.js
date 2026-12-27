@@ -422,7 +422,7 @@ class MountainView{
   const {from,to,age,duration,opening}=g.scene;
   const c=this.c,w=this.w,h=this.h,f=Math.min(1,age/duration),pan=eased((f-.26)/.6);
   const unit=Math.min(w*.41,h*.49),floor=h*.77;
-  const names=['蒋介石','阳','钢甲'];
+  const names=['蒋介石','阳','灭霸'];
   c.save();c.fillStyle='#334d57';c.fillRect(0,0,w,h);
   const bg=this.bg,W=Math.max(w*1.3,2*h);
   if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.2+.29*f),0,W,h);
@@ -437,12 +437,22 @@ class MountainView{
   const player=(role,x,size,phase)=>{
    this.oval(x,floor,size*.4,size*.038,'#10182090');
    paintRunner(c,{...g,portrait:role,turn:0,step:age*11+phase,cut:0,action:'',hook:null,flow:0,skin:0},x,floor,size,0,0,0);
+   if(x<40||x>w-40)return;
    c.font='bold '+Math.max(13,unit*.092)+'px sans-serif';c.textAlign='center';c.fillStyle='#091c2bde';
    c.beginPath();c.roundRect(x-39,floor-size-39,78,28,12);c.fill();
    c.fillStyle='#ffdf9e';c.fillText(names[role],x,floor-size-19)
   };
   const xa=opening?.15+.19*eased(f*2):.37-.52*pan;
   const xb=opening?.56+.22*eased(f):.86-.36*pan;
+  if(to===2){
+   const x=w*xb,y=floor-unit*.55,r=unit*.68;
+   const aura=c.createRadialGradient(x,y,0,x,y,r);aura.addColorStop(0,'#c4a5ffcd');aura.addColorStop(1,'#7337ff00');
+   this.oval(x,y,r,r,aura);
+   for(let j=0;j<24;j++){
+    const p=(f+rnd(j))%1;
+    this.oval(x+(rnd(j+41)-.5)*r*1.44,y+r*(.9-p*2),2,2,['#f9b743','#84fff3','#e0baff'][j%3])
+   }
+  }
   player(to,w*xb,unit*(opening?.72:.65+.35*pan),2);
   player(from,w*xa,unit*(opening?1:1-.25*pan),0);
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;

@@ -15,7 +15,7 @@ for (const file of ['cover.webp', 'voice.mp3', 'peaks.webp','city.webp','forest.
   html = html.replaceAll(file, 'data:' + mime + ';base64,' + fs.readFileSync('src/' + file, 'base64'));
 }
 if (!fs.existsSync('reward.mp4') || !html.includes("'reward.mp4'")) throw Error('Check reward.mp4');
-for(const clip of ['yang','summit','armor'])if(!fs.existsSync(clip+'.mp3'))throw Error('Missing '+clip);
+for(const clip of ['yang','summit','thanos'])if(!fs.existsSync(clip+'.mp3'))throw Error('Missing '+clip);
 if (process.argv.includes('--check')) {
   if (fs.readFileSync('index.html', 'utf8') !== html) throw Error('Run node build.cjs first');
   console.log('OK: index.html matches src/');

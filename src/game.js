@@ -45,7 +45,7 @@ function arm(){
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
 scoreTrack.volume=.88;
-const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['armor','钢甲 · 追风',2,'钢甲']];
+const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['thanos','灭霸 · 无限手套',2,'灭霸']];
 const audioRoot='../';
 let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
