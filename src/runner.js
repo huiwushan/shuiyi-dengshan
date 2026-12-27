@@ -3,7 +3,8 @@
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const role=g.portrait||0;
- const style=SKINS[g.skin||0],pal=role&&g.skin===0?SKINS[[0,2,1,3][role]].colors:style.colors;
+ const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
+ const pal=g.skin?style.colors:yang?['#516965','#98bbaf','#dce8dc','#fff3d6','#25414f']:armor?['#101e34','#204363','#599999','#73e9e9','#e89240']:style.colors;
  if(g.cut>0){
   c.save();c.translate(X,Y-H*.55);
   const f=1-g.cut/1.55;
@@ -50,11 +51,13 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  function leg(L){
   const {s,a,b,k,z,f,h}=L,far=!back&&s<0,x=s*(2+sin*8);
   const knee=[s*12*sin+k*cos,z-k*.12*sin],ankle=[s*(10+slide*7)*sin+f*cos,h-f*.16*sin];
+  if(yang){bone([x,0],knee,12,9,"#1b2532","#536174");bone(knee,ankle,9,6,"#1b2532","#394351");oval(...knee,9,9,"#252d38")}else{
   bone([x,0],knee,12.5,8.7,far?pal[0]:pal[1],far?pal[1]:pal[2]);
   oval(...knee,8.6,8.5,far?pal[0]:pal[1]);
   bone(knee,ankle,8.4,5.9,far?'#302218':'#4d2c1f','#88532f');
   c.save();c.translate(...knee);c.rotate(-b*cos);
   path([[-9,-3],[9,-3],[8,4],[-8,5]],'#392619');path([[-7,-2],[8,-2],[7,0],[-7,0]],'#946238',null);c.restore();
+  }
   c.save();c.translate(...ankle);
   if(!back){
    c.rotate((Math.max(0,-b-.26)-slide*.96)*cos);c.scale(.53+.47*cos,1);
@@ -84,20 +87,25 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);
    fist[0]=-36*Math.sin(a);fist[1]=-46-46*Math.cos(a)
   }
+  if(armor)oval(...sh,16,13,'#6accca');
   bone(sh,el,9.8,7.9,far?pal[0]:pal[1],far?pal[1]:pal[2]);
   oval(...el,7.6,7.8,pal[1]);
   if(!back||swing<0){
    oval(...fist,7.3,7.3,'#8b4928');oval(fist[0]+1,fist[1]-1,6,6,'#e8a164');
-   bone(el,[lerp(el[0],fist[0],.82),lerp(el[1],fist[1],.82)],8,6.7,far?pal[0]:pal[1],pal[2]);
+   bone(el,[lerp(el[0],fist[0],.82),lerp(el[1],fist[1],.82)],8,6.7,yang?'#d49367':far?pal[0]:pal[1],yang?'#ffcd95':pal[2]);
   }
   oval(...sh,9.7,9.7,far?pal[0]:pal[1])
  }
  if(!back)arm(-1);else{arm(-1);arm(1)}
- const width=17+7*sin;
+ const width=(armor?24:17)+7*sin;
  c.save();
  if(slide)c.translate(0,slide*11*sin);
  path([[-width+4,6],[-width+2,-9],[-width,-42],[-width+1,-51],[-9,-57],[9,-57],[width,-51],[width+1,-36],[width-3,-14],[width,6]],grad(-width,width,...pal.slice(0,4)));
  path([[-width,-38],[-12,-35],[-3,-18],[-width+4,-22],[2,-11],[-width+4,-9]],'#3a37216b',null);
+ if(yang){
+  path([[-14,-26],[-2,-40],[4,-33],[10,-38],[15,-25],[4,-30],[0,-27],[-3,-32]],'#183953',null);
+  if(!back)arm(1)
+ }else{
  path([[-width+3,-16],[width-2,-16],[width-2,-8],[-width+3,-8]],grad(-width,width,'#39261a','#7b4121','#502a19'));
  path([[-width+4,-16],[width-3,-16],[width-3,-14],[-width+4,-14]],'#ad7337',null);
  if(back){
@@ -113,6 +121,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[d-9,-53],[d+8,-54],[d+8,-49],[d-9,-48]],pal[4]);
   for(let i=-1;i<=1;i++)oval(d+i*5,-51,1.7,1.5,'#efb951')
  }
+ }
  path([[-11,-62],[11,-62],[12,-53],[-10,-52]],'#252b1c');
  if(style.scarf){
   const wind=Math.sin(g.step*1.1),a=-59*cos-19,b=-39+8*wind;
@@ -122,7 +131,24 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  c.translate(sin*wave*1.7+2*cos,-73);
  c.rotate(-tilt*.86*cos);
- if(role){
+ if(yang){
+  c.scale(1.13,1.13);
+  oval(0,-1,15,17,'#22242c');
+  if(!back){
+   path([[-9,-9],[6,-14],[13,-8],[14,0],[17,4],[14,5],[12,13],[8,15],[-2,14],[-9,8]],grad(-9,16,'#b76a44','#ffca93','#ffe0ba'));
+   oval(-6,3,4,5,'#d99263');oval(9,0,1.5,2,'#1b2231');
+   path([[6,8],[13,7],[10,10]],'#a74537',null)
+  }
+  path([[-14,7],[-19,-2],[-16,-9],[-21,-10],[-12,-13],[-14,-18],[-3,-16],[1,-21],[13,-16],[19,-9],[12,-11],[15,-6],[4,-11],[-4,-6],[-6,3],[-10,1],[-11,9]],grad(-15,14,'#0f1624','#293445','#111420'));
+  if(back)oval(0,3,14,11,'#1a2231');
+  path([[-15,-8],[-2,-16],[6,-15],[-4,-13]],'#617085',null);
+  c.strokeStyle='#161925';c.lineWidth=2.3;
+  if(!back){
+   c.beginPath();c.roundRect(2,-5,14,10,3);c.stroke();
+   c.beginPath();c.moveTo(2,-3);c.lineTo(-9,-2);c.stroke();
+   path([[4,-4],[10,-4],[6,1]],'#fff9',null)
+  }else{for(const side of [-1,1]){oval(side*15,2,2.8,4.2,'#ffbb8a');c.fillStyle='#151c23';c.fillRect(side*15-2,-3,4,3)}}
+ }else if(role){
   const shell=['','#278b98','#c95a24','#435696'][role];
   oval(0,-2,17,18,'#102130');
   oval(0,-3,16,16,grad(-16,16,'#152039',shell,'#eaf9ff'));

@@ -270,3 +270,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #broadcast.air{animation:onair 2.8s both}
 @keyframes onair{0%,100%{opacity:0}12%,82%{opacity:1}0%{translate:0 10px}20%,80%{translate:0 0}100%{translate:0 -8px}}
 @media(prefers-reduced-motion:reduce){#broadcast{translate:none!important}}
+
+#skipShot{position:absolute;right:5%;bottom:6%;color:white;background:#0a203cc9;border-radius:22px;font-size:14px;padding:11px 18px;z-index:26;pointer-events:auto}
+#hud.cutscene #touchpad,#hud.cutscene #deskhelp,#hud.cutscene #notice,#hud.cutscene #boost,#hud.cutscene #broadcast{display:none!important}
+@media(max-aspect-ratio:1/1){#poster{background-position:98% 28%}}

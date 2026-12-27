@@ -418,7 +418,49 @@ class MountainView{
   paintRunner(c,g,x,feet,h,back,air,duck);
   c.restore()
  }
+ chase(g){
+  const {from,to,age,duration,opening}=g.scene;
+  const c=this.c,w=this.w,h=this.h,f=Math.min(1,age/duration),pan=eased((f-.26)/.6);
+  const unit=Math.min(w*.41,h*.49),floor=h*.77;
+  const names=['蒋介石','阳','钢甲'];
+  c.save();c.fillStyle='#334d57';c.fillRect(0,0,w,h);
+  const bg=this.bg,W=Math.max(w*1.3,2*h);
+  if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.2+.29*f),0,W,h);
+  c.fillStyle=this.gradient(0,h,'#051931bf','#001e3111','#051524c9');c.fillRect(0,0,w,h);
+  for(let j=0;j<10;j++){
+   const x=w*((j/9+2-age*.24)%1.1-.05);
+   this.sprite('tree',x,floor,h*.29,h*(.26+.21*rnd(j)))
+  }
+  c.fillStyle=this.gradient(floor-9,h,'#d4af7c','#533a32','#0b1e28');c.fillRect(0,floor-9,w,h-floor+9);
+  this.line(0,floor-9,w,floor-9,'#fee3aa',3);
+  for(let i=0;i<18;i++){const x=w*((i/18+6-age*.87)%1);this.line(x,floor+12,x+w*.033,floor+12,'#ffeab688',4)}
+  const player=(role,x,size,phase)=>{
+   this.oval(x,floor,size*.4,size*.038,'#10182090');
+   paintRunner(c,{...g,portrait:role,turn:0,step:age*11+phase,cut:0,action:'',hook:null,flow:0,skin:0},x,floor,size,0,0,0);
+   c.font='bold '+Math.max(13,unit*.092)+'px sans-serif';c.textAlign='center';c.fillStyle='#091c2bde';
+   c.beginPath();c.roundRect(x-39,floor-size-39,78,28,12);c.fill();
+   c.fillStyle='#ffdf9e';c.fillText(names[role],x,floor-size-19)
+  };
+  const xa=opening?.15+.19*eased(f*2):.37-.52*pan;
+  const xb=opening?.56+.22*eased(f):.86-.36*pan;
+  player(to,w*xb,unit*(opening?.72:.65+.35*pan),2);
+  player(from,w*xa,unit*(opening?1:1-.25*pan),0);
+  c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
+  c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
+  c.fillText(opening?'阳，快追上蒋介石！':f<.52?'前方发现了'+names[to]+'！':'接下来，操控'+names[to],w*.5,h*.222);
+  c.shadowBlur=0;
+  if(!reduceMotion.matches){
+   const sweep=eased((f-.81)/.19);
+   if(sweep>0){
+    c.fillStyle=this.gradient(0,h,'#d6ecf9','#fff1d7');
+    c.globalAlpha=sweep;
+    c.fillRect(0,0,w,h)
+   }
+  }
+  c.restore()
+ }
  draw(g,t){
+  if(g.scene){this.chase(g);return}
   const c=this.c,w=this.w,h=this.h,q=g.cam;
   c.save();c.fillStyle='#f8e1ad';c.fillRect(0,0,w,h);
   if(g.stun>0&&!reduceMotion.matches)c.translate(Math.sin(t*74)*g.stun*5,Math.cos(t*83)*g.stun*4);

@@ -45,32 +45,41 @@ function arm(){
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
 scoreTrack.volume=.88;
-const recordings=[['summit','徐州会议 · 影视混音'],['order','艾森豪威尔 · 登陆日命令'],['address','罗斯福 · 珍珠港演说'],['inaugural','肯尼迪 · 就职演说']];
+const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['armor','钢甲 · 追风',2,'钢甲']];
 const audioRoot='../';
-let playingScore=false,queue=[],nowPlaying=-1,misses=0;
+let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
- if(!queue.length){
-  queue=recordings.map((_,i)=>i);
-  for(let i=queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
-  if(queue.length>1&&queue.at(-1)===nowPlaying)queue.unshift(queue.pop())
- }
- nowPlaying=queue.pop();
+ nowPlaying=(nowPlaying+1)%recordings.length;
  scoreTrack.src=audioRoot+recordings[nowPlaying][0]+'.mp3';
  if(playingScore)scoreTrack.play().catch(()=>{})
 }
-scoreTrack.onplaying=()=>{misses=0};
-scoreTrack.onended=()=>{nextRecording();if(g)stationChange()};
-function stationChange(){
- g.previous=g.portrait??nowPlaying;g.portrait=nowPlaying;g.cut=1.55;
- const card=$('broadcast');
- card.textContent=['影视片段','1944','1941','1961'][nowPlaying]+'  /  '+recordings[nowPlaying][1];
- card.classList.remove('air');void card.offsetWidth;card.classList.add('air')
+function stationChange(opening=false){
+ const active=recordings[nowPlaying],old=g.portrait;
+ g.portrait=active[2];g.previous=g.portrait;g.cut=0;
+ g.scene={opening,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:reduceMotion.matches?1.15:opening?3.6:2.8};
+ ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
+ $('notice').style.opacity=0;wind(0)
 }
-scoreTrack.onerror=()=>{if(++misses<recordings.length){nextRecording();if(g)stationChange()}};
-
+function endScene(){
+ if(!g?.scene)return;
+ const opening=g.scene.opening;g.scene=null;
+ if(!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
+ ui.hud.classList.remove('cutscene');$('skipShot').hidden=true;
+ if(!opening)g.shield=Math.max(g.shield,1.15);
+ notify(opening?'操控阳 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
+ last=performance.now()
+}
+$('skipShot').onclick=endScene;
+function relay(){
+ if(!g||state!=='playing')return;
+ nextRecording();stationChange()
+}
+scoreTrack.onplaying=()=>{misses=0};
+scoreTrack.onended=relay;
+scoreTrack.onerror=()=>{if(++misses<recordings.length&&state==='playing')relay()};
 function syncScore(reset=false){
  const desired=state==='playing'&&!document.hidden;
- if(reset){queue=[];misses=0;playingScore=false;nextRecording()}
+ if(reset){nowPlaying=-1;misses=0;playingScore=false;nextRecording()}
  if(!reset&&desired===playingScore)return;
  playingScore=desired;
  if(desired)scoreTrack.play().catch(()=>{});
@@ -93,8 +102,8 @@ showSound();
 document.querySelectorAll('.soundbtn').forEach(b=>b.onclick=()=>{scores.sound=!scores.sound;save();showSound();arm();sound(580)});
 function voiceLabel(active){
  $('listen').classList.toggle('playing',active);
- $('listen').querySelector('span').textContent=active?'停止播放':'主角原声';
- $('listen').setAttribute('aria-label',active?'停止播放':'播放主角原声');
+ $('listen').querySelector('span').textContent=active?'停止播放':'蒋介石配音';
+ $('listen').setAttribute('aria-label',active?'停止播放':'播放蒋介石配音');
 }
 function stopVoice(){ui.voice.pause();ui.voice.currentTime=0;voiceLabel(false)}
 ui.voice.onended=()=>voiceLabel(false);
@@ -255,12 +264,12 @@ function start(){
  lastMode=mode;state='playing';modal='';arm();stopVoice();syncScore(true);swipe=null;
  g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
- resetMotion();stationChange();
+ resetMotion();stationChange(true);
  g.drops=[];extendRun();
  $('endStatus').hidden=false;$('startCount').hidden=true;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
  controls();
- refresh();view.draw(g,clock);
+ refresh();view.chase(g);
  noticeT=0;
  sound(330,.2);sound(495,.23,'sine',.05,495,.1);
  last=performance.now();
@@ -278,6 +287,7 @@ function refresh(){
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
 }
 function action(k){
+ if(g?.scene)return;
  if(state!=='playing')return;
  if(k==='a'||k==='d'){
   const delta=k==='a'?-1:1;
@@ -343,7 +353,11 @@ function frame(now){
   g.reentry-=dt;$('startCount').textContent=Math.max(1,Math.ceil(g.reentry));
   if(g.reentry<=0){state='playing';$('startCount').hidden=true;notify('复活成功 · 短暂无敌',1.65);sound(690,.31);dt=0}
  }
- if(state==='playing'){
+ if(state==='playing'&&g.scene){
+  g.scene.age+=dt;
+  view.chase(g);
+  if(g.scene.age>=g.scene.duration)endScene()
+ }else if(state==='playing'){
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   refresh();view.draw(g,clock);wind(g.flow<.035?0:g.flow);
  }
@@ -352,6 +366,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 function home(){
+ if(g?.scene)endScene();
  wind(0);
  state='home';modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
 }
@@ -454,9 +469,9 @@ function pause(){
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
  const skip=document.createElement('button');
- skip.className='teal';skip.textContent='下一段演讲  ▷';
+ skip.className='teal';skip.textContent='切换追逐角色  ▷';
  skip.style.cssText='margin:6px auto;padding:9px 20px';
- skip.onclick=()=>{nextRecording();stationChange();resume()};
+ skip.onclick=()=>{resume();relay()};
  $('body').append(skip)
 }
 function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();syncScore();last=performance.now()}}
@@ -485,7 +500,7 @@ function drawResult(entry,rank){
  feedback.innerHTML='<label for="opinion">试玩感受</label><textarea id="opinion" rows="2" maxlength="480" placeholder="哪里最好玩？镜头切换、操作或难度有什么可以改进的？"></textarea><button type="button" id="copyReply">复制试玩反馈</button><div role="status" class="note">复制后请粘贴发给邀请你的人，意见不会自动发送。</div>';
  summary.append(feedback);
  const message=feedback.querySelector('textarea'),note=feedback.querySelector('[role=status]');
- const intro='《睡衣登山》'+MODES[g.mode]+' · '+entry.m+' 米 · 用时 '+format(entry.time)+' · '+g.coins+' 金币';
+ const intro='《阳阳快跑》'+MODES[g.mode]+' · '+entry.m+' 米 · 用时 '+format(entry.time)+' · '+g.coins+' 金币';
  feedback.querySelector('button').onclick=async()=>{
   const txt=message.value.trim();
   if(!txt){message.focus();note.textContent='先写下你的感受，再复制给朋友吧。';return}
@@ -533,7 +548,7 @@ bindHook();
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea'))return;
  if(state==='watch'||state==='choice'||state==='countdown')return;
- if(e.code==='Space'&&state==='playing')e.preventDefault();
+ if(e.code==='Space'&&state==='playing'){e.preventDefault();if(g.scene){endScene();return}}
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code==='Escape'||e.code==='KeyP'){
   if(state==='playing')pause();else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return

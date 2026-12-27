@@ -29,7 +29,7 @@ function resetMotion(){
  Object.assign(g,{flow:0,lean:0,rise:0,chain:0,streak:0,trace:[],lift:0,jumpQueued:false,vy:0,dives:false,jumps:0,hook:null,carry:0,bonusFlash:0,hop:0,land:0,duck:0});
 }
 function attach(){
- if(g.cam>.001||g.hook||g.recoil>0)return;
+ if(g.scene||g.cam>.001||g.hook||g.recoil>0)return;
  const dy=PIVOT-g.lift,dx=clamp(.76,dy,1.96);
  const angle=-Math.atan2(dx,dy),length=Math.hypot(dx,dy);
  const tangent=g.speed*ROPE_SCALE*Math.cos(angle)+g.vy*Math.sin(angle);

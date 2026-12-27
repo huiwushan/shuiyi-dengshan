@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>睡衣登山 · 云岭环线 · V1.7</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V1.8</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,31 +27,31 @@
 </defs>
 </svg>
 <main id="game">
-<canvas id="world" aria-label="睡衣登山跑酷赛道"></canvas>
+<canvas id="world" aria-label="阳阳快跑跑酷赛道"></canvas>
 <div id="flash"></div>
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V1.7</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V1.8</span></div>
  <div class="tools">
  <button id="shop" aria-label="皮肤商店"><span class="gold"></span><em id="balance">0</em>商店</button>
- <button id="listen" aria-label="播放主角原声"><svg><use href="#voice"/></svg><span>主角原声</span></button>
+ <button id="listen" aria-label="播放蒋介石配音"><svg><use href="#voice"/></svg><span>蒋介石配音</span></button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
  <button class="soundbtn circle" aria-label="关闭音效"><svg><use href="#sound"/></svg></button>
  </div>
  </header>
  <div class="menu">
-  <div class="wordmark"><h1>睡衣登山</h1><span class="seal">跑酷</span></div>
-  <div class="tagline">云岭环线 · 昼夜无尽</div>
+  <div class="wordmark"><h1>阳阳快跑</h1><span class="seal">跑酷</span></div>
+  <div class="tagline">阳，快追上蒋介石！</div>
   <div id="choices">
-   <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>无尽开跑</b><span id="bestRun">挑战最远距离</span></button>
+   <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>开始追逐</b><span id="bestRun">挑战最远距离</span></button>
    <div class="journey">松风岭　→　城市环线　→　雪峰<br>480 米折返环线 · 按住空格或钩索摆荡</div>
   </div>
  </div>
  <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>调速 / 换道</span></div>
  <div id="swipehelp">上下滑动跳跃或滑行　·　左右滑动调速或换道</div>
 </section>
-<section id="hud" hidden><div id="broadcast" role="status"></div>
+<section id="hud" hidden><button id="skipShot" hidden>跳过动画 ›</button><div id="broadcast" role="status"></div>
  <div class="bar">
   <div id="status">
    <div id="life" aria-label="一条生命"><svg><use href="#heart"/></svg></div>
