@@ -45,7 +45,7 @@ function arm(){
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
 scoreTrack.volume=.88;
-const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['thanos','灭霸 · 无限手套',2,'灭霸']];
+const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['thanos','灭霸 · 诛仙台',2,'灭霸']];
 const audioRoot='../';
 let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
@@ -56,7 +56,7 @@ function nextRecording(){
 function stationChange(opening=false){
  const active=recordings[nowPlaying],old=g.portrait;
  g.portrait=active[2];g.previous=g.portrait;g.cut=0;
- g.scene={opening,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:reduceMotion.matches?1.15:opening?3.6:2.8};
+ g.scene={opening,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:reduceMotion.matches?1.15:opening?3.6:nowPlaying===2?5.4:2.8};
  ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
  $('notice').style.opacity=0;wind(0)
 }

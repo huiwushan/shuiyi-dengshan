@@ -3,6 +3,8 @@
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const role=g.portrait||0;
+ const performing=!!g.scene&&g.scene.to===2;
+ if(role===2)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
  const pal=g.skin?style.colors:yang?['#516965','#98bbaf','#dce8dc','#fff3d6','#25414f']:armor?['#131528','#272944','#4a4761','#202837','#d3a649']:style.colors;
  if(g.cut>0){
@@ -75,6 +77,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const tilt=g.hook?-.27*g.hook.angle:lerp(.19+jump*.08+(g.flow||0)*(.35-.25*g.lean||0),-1.04,slide);
  c.save();c.rotate(tilt*cos);c.translate(0,slide*11*sin);
  function arm(s){
+  if(armor&&performing)return;
   const far=s<0&&!back;
   const swing=lerp(wave,-.93,jump)*(-s);
   const a=lerp(-.36+swing*.94,-1.17+s*.25,slide);
@@ -199,6 +202,77 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[8,11],[14,10],[13,11.5]],'#5f311c',null);
   if(yaw>0){const d=-6+22*sin*sin;path([[-14,6],[-15,-5],[-11,-13],[d-4,-11],[d,-6],[d,6],[d-4,12],[-9,11]],'#342920',null);oval(d,3,3.4,4.5,'#d7834d');oval(d,3,1.55,2.5,'#ad5930')}
  }
- c.restore();c.restore();c.restore()
+ c.restore();c.restore();c.restore();
+ if(armor)ensemble(c,X,Y,H,true,performing)
 }
 
+// Choreography samples the uploaded clip clock, including pause and resume.
+const accents=[.24,.71,1.47,1.97,2.7,3.43,4.07,4.64,5.35,6.02,6.56,7.23,7.89,8.53,9.18,9.82,10.49,10.95,11.72,12.44,13.18,13.76,14.31,15.07,15.64,16.31,16.94,17.73,18.23,18.93,19.6,20.3,20.82,21.45,22.26,22.73,23.48,23.95,24.68,25.37,26.05,26.77,27.47,28.11,28.73,29.39,29.9,30.49,31.3];
+function ensemble(c,X,Y,H,front,perform){
+ const t=scoreTrack.currentTime||0;
+ const i=Math.max(0,accents.findLastIndex(n=>n<=t));
+ const beat=i+clamp(0,(t-accents[i])/((accents[i+1]||32)-accents[i]),1);
+ const kick=Math.pow(1-beat%1,3),sway=Math.sin(beat*Math.PI);
+ const loop=reduceMotion.matches?0:t*1.57;
+ const ellipse=(x,y,a,b,color)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=color;c.fill()};
+ const stroke=(x,y,u,v,width,color)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=width;c.strokeStyle=color;c.stroke()};
+ const poly=(p,color)=>{c.beginPath();for(const [x,y]of p)c.lineTo(x,y);c.closePath();c.fillStyle=color;c.fill()};
+ c.save();c.translate(X,Y);c.scale(H/160,H/160);c.lineCap='round';
+ if(!front){
+  c.beginPath();c.ellipse(0,-73,105,41,-.09,0,Math.PI*2);c.strokeStyle='#f9db9252';c.lineWidth=1.8;c.stroke()
+ }
+ for(let j=0;j<2;j++){
+  const a=loop+j*Math.PI,z=Math.sin(a);
+  if((z>=0)!==front)continue;
+  const u=Math.cos(a)*105;
+  const v=-73+z*41-u*.09-8*kick;
+  const k=(perform?.94:.76)*(1+.17*z+.07*kick);
+  c.save();c.translate(u,v);c.scale(k,k);c.rotate(.16*sway*(j?1:-1));
+  const edge=j?'#11281a':'#211b20',fur=j?'#73c64d':'#a1927f';
+  const limb=(x,y,x2,y2,r,col)=>{stroke(x,y,x2,y2,r+3,edge);stroke(x,y,x2,y2,r,col)};
+  if(!j)for(let n=8;n>=0;n--){
+   ellipse(7+3*n,8-n*2+Math.sin(n*.45+beat*3)*4,6,6,n%3?'#413634':'#cbb89e')
+  }
+  for(const side of [-1,1]){
+   const foot=side*12+6*sway;
+   limb(side*5,9,foot,22+side*6*sway,j?10:7,j?'#774191':fur);
+   limb(side*10,-2,side*21,-8+side*10*sway,j?13:7,fur);
+   limb(side*21,-8+side*10*sway,side*24,-19+side*14*sway,j?11:6,fur)
+  }
+  ellipse(0,1,j?20:13,16,edge);ellipse(0,1,j?18:11,14,fur);
+  if(j){
+   for(const side of [-1,1])ellipse(9*side,-3,10,7,'#95d969');
+   poly([[-15,9],[15,9],[10,17],[-10,17]],'#67478a');
+   ellipse(0,-19,14,15,edge);ellipse(0,-18,12,13,'#75bd48');
+   poly([[-14,-22],[-15,-35],[-9,-31],[-5,-36],[2,-31],[9,-35],[14,-29],[12,-22],[3,-26],[-4,-24]],'#162822');
+   for(const s of [-1,1]){stroke(s*3,-17,s*9,-20,3,edge);ellipse(s*6,-15,2,1.6,'#fff')};
+   stroke(-4,-10,4,-10,2.5,'#e5ffab')
+  }else{
+   for(const s of [-1,1]){ellipse(12*s,-29,7,9,edge);ellipse(12*s,-29,4,5,'#f5d6ac')}
+   ellipse(0,-17,20,16,edge);ellipse(0,-17,18.5,14.5,'#cdbda1');
+   for(const s of [-1,1]){
+    ellipse(9*s,-16,9,7,'#392e30');ellipse(7*s,-17,2.6,3.2,'#fff')
+   }
+   ellipse(0,-10,8,6,'#fff2d6');ellipse(0,-12,4,3,edge)
+  }
+  c.restore()
+ }
+ if(front&&perform){
+  c.translate(0,-61);c.rotate(-.055);
+  const wood=c.createLinearGradient(0,-12,0,17);
+  ['#f3b455','#76311c','#321719','#ecc479'].forEach((v,i)=>wood.addColorStop(i/3,v));
+  c.shadowColor='#ffcb5c';c.shadowBlur=9;
+  poly([[-82,-9],[-69,-13],[68,-13],[84,-6],[78,11],[50,14],[-72,14]],wood);
+  c.shadowBlur=0;
+  for(let l=0;l<7;l++)stroke(-72,l*2.5-9,74,l*2.5-9,1.05,'#fff1ad');
+  for(const side of [-1,1]){
+   const px=side*(29+10*sway),py=-9-10*(side*sway+1);
+   limbArm(side*23,-42,side*44,-25,14,'#996a9b');
+   limbArm(side*44,-25,px,py,15,side===1?'#e8ad46':'#b287b7');
+   ellipse(px,py,10,8,side===1?'#ffda78':'#cea2cc');
+   for(let n=0;n<3;n++)stroke(px-4+n*4,py+2,px-6+n*4,py+10,2.5,'#ffe6b5')
+  }
+  function limbArm(x,y,u,v,w,col){stroke(x,y,u,v,w+3,'#462836');stroke(x,y,u,v,w,col)}
+ }
+ c.restore()
+}

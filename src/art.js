@@ -443,7 +443,7 @@ class MountainView{
    c.fillStyle='#ffdf9e';c.fillText(names[role],x,floor-size-19)
   };
   const xa=opening?.15+.19*eased(f*2):.37-.52*pan;
-  const xb=opening?.56+.22*eased(f):.86-.36*pan;
+  const xb=opening?.56+.22*eased(f):to===2?.72-.22*eased(f*2.8):.86-.36*pan;
   if(to===2){
    const x=w*xb,y=floor-unit*.55,r=unit*.68;
    const aura=c.createRadialGradient(x,y,0,x,y,r);aura.addColorStop(0,'#c4a5ffcd');aura.addColorStop(1,'#7337ff00');
@@ -453,11 +453,11 @@ class MountainView{
     this.oval(x+(rnd(j+41)-.5)*r*1.44,y+r*(.9-p*2),2,2,['#f9b743','#84fff3','#e0baff'][j%3])
    }
   }
-  player(to,w*xb,unit*(opening?.72:.65+.35*pan),2);
-  player(from,w*xa,unit*(opening?1:1-.25*pan),0);
+  player(to,w*xb,unit*(opening?.72:to===2?1:.65+.35*pan),2);
+  if(to!==2||f<.28)player(from,w*(to===2?.28-.58*eased(f/.28):xa),unit*(opening?1:1-.25*pan),0);
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
   c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
-  c.fillText(opening?'阳，快追上蒋介石！':f<.52?'前方发现了'+names[to]+'！':'接下来，操控'+names[to],w*.5,h*.222);
+  c.fillText(opening?'阳，快追上蒋介石！':to===2&&f<.78?'诛仙台 · 灭霸登场':f<.52?'前方发现了'+names[to]+'！':'接下来，操控'+names[to],w*.5,h*.222);
   c.shadowBlur=0;
   if(!reduceMotion.matches){
    const sweep=eased((f-.81)/.19);
