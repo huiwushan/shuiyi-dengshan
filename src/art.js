@@ -201,6 +201,24 @@ class MountainView{
     if(m%4===0)this.line(x,y-size*beam+6,x,y,'#39556899',4)
    }
   }
+  // A repeated gold chevron distinguishes springboards from ordinary platforms.
+  for(const m of springs){
+   if(Math.abs(m-s)>47)continue;
+   const [x,y]=at(m),[u,v]=at(m+5),len=Math.hypot(u-x,v-y);
+   c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+   if(u<x)c.scale(1,-1);
+   c.fillStyle='#3b251d';c.fillRect(0,-7,len,14);
+   c.fillStyle='#ffac32';c.fillRect(0,-6,len,5);
+   for(let j=0;j<5;j++)this.line(j*len/5,5,(j+.45)*len/5,1,'#ffda76',3);
+   const pulse=reduceMotion.matches?0:Math.sin(t*5)*2;
+   for(let j=0;j<2;j++){
+    const Y=-14-9*j+pulse;
+    c.shadowColor='#d96400';c.shadowBlur=5;
+    this.line(len/2-10,Y,len/2,Y-6,'#ffe196',4);
+    this.line(len/2+10,Y,len/2,Y-6,'#ffe196',4)
+   }
+   c.restore()
+  }
   const [gateX,gateY]=at(0);
   if(Math.abs(gateX-px)<w&&gateY>0){
    const top=gateY-size*2.79;
@@ -239,7 +257,7 @@ class MountainView{
   this.hero(g,px,floor,size,0);c.restore();
   if(!g.transfer&&(Math.abs(s-240)<34||Math.abs(s-720)<34)){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
-   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<480?'↙  下层折返':'↗  回到东站',w*.5,h*.27+21);c.restore()
+   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'保持向右 →':s<480?'← 向左跑':s<720?'← 保持向左':'向右跑 →',w*.5,h*.27+21);c.restore()
   }
  }
  deck(g,pt,first,end,slice,scale,size,fade){

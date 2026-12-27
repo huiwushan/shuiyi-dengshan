@@ -75,8 +75,9 @@ function motion(dt){
  g.duck=clamp(0,g.duck+(down?16:-18)*dt,1)
 }
 function actVertical(k){
- if(k==='hook'){attach();return}
+ if(k==='hook'){if(g.cam===0){g.hookHeld=true;attach()}return}
  if(k==='s'){
+  g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
    detach();g.jumpQueued=false;g.vy=-Math.max(12,g.lift/.095);g.dives=true;g.hop=0;
    sound(320,.09,'sine',.035,80)
@@ -86,9 +87,11 @@ function actVertical(k){
   return
  }
  if(k!=='w')return;
+ if(g.grace>0&&!g.hook){g.action='';g.grace=0}
  if(g.action==='w'&&!g.dives){
+  if(!g.hook&&g.cam===0&&g.vy<0&&(g.jumps===2||g.lift<.4))g.buffer=.16;
   if(g.hook||g.cam>.001||g.jumps!==1||g.age<.045)return;
-  g.vy=Math.sqrt(16.48*Math.max(.32,1.54-g.lift));g.jumps=2;g.hop=.28;
+  g.buffer=0;g.vy=Math.sqrt(16.48*Math.max(.32,1.54-g.lift));g.jumps=2;g.hop=.28;
   sound(480,.19,'triangle',.04,1050);return
  }
  if(g.dives&&g.lift>.001){g.jumpQueued=true;return}
@@ -98,8 +101,9 @@ function actVertical(k){
 function bindHook(){
  const b=$('hook');
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=detach;
- window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')detach()});
+ const release=()=>{if(g)g.hookHeld=false;detach()};
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=release;
+ window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')release()});
 }
 function showTricks(){
  const b=$('hook'),swing=!!g.hook;

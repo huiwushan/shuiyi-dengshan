@@ -55,7 +55,7 @@ function nextRecording(){
 }
 function stationChange(opening=false){
  const active=recordings[nowPlaying],old=g.portrait;
- if(!opening){g.idle=0;g.waitKey=0}
+ if(!opening){g.hookHeld=false;g.idle=0;g.waitKey=0}
  g.portrait=active[2];g.previous=g.portrait;g.cut=0;
  const capture=!opening&&old===1&&g.portrait===0;
  g.scene={opening,capture,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:capture?6:10,};
@@ -75,7 +75,7 @@ function endScene(){
 $('skipShot').onclick=endScene;
 // The target enters during live play. Only the close-up suspends input.
 function pursuitTick(dt){
- if(g.portrait!==1||g.scene)return;
+ if(g.practice||g.portrait!==1||g.scene)return;
  const remaining=scoreTrack.duration-scoreTrack.currentTime;
  if(!g.chaseLead&&remaining<=12)g.chaseLead={p:0,age:0};
  const a=g.chaseLead;if(!a)return;
@@ -93,6 +93,7 @@ function pursuitTick(dt){
  }
 }
 function relay(manual=false){
+ if(g?.practice){if(!scoreTrack.error&&state==='playing')scoreTrack.play().catch(()=>{});return}
  if(!g||state!=='playing')return;
  if(g.portrait===1&&!g.scene&&!scoreTrack.error){
   const a=g.chaseLead??={p:0,age:0};
@@ -191,6 +192,9 @@ function bridge(m){
  for(const [a,b,h] of spans)if(d>=a&&d<b)return h;
  return 0
 }
+// Ground-level launch zones. The lower lane always stays open.
+const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
+function springAt(d){return springs.find(m=>d>=m&&d<m+5)}
 const held=new Map();
 function steer(id,k){
  if(state==='playing'&&(k==='a'||k==='d'))held.set(id,k==='a'?-1:1)
@@ -201,7 +205,7 @@ window.addEventListener('blur',()=>held.clear());
 function way(d){return d>=240&&d<720?-1:1}
 function drive(dt,cruise){
  const d=lapAt(g.m),manual=d>=0&&d<LAP;
- if(!manual){g.drive=0;g.facing=1;g.bend=null;return cruise}
+ if(!manual){g.drive=0;g.facing=1;g.bend=null;g.waitKey=0;if(d>=LAP||g.cam>.01)g.hookHeld=false;return cruise}
  const key=Array.from(held.values()).at(-1)||0;
  // Latch the approach direction through a hairpin until the key changes.
  const corner=Math.abs(d-240)<17?240:Math.abs(d-720)<17?720:0;
@@ -221,24 +225,40 @@ function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.time;g.airTime=0;
-  notify('按住 D 或右箭头起跑 · 空格摆荡',1.4)
+  notify('按住 → 起跑 · 长按钩索连荡',2.6)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
   const time=g.time-g.lapStart;
   g.lapStart=null;
+  if(g.practice){
+   state='trained';held.clear();g.hookHeld=false;
+   dialog('trained','完成一圈','横版练习 · 960 米',false,[['首页',home,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
+   $('body').textContent='用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币';
+   return
+  }
   notify('完圈 '+time.toFixed(2)+' 秒 · '+'摆荡 '+g.airTime.toFixed(1)+' 秒',1.55);
   sound(840,.25,'sine',.055,1230)
  }
  const h=bridge(g.m),before=g.lift;
+ const pad=springAt(x);
+ if(pad===undefined)g.pad=null;
+ if(pad!=null&&g.pad!==pad&&g.speed>1&&!g.onDeck&&!g.hook&&!g.action&&g.lift<.01){
+  g.pad=pad;g.action='w';g.age=0;g.vy=6.34;g.jumps=1;g.hop=.28;g.bonusFlash=.32;
+  sound(315,.19,'triangle',.045,980);
+  if(!g.padHint){g.padHint=true;notify('跳板送上高架 · 按 S 可回下层',1.6)}
+ }
+ g.grace=Math.max(0,(g.grace||0)-dt);
+ g.buffer=Math.max(0,(g.buffer||0)-dt);
  if(g.onDeck&&(g.hook||g.action==='w'))g.onDeck=false;
  if(g.onDeck&&(!h||g.action==='s')){
-  g.onDeck=false;g.action='w';g.dives=!!h;g.vy=h?-13:0;g.jumps=1;g.age=0
+  g.grace=h?0:.14;g.onDeck=false;g.action='w';g.dives=!!h;g.vy=h?-13:0;g.jumps=1;g.age=0
  }
  motion(dt);
  if(h&&!g.hook&&!g.dives&&g.vy<=0&&before>=h&&g.lift<=h){
   g.lift=h;g.vy=0;g.onDeck=true;g.jumps=0;g.action='';g.age=0
  }
+ if(!g.action&&!g.hook&&(g.buffer>0||g.jumpQueued)){g.buffer=0;g.jumpQueued=false;actVertical('w')}
 }
 const eased=x=>{x=clamp(0,x,1);return x*x*x*(10+x*(-15+6*x))};
 
@@ -313,7 +333,7 @@ function collect(dt){
   }
   item.gone=true;
   if(item.kind==='coin'){
-   g.coins++;scores.gold++;save();balance();g.coinGlow=.25;
+   g.coins++;if(!g.practice){scores.gold++;save();balance()}g.coinGlow=.25;
    sound(825,.105,'sine',.021,1240);
   }else{
    g.boost=3.5;notify('疾风加速  +30%',1.1);
@@ -326,19 +346,24 @@ function controls(){
  const side=g.cam<.5;
  document.querySelector('[data-dir=a] span').textContent=side?'左跑':'左移';
  document.querySelector('[data-dir=d] span').textContent=side?'右跑':'右移';
- $('deskhelp').textContent=side?'按住 A / D 跑动　 W 连按二段跳　 S 下落 / 滑行　 X / 空格 摆荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
+ $('deskhelp').textContent=side?'按住 A / D 跑动　 W 连按二段跳　 S 下落 / 滑行　 长按 X / 空格 连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
-function start(){
+function start(modeName='endless'){
+ const practice=modeName==='practice';
  const mode='endless';
  held.clear();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
- g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
+ g={mode,practice,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
- resetMotion();stationChange(true);
+ resetMotion();
+ if(practice){
+  g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;
+  ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
+ }else stationChange(true);
  g.drops=[];extendRun();
  $('endStatus').hidden=false;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
  controls();
- refresh();view.chase(g);
+ refresh();view.draw(g,clock);
  noticeT=0;
  sound(330,.2);sound(495,.23,'sine',.05,495,.1);
  last=performance.now();
@@ -348,7 +373,7 @@ function refresh(){
  $('runCoins').textContent=g.coins;$('runGold').style.transform='scale('+(1+g.coinGlow*.55)+')';
  $('boost').hidden=g.boost<=0;
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
- $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
+ $('meters').textContent=Math.floor(g.practice?lapAt(g.m):g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
  $('endStatus').textContent=(g.cam<.5?CIRCUIT[lapAt(g.m)<240?0:lapAt(g.m)<720?1:2]:daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:(way(lapAt(g.m))>0?'D →':'← A');
@@ -372,7 +397,7 @@ function tick(dt){
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
- const cruise=rollingSpeed(g.m);
+ const cruise=g.practice?10:rollingSpeed(g.m);
  const targetSpeed=drive(dt,cruise*(1+.30*g.rush)*(g.stun>0?1-.65*Math.min(1,g.stun/.62):g.onDeck?1.25:1));
  const before=lapAt(g.m);
  if(g.recoil>0){
@@ -398,6 +423,7 @@ function tick(dt){
  g.idle=clamp(0,(g.idle||0)+(g.cam===0&&Math.abs(g.speed)<.25&&!g.lift&&!g.action?6:-14)*dt,1);
  g.step+=dt*2*Math.PI*(1.22+Math.abs(g.speed)*.042)*Math.min(1,Math.abs(g.speed)/3);
  circuitStep(dt);flight(dt);
+ if(g.hookHeld&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<1.92)&&g.vy<=0&&g.speed>1)attach();
  const r=g.rows[g.row];
  if(g.cam<.5)return;
  if(r&&g.m>=r.m-1.2){
@@ -460,9 +486,10 @@ function backgroundPause(){wind(0);pause()}
 function pause(){
  held.clear();
  if(state!=='playing')return;
- detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'长按跑动，松开停下<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
+ g.hookHeld=false;detach();state='paused';swipe=null;
+ dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.practice?'practice':g.mode),'teal'],['继续',resume,'red']]);
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'长按跑动，松开停下<br>金色跳板自动起跳，按 S 滑过或快落<br>长按 X、空格或钩索自动接钩，松手飞出':'切换山道')+'</p>'
+ if(g.practice)return;
  const skip=document.createElement('button');
  skip.className='teal';skip.textContent='切换追逐角色  ▷';
  skip.style.cssText='margin:6px auto;padding:9px 20px';
