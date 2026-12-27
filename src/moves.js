@@ -13,30 +13,20 @@ function cameraAt(mode,m){
  return side?1-v:v
 }
 function sideAt(m){return cameraAt(g.mode,m)===0}
-function equipRow(row){
- if(!sideAt(row.m)||!HAZARDS[row.slots[1]])return;
- const high=HAZARDS[row.slots[1]].jump;
- if(bridge(row.m)){for(const d of [-3,0,3])g.drops.push({kind:'coin',m:row.m+d,l:0,level:bridge(row.m)+.4,high:true,bonus:true});return}
- // The ground lane is always passable without using the optional upper route.
- for(const d of [-2.7,0,2.7]){
-  const at=row.m-1.2+d;
-  g.drops.push({kind:'coin',m:at,l:0,level:high?1.62-.018*d*d:.235,high,bonus:true})
- }
-}
 // Distances on the trail are metres, vertical units are runner heights.
-const ROPE_SCALE=.235, PIVOT=2.35, MAX_LIFT=1.97;
+const ROPE_SCALE=.235, PIVOT=3.52, MAX_LIFT=3.1;
 function resetMotion(){
  Object.assign(g,{flow:0,lean:0,rise:0,chain:0,streak:0,trace:[],lift:0,jumpQueued:false,vy:0,dives:false,jumps:0,hook:null,carry:0,bonusFlash:0,hop:0,land:0,duck:0});
 }
 function attach(){
  if(g.scene||g.cam>.001||g.hook||g.recoil>0)return;
- const dy=PIVOT-g.lift,dx=clamp(.76,dy,1.96);
+ const dy=PIVOT-g.lift,dx=clamp(.76,dy,2.91);
  const angle=-Math.atan2(dx,dy),length=Math.hypot(dx,dy);
  const tangent=g.speed*ROPE_SCALE*Math.cos(angle)+g.vy*Math.sin(angle);
  // Project incoming velocity onto the tangent. Falling into the swing carries extra speed.
  const v=clamp(4.7,Math.max(tangent,rollingSpeed(g.m)*ROPE_SCALE*1.6),7.9);
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
- g.jumpQueued=false;g.hook={at:g.m+dx/ROPE_SCALE,angle,length,initial:length,goal:Math.min(length,1.47),v,reel:0,age:0};
+ g.jumpQueued=false;g.hook={at:g.m+dx/ROPE_SCALE,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
  sound(610,.12,'sine',.045,1110)
 }
@@ -57,7 +47,7 @@ function advance(dt,pace){
  }
  // Retract the initial slack, then constrain the runner to the fixed anchor.
  r.age+=dt;
- const u=Math.min(1,r.age/.29);
+ const u=Math.min(1,r.age/.43);
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
  r.reel=(r.length-radius)/dt;
  r.v=clamp(Math.max(4.8,pace*ROPE_SCALE*1.48),r.v+dt*(-8.24*Math.sin(r.angle)+.58*(pace*ROPE_SCALE-r.v)),8.4);
@@ -66,7 +56,7 @@ function advance(dt,pace){
  const next=r.at+radius*Math.sin(r.angle)/ROPE_SCALE;
  g.speed=Math.max(0,(next-g.m)/dt);
  g.lift=Math.max(0,PIVOT-radius*Math.cos(r.angle));
- if(r.angle>=.84||g.lift>=MAX_LIFT||g.cam>.001)detach()
+ if(r.angle>=1.01||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
 function motion(dt){
  g.hop=Math.max(0,g.hop-dt);g.land=Math.max(0,g.land-dt);g.bonusFlash=Math.max(0,g.bonusFlash-dt);

@@ -207,7 +207,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
 }
 
 // Choreography samples the uploaded clip clock, including pause and resume.
-const accents=[.24,.71,1.47,1.97,2.7,3.43,4.07,4.64,5.35,6.02,6.56,7.23,7.89,8.53,9.18,9.82,10.49,10.95,11.72,12.44,13.18,13.76,14.31,15.07,15.64,16.31,16.94,17.73,18.23,18.93,19.6,20.3,20.82,21.45,22.26,22.73,23.48,23.95,24.68,25.37,26.05,26.77,27.47,28.11,28.73,29.39,29.9,30.49,31.3];
+const accents=Array.from({length:111},(_,i)=>.185+i*60/127);
 function ensemble(c,X,Y,H,front,perform){
  const t=scoreTrack.currentTime||0;
  const i=Math.max(0,accents.findLastIndex(n=>n<=t));

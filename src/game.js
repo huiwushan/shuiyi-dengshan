@@ -44,8 +44,8 @@ function arm(){
 }
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
-scoreTrack.volume=.88;
-const recordings=[['yang','阳 · 广告原唱',1,'阳'],['summit','徐州会议 · 影视混音',0,'蒋介石'],['thanos','灭霸 · 诛仙台',2,'灭霸']];
+scoreTrack.volume=.78;
+const recordings=[['yang21','夏阳阳 · 原唱',1,'夏阳阳'],['summit21','徐州会议 · 影视混音',0,'蒋介石'],['zhuxian','灭霸 · 诛仙台（DJosama）',2,'灭霸']];
 const audioRoot='../';
 let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
@@ -56,7 +56,7 @@ function nextRecording(){
 function stationChange(opening=false){
  const active=recordings[nowPlaying],old=g.portrait;
  g.portrait=active[2];g.previous=g.portrait;g.cut=0;
- g.scene={opening,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:reduceMotion.matches?1.15:opening?3.6:nowPlaying===2?5.4:2.8};
+ g.scene={opening,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:10};
  ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
  $('notice').style.opacity=0;wind(0)
 }
@@ -66,7 +66,7 @@ function endScene(){
  if(!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
  ui.hud.classList.remove('cutscene');$('skipShot').hidden=true;
  if(!opening)g.shield=Math.max(g.shield,1.15);
- notify(opening?'操控阳 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
+ notify(opening?'操控夏阳阳 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
  last=performance.now()
 }
 $('skipShot').onclick=endScene;
@@ -132,38 +132,34 @@ const HAZARDS={
  G:{name:'断路',jump:true,ratio:.12}
 };
 const CIRCUIT=['东站','地下管廊','西塔'];
-const LEG=240,LAP=480,PERIOD=LEG+LAP+60;
-const gates=[[20,'C'],[44,'P'],[70,'D'],[91,'H'],[150,'T'],[175,'G'],[196,'E'],[220,'P'],[249,'H'],[277,'C'],[301,'T'],[326,'D'],[392,'G'],[416,'E'],[439,'P'],[462,'C']];
+const LEG=240,LAP=960,PERIOD=LEG+LAP+60;
 function lapAt(m){return m%PERIOD-LEG-30}
 function coursePoint(s){
  // The two half turns connect the upper and lower straights at matching tangents.
- s=(s%LAP+LAP)%LAP;
+ s=(s%LAP+LAP)%LAP/2;
  const a=(s%240-108)*Math.PI/24;
- if(s>=108&&s<132)return [108+7.64*Math.sin(a),3.1*(1-Math.cos(a))];
- if(s>=348&&s<372)return [-108-7.64*Math.sin(a),3.1*(1+Math.cos(a))];
- const low=s>=132&&s<348,x=low?240-s:s>348?s-LAP:s;
+ if(s>=108&&s<132)return [216+15.28*Math.sin(a),3.1*(1-Math.cos(a))];
+ if(s>=348&&s<372)return [-216-15.28*Math.sin(a),3.1*(1+Math.cos(a))];
+ const low=s>=132&&s<348,x=low?240-s:s>348?s-480:s;
  const hill=.42*Math.sin(x*Math.PI/27)**2*Math.sin(x*Math.PI/54);
- return [x,(low?6.2:0)+hill]
+ return [2*x,(low?6.2:0)+hill]
 }
 function bridge(m){
- const s=lapAt(m);
+ const s=lapAt(m)/2;
  for(const [a,b,h] of [[10,49,1.2],[60,82,1.13],[143,182,1.24],[209,256,1.17],[288,334,1.22],[385,424,1.16],[433,451,1.25]])if(s>=a&&s<=b)return h;
  return 0
-}
-function collisionWidth(type){
- const size=Math.min(view.h*.154,view.w*.204),scale=view.w/37;
- return type==='G'?1.45:Math.min(3.8,size*(HAZARDS[type].jump?.49:.65)/scale)
 }
 function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
-  g.lapStart=g.time;g.bumps=0;
-  notify('城市环线 · 碰撞会后退',1.4)
+  g.lapStart=g.time;g.airTime=0;
+  notify('960 米自由摆荡 · 空中收集金币',1.4)
  }
+ if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
   const time=g.time-g.lapStart;
   g.lapStart=null;
-  notify('完圈 '+time.toFixed(2)+' 秒 · '+(g.bumps?g.bumps+' 次碰撞':'零碰撞'),1.55);
+  notify('完圈 '+time.toFixed(2)+' 秒 · '+'摆荡 '+g.airTime.toFixed(1)+' 秒',1.55);
   sound(840,.25,'sine',.055,1230)
  }
  const h=bridge(g.m),before=g.lift;
@@ -184,6 +180,15 @@ function extendRun(){
  const pick=a=>a[Math.floor(rng()*a.length)];
  while(g.nextM<g.m+148){
   const m=g.nextM,base=m-m%PERIOD,back=m%PERIOD<LEG;
+  if(!back){
+   const d=lapAt(m);
+   for(let j=0;j<5;j++){
+    const pos=m+j*4,air=1.8+.8*Math.cos((d+j*4)*Math.PI/28);
+    g.drops.push({m:pos,l:0,kind:'coin',bonus:true,high:true,level:air,sky:true});
+    if(j%2===0)g.drops.push({m:pos,l:0,kind:'coin',level:.43,ground:true})
+   }
+   g.prevM=m+16;g.nextM=d+20>=LAP?base+PERIOD+48:m+20;continue
+  }
   const ramp=Math.min(1,m/1600);
   const pool=m<90?'RBHCT':m<200?'RLHBTGPCD':'RHLBTPFGCED';
   let type=pick(pool);
@@ -201,7 +206,6 @@ function extendRun(){
     if(m>450&&rng()<.5)slots[free]=pick(HAZARDS[type].jump?'BPT':'RHLG')
    }
   }
-  if(!back)slots=['.',gates.find(a=>a[0]===lapAt(m))[1],'.'];
   g.rows.push({m,slots:slots.join('')});
   const safe=slots.indexOf('.');
   const target=back&&safe!==-1&&m>80?safe-1:0;
@@ -211,16 +215,12 @@ function extendRun(){
    if(bolt)g.nextBolt=p+110+rng()*61;
    g.drops.push({m:p,l:lane,kind:bolt?'bolt':'coin'})
   }
-  equipRow(g.rows[g.rows.length-1]);
+
   g.prevM=m;
   const gap=Math.ceil(31+rng()*5);
   let next=m+gap;
-  const turn=base+(back?LEG:PERIOD);
-  if(back){if(next>turn-42)next=turn+30+gates[0][0]}
-  else{
-   const gate=gates.find(a=>a[0]>lapAt(m));
-   next=gate?base+LEG+30+gate[0]:turn+48+Math.floor(rng()*6)
-  }
+  const turn=base+LEG;
+  if(next>turn-42)next=turn+30;
   g.drops.sort((a,b)=>a.m-b.m);
   g.nextM=next
  }
@@ -238,6 +238,7 @@ function collect(dt){
  for(const item of g.drops){
   if(item.m>g.m+.82)break;
   if(item.gone||item.m<g.m-.58||Math.abs(g.x-item.l)>.54)continue;
+  if(item.ground&&g.lift>.75||item.sky&&Math.abs(g.lift+.46-item.level)>.73)continue;
   if(item.bonus){
    if(item.high?(g.lift<.68):g.action!=='s')continue;
    g.bonusFlash=.32
@@ -245,7 +246,7 @@ function collect(dt){
   item.gone=true;
   if(item.kind==='coin'){
    g.coins++;scores.gold++;save();balance();g.coinGlow=.25;
-   sound(825,.125,'sine',.038,1240);
+   sound(825,.105,'sine',.021,1240);
   }else{
    g.boost=3.5;notify('疾风加速  +30%',1.1);
    sound(285,.46,'triangle',.061,960);
@@ -281,7 +282,7 @@ function refresh(){
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
  $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
- $('endStatus').textContent=(g.cam<.5?CIRCUIT[lapAt(g.m)<120?0:lapAt(g.m)<360?1:2]:daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
+ $('endStatus').textContent=(g.cam<.5?CIRCUIT[lapAt(g.m)<240?0:lapAt(g.m)<720?1:2]:daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['减速','渐速','加速'][g.pace+1];
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
@@ -321,22 +322,7 @@ function tick(dt){
  g.step+=dt*2*Math.PI*(1.22+g.speed*.042);
  circuitStep(dt);flight(dt);
  const r=g.rows[g.row];
- if(r&&g.cam<.5){
-  const type=r.slots[1],thing=HAZARDS[type];
-  if(!thing||g.m<r.m-4)return;
-  const {ratio,jump}=thing,dx=r.m-g.m;
-  const edge=collisionWidth(type);
-  if(dx < -edge){g.row++;return}
-  if(Math.abs(dx)>edge)return;
-  const feet=g.lift,head=feet+.94-.52*g.duck;
-  const contact=type==='G'?feet<.05:jump?feet<Math.min(ratio,edge*1.75*(view.w/37)/Math.min(view.h*.154,view.w*.204)*(type==='H'?.66:.95))-.035:head>ratio*(type==='T'?.78:.63)&&feet<ratio;
-  if(contact&&!g.onDeck&&g.shield<=0){
-   detach();g.carry=0;g.stun=1.03;g.recoil=.24;g.bumps++;g.boost=0;g.rush=0;
-   g.row++;r.broken=true;
-   notify(thing.name+' · 撞退',.65);sound(130,.18,'triangle',.07,48)
-  }
-  return
- }
+ if(g.cam<.5)return;
  if(r&&g.m>=r.m-1.2){
   const type=r.slots[Math.round(g.x)+1],thing=HAZARDS[type];
   const safe=g.onDeck||thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
@@ -348,13 +334,13 @@ function tick(dt){
  }
 }
 function frame(now){
- let dt=clamp(0,(now-last)/1000,.12);last=now;
+ const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(elapsed,.12);last=now;
  if(state==='countdown'&&!document.hidden){
   g.reentry-=dt;$('startCount').textContent=Math.max(1,Math.ceil(g.reentry));
   if(g.reentry<=0){state='playing';$('startCount').hidden=true;notify('复活成功 · 短暂无敌',1.65);sound(690,.31);dt=0}
  }
  if(state==='playing'&&g.scene){
-  g.scene.age+=dt;
+  g.scene.age+=elapsed;
   view.chase(g);
   if(g.scene.age>=g.scene.duration)endScene()
  }else if(state==='playing'){

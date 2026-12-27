@@ -139,20 +139,20 @@ class MountainView{
   const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),LAP);
   c.save();c.translate(w-62,h<500?h*.36:h*.16);
   c.fillStyle='#061820bf';c.beginPath();c.roundRect(-52,-22,104,49,12);c.fill();
-  const point=m=>{const [x,y]=coursePoint(m);return [x*.355,y*3.35-13]};
+  const point=m=>{const [x,y]=coursePoint(m);return [x*.1775,y*3.35-13]};
   for(let i=0;i<LAP;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
-  for(const i of [0,120,360])this.oval(...point(i),3,3,'white');
+  for(const i of [0,240,720])this.oval(...point(i),3,3,'white');
   this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
   c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
-  c.fillText(Math.floor(d)+' / 480 m',0,23);c.restore()
+  c.fillText(Math.floor(d)+' / 960 m',0,23);c.restore()
  }
  circuit(g,t){
   const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s;
-  const pos=coursePoint(s),scale=w/37,size=Math.min(h*.154,w*.204);
-  const turn=eased((s-99)/42)-eased((s-339)/42);
-  const dir=s>=120&&s<360?-1:1;
+  const pos=coursePoint(s),scale=w/43,size=Math.min(h*.134,w*.195);
+  const turn=eased((s-198)/84)-eased((s-678)/84);
+  const dir=s>=240&&s<720?-1:1;
   const px=w*(.24+.52*turn)-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
-  const floor=h*(w<h?.70:.77)+size*.14*g.rise;
+  const floor=h*(w<h?.72:.805)+size*.14*g.rise;
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
   const sub=pos[1]>3;
   if(pos[1]>0){
@@ -168,11 +168,11 @@ class MountainView{
   for(let m=0;m<LAP;m++){
    const [x,y]=at(m),[X,Y]=at(m+1);
    if(x< -scale*2||x>w+scale*2||y< -size*2||y>h+size*3)continue;
-   const sign=m>=120&&m<360?-1:1;
+   const sign=m>=240&&m<720?-1:1;
    const beam=bridge(base+m);
    this.poly([[x-sign,y],[X+sign,Y],[X+sign,Y+size*1.47],[x-sign,y+size*1.47]],steel);
    this.line(x,y,X,Y,'#182631',10);
-   this.line(x,y,X,Y,m>=120&&m<360?'#6aebed':'#ffcd72',4);
+   this.line(x,y,X,Y,m>=240&&m<720?'#6aebed':'#ffcd72',4);
    this.line(x,y+10,X,Y+10,'#688494',2);
    if(m%4===0){
     this.line(x,y+13,x,y+size*1.45,'#070f1b',5);
@@ -199,16 +199,6 @@ class MountainView{
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
    const [x,y]=at(item.m-base);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
-  for(const r of g.rows){
-   if(r.broken||Math.abs(r.m-g.m)>35||r.m<base||r.m>=base+LAP)continue;
-   const type=r.slots[1],def=HAZARDS[type];if(!def)continue;
-   const [x,y]=at(r.m-base),sec=(r.m-g.m)/Math.max(5,g.speed);
-   if(type==='G'){
-    this.poly([[x-scale*1.45,y-5],[x+scale*1.45,y-5],[x+scale,y+size*.72],[x-scale,y+size*.72]],'#010911');
-    for(const a of [-1,1])this.line(x+a*scale*1.45,y,x+a*scale*1.45,y-size*.26,'#ff8623',5)
-   }else this.obstacle(type,x,y,collisionWidth(type)*scale*1.75,size,t,sec,false);
-   if(!g.onDeck&&sec>0&&sec<1.35&&x>0&&x<w)this.sideCue(x,y-size*(def.ratio+.33),def.jump,sec)
-  }
   c.save();
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   this.ceiling(g,px,floor,size,scale);
@@ -219,9 +209,9 @@ class MountainView{
    c.translate(px,floor);c.rotate(clamp(-1.15,slope,1.15));c.translate(-px,-floor)
   }
   this.hero(g,px,floor,size,0);c.restore();
-  if(Math.abs(s-120)<17||Math.abs(s-360)<17){
+  if(Math.abs(s-240)<34||Math.abs(s-720)<34){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
-   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'↙  下层折返':'↗  回到东站',w*.5,h*.27+21);c.restore()
+   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<480?'↙  下层折返':'↗  回到东站',w*.5,h*.27+21);c.restore()
   }
  }
  deck(g,pt,first,end,slice,scale,size,fade){
@@ -421,29 +411,41 @@ class MountainView{
  chase(g){
   const {from,to,age,duration,opening}=g.scene;
   const c=this.c,w=this.w,h=this.h,f=Math.min(1,age/duration),pan=eased((f-.26)/.6);
-  const unit=Math.min(w*.41,h*.49),floor=h*.77;
-  const names=['蒋介石','阳','灭霸'];
+  const v=reduceMotion.matches?.5:f;
+  const close=eased((v-.2)/.17)-eased((v-.56)/.13);
+  const finale=eased((v-.71)/.21);
+  const unit=Math.min(w*.41,h*.45)*(.76+.36*close+.31*finale),floor=h*(.74+.07*close);
+  const run=reduceMotion.matches?0:age;
+  const names=['蒋介石','夏阳阳','灭霸'];
   c.save();c.fillStyle='#334d57';c.fillRect(0,0,w,h);
-  const bg=this.bg,W=Math.max(w*1.3,2*h);
-  if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.2+.29*f),0,W,h);
+  const bg=this.bg,W=Math.max(w*1.3,2*h)*(1+.28*close);
+  if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.14+.68*v),-h*close*.14,W,h*(1+.24*close));
   c.fillStyle=this.gradient(0,h,'#051931bf','#001e3111','#051524c9');c.fillRect(0,0,w,h);
   for(let j=0;j<10;j++){
-   const x=w*((j/9+2-age*.24)%1.1-.05);
+   const x=w*((j/9+8-run*.24)%1.1-.05);
    this.sprite('tree',x,floor,h*.29,h*(.26+.21*rnd(j)))
   }
   c.fillStyle=this.gradient(floor-9,h,'#d4af7c','#533a32','#0b1e28');c.fillRect(0,floor-9,w,h-floor+9);
   this.line(0,floor-9,w,floor-9,'#fee3aa',3);
-  for(let i=0;i<18;i++){const x=w*((i/18+6-age*.87)%1);this.line(x,floor+12,x+w*.033,floor+12,'#ffeab688',4)}
+  for(let i=0;i<18;i++){const x=w*((i/18+12-run*.87)%1);this.line(x,floor+12,x+w*.033,floor+12,'#ffeab688',4)}
+  const hurdle=opening||to!==2;
+  const vault=(time)=>{const d=(age-time)/1.22;return !reduceMotion.matches&&d>0&&d<1?4*d*(1-d):0};
+  if(hurdle&&!reduceMotion.matches){
+   const x=w*(.76-(age-4.34)*.43);
+   if(x>-.2*w&&x<1.3*w)this.obstacle('L',x,floor,unit*.76,unit*.71,age,0,false)
+  }
   const player=(role,x,size,phase)=>{
+   const leap=hurdle?vault(phase?3.77:4.72):0,feet=floor-size*.51*leap;
    this.oval(x,floor,size*.4,size*.038,'#10182090');
-   paintRunner(c,{...g,portrait:role,turn:0,step:age*11+phase,cut:0,action:'',hook:null,flow:0,skin:0},x,floor,size,0,0,0);
+   paintRunner(c,{...g,portrait:role,turn:0,step:run*11+phase,cut:0,action:leap?'w':'',hook:null,flow:0,skin:0},x,feet,size,0,leap,0);
    if(x<40||x>w-40)return;
    c.font='bold '+Math.max(13,unit*.092)+'px sans-serif';c.textAlign='center';c.fillStyle='#091c2bde';
-   c.beginPath();c.roundRect(x-39,floor-size-39,78,28,12);c.fill();
-   c.fillStyle='#ffdf9e';c.fillText(names[role],x,floor-size-19)
+   c.beginPath();c.roundRect(x-39,feet-size-39,78,28,12);c.fill();
+   c.fillStyle='#ffdf9e';c.fillText(names[role],x,feet-size-19)
   };
-  const xa=opening?.15+.19*eased(f*2):.37-.52*pan;
-  const xb=opening?.56+.22*eased(f):to===2?.72-.22*eased(f*2.8):.86-.36*pan;
+  const chase=eased((v-.49)/.24),focus=eased((v-.68)/.24);
+  const xa=opening?.08+.20*eased(v*4)+.18*chase+.04*focus:.24+.16*chase-.64*focus;
+  const xb=opening?.51+.23*eased(v*5)-.03*chase+.57*focus:to===2?.75-.25*eased(v*3):.95-.22*eased(v*4)-.23*focus;
   if(to===2){
    const x=w*xb,y=floor-unit*.55,r=unit*.68;
    const aura=c.createRadialGradient(x,y,0,x,y,r);aura.addColorStop(0,'#c4a5ffcd');aura.addColorStop(1,'#7337ff00');
@@ -453,14 +455,23 @@ class MountainView{
     this.oval(x+(rnd(j+41)-.5)*r*1.44,y+r*(.9-p*2),2,2,['#f9b743','#84fff3','#e0baff'][j%3])
    }
   }
-  player(to,w*xb,unit*(opening?.72:to===2?1:.65+.35*pan),2);
-  if(to!==2||f<.28)player(from,w*(to===2?.28-.58*eased(f/.28):xa),unit*(opening?1:1-.25*pan),0);
+  player(to,w*xb,unit*(opening?.82:to===2?1:.78+.22*focus),2);
+  if(to!==2||v<.32)player(from,w*(to===2?.24-.5*eased(v/.32):xa),unit*(opening?1:1-.25*focus),0);
+  if(!reduceMotion.matches){
+   for(let j=0;j<16;j++){
+    const x=w*((rnd(j)+14-run*(.32+.08*(j%3)))%1.1-.05);
+    const y=h*(.15+.72*rnd(j*6)+.05*Math.sin(run*2+j));
+    c.save();c.translate(x,y);c.rotate(j+run*3);this.oval(0,0,5,1.8,'#ffa458ba');c.restore()
+   }
+  }
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
   c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
-  c.fillText(opening?'阳，快追上蒋介石！':to===2&&f<.78?'诛仙台 · 灭霸登场':f<.52?'前方发现了'+names[to]+'！':'接下来，操控'+names[to],w*.5,h*.222);
+  const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?'夏阳阳，追上他！':'轮到你了 · 操控夏阳阳'):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
+  c.fillText(caption,w*.5,h*.215);
+  c.fillStyle='#ffdc85';c.fillRect(0,h-4,w*f,4);
   c.shadowBlur=0;
   if(!reduceMotion.matches){
-   const sweep=eased((f-.81)/.19);
+   const sweep=eased((f-.956)/.044);
    if(sweep>0){
     c.fillStyle=this.gradient(0,h,'#d6ecf9','#fff1d7');
     c.globalAlpha=sweep;
