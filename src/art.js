@@ -7,7 +7,14 @@ class MountainView{
   this.canvas=canvas;this.c=canvas.getContext('2d',{alpha:false});
   this.bg=new Image();this.bg.src='peaks.webp';
   this.hazards=new Image();this.hazards.src='objects.webp';
-  this.art={};
+  this.skyline=new Image();this.skyline.src='city.webp';this.forest=new Image();this.forest.src='forest.webp';
+  const grit=document.createElement('canvas');grit.width=grit.height=192;
+  const ctx=grit.getContext('2d'),pixels=ctx.createImageData(192,192);
+  for(let i=0;i<pixels.data.length;i+=4){
+   pixels.data.fill(rnd(i)>.5?255:0,i,i+3);
+   pixels.data[i+3]=Math.floor(24*rnd(i+1))
+  }
+  ctx.putImageData(pixels,0,0);this.grit=this.c.createPattern(grit,'repeat');
  }
  resize(){
   const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3200000/(innerWidth*innerHeight)));
@@ -25,60 +32,17 @@ class MountainView{
  gradient(y,z,...colors){
   const l=this.c.createLinearGradient(0,y,0,z);colors.forEach((v,i)=>l.addColorStop(i/(colors.length-1),v));return l
  }
-// Small cached cartoon silhouettes keep the road verges inexpensive on mobile.
  sprite(kind,x,y,w,h,flip=false){
-  if(w<2||h<2||x+w*.55<0||x-w*.55>this.w||y<0||y-h>this.h)return;
-  const key=kind+(this.winter?'I':'S');
-  let picture=this.art[key];
-  if(!picture){
-   picture=this.art[key]=document.createElement('canvas');
-   const N=kind==='tree'?420:196;
-   picture.width=N;picture.height=N;
-   const ctx=picture.getContext('2d'),ice=this.winter;
-   ctx.scale(N/100,N/100);ctx.lineJoin='round';ctx.lineCap='round';
-   const grad=(x,y,r,a,b,c)=>{
-    const f=ctx.createRadialGradient(x,y,.1,x,y,r);f.addColorStop(0,a);f.addColorStop(.6,b);f.addColorStop(1,c);return f
-   };
-   const blob=(x,y,rx,ry,fill,stroke,l=1)=>{
-    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
-    if(stroke){ctx.lineWidth=l;ctx.strokeStyle=stroke;ctx.stroke()}
-   };
-   const curve=(d,fill,stroke,l=1.3)=>{
-    const p=new Path2D(d);ctx.fillStyle=fill;ctx.fill(p);if(stroke){ctx.lineWidth=l;ctx.strokeStyle=stroke;ctx.stroke(p)}
-   };
-   const bush=(x,y,r,light)=>{
-    const pal=ice?['#ffffff','#caedff','#688beb']:light?['#f1ff7b','#88db20','#1c9936']:['#9af348','#20b45a','#047473'];
-    blob(x,y,r,r*.84,grad(x-r*.28,y-r*.46,r*1.36,...pal));
-    blob(x-r*.36,y-r*.53,r*.23,r*.087,'#ffffff50')
-   };
-   if(kind==='tree'){
-    curve('M37 94 Q49 88 46 52 L43 31 L59 31 Q54 83 64 94 Z',grad(48,81,13,'#f59d4f','#ac5230','#64304b'),'#65304c',1);
-    if(ice){
-     for(const [x,y,k] of [[50,81,1],[50,58,.8],[50,36,.57]]){
-      ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-      curve('M0 -62 Q-19 -28 -40 -10 Q-55 1 -18 -2 Q-2 12 17 0 Q57 3 38 -15 Q25 -24 0 -62',grad(-14,-29,43,'#66e5f1','#238bae','#384eaa'),'#3d59a7',2);
-      curve('M0 -62 Q-14 -34 -36 -19 Q-46 -10 -22 -14 Q-9 -4 1 -11 Q12 -4 19 -14 Q51 -8 33 -23 Q16 -33 0 -62',grad(-7,-37,34,'#fffaff','#e8feff','#96bffd'));
-      ctx.restore()
-     }
-    }else{
-     for(const [x,y,r,v] of [[35,46,27,0],[61,46,29,0],[46,26,24,1],[74,35,20,1],[23,35,19,1],[53,23,24,1],[47,47,20,0],[12,49,11,0],[83,49,15,0],[36,34,18,1]])bush(x,y,r,v)
-    }
-    bush(42,93,8,0);bush(57,92,9,1);
-   }else if(kind==='grass'){
-    for(const [x,y,r,v] of [[23,67,20,0],[64,57,31,0],[39,49,30,1],[79,70,19,1],[48,70,24,0],[16,65,14,1]])bush(x,y,r,v);
-    if(!ice)for(const [x,y] of [[23,60],[61,46],[70,65]]){
-     for(let i=0;i<5;i++)blob(x+5*Math.cos(i*1.257),y+6*Math.sin(i*1.257),3.7,4.4,'#fffcd9');
-     blob(x,y,3.7,4.4,'#ff9d1c')
-    }
-   }else{
-    curve('M4 48 Q9 13 47 14 Q90 7 96 43 L76 87 Q54 103 24 81Z',grad(33,35,61,'#db947c','#995c61','#523450'),'#5b415b',1.6);
-    for(const [x,y,r,v] of [[26,35,23,0],[58,30,32,1],[82,41,16,0],[41,45,24,1]])bush(x,y,r,v)
-   }
-  }
-  const c=this.c;
-  c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.drawImage(picture,-w/2,-h,w,h);c.restore()
+  if(!this.forest.naturalWidth||w<2||h<2||x+w*.55<0||x-w*.55>this.w||y<0||y-h>this.h)return;
+  const c=this.c,ice=this.winter;
+  const box=kind==='tree'?(ice?[28,628,367,615]:[32,0,362,624]):
+   kind==='rock'?(ice?[402,874,425,370]:[410,284,416,341]):
+   (ice?[831,897,419,347]:[831,302,419,322]);
+  if(kind==='tree')w*=.76;
+  c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+  this.oval(0,0,w*.43,h*.05,'#1c160d5c');
+  c.drawImage(this.forest,...box,-w/2,-h,w,h);c.restore()
  }
-
  flag(x,y,size,t,flip=false){
   const d=flip?-1:1;
   this.line(x,y,x,y-size,'#552d17',size*.028);this.line(x-size*.009,y,x-size*.009,y-size,'#e7b565',size*.009);
@@ -155,80 +119,58 @@ class MountainView{
    c.translate(w/2,ty-h*.038*(f-.5));c.font='bold '+size+'px "Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle';
    c.fillStyle='#103853dc';c.beginPath();c.roundRect(-tw/2,-size*1.03,tw,2*size,size);c.fill();
    c.strokeStyle='#fff1bc';c.lineWidth=1.5;c.stroke();
-   c.fillStyle='#fff6d9';c.fillText(side?'飞越楼群':'重回山道',0,0);
+   c.fillStyle='#fff6d9';c.fillText(side?'城市环线':'重回山道',0,0);
    for(const x of [-1,1])this.oval(x*size*2.51,0,3,3,'#ffca46')
   }
   c.restore()
  }
  city(g,t,fade){
-  if(!fade)return;
+  if(!fade||!this.skyline.naturalWidth)return;
   const c=this.c,w=this.w,h=this.h;
-  const motion=reduceMotion.matches?0:g.rise;
-  const u=Math.max(w*.58,h),sunX=w*.78,sunY=h*(.382+.025*motion),sunR=Math.min(h*.093,w*.126);
+  const theta=(lapAt(g.m)/180)*Math.PI*2;
+  const H=Math.max(h*1.12,w*.72),W=H*2;
   c.save();c.globalAlpha=fade;
-  c.fillStyle=this.gradient(0,.68*h,'#101942','#393573','#a74e83','#ff7f66','#ffce85','#ea7076');c.fillRect(0,0,w,h);
-  const light=daylight(g.m);
-  c.globalAlpha=fade*(1-light.warm)*(1-light.night);
-  c.fillStyle=this.gradient(0,h*.66,'#2377c4','#7bd9fb','#fff6d1');c.fillRect(0,0,w,h);
-  c.globalAlpha=fade*(1-light.night);
-  const halo=c.createRadialGradient(sunX,sunY,0,sunX,sunY,sunR*3.7);
-  halo.addColorStop(0,'#fffaad');halo.addColorStop(.36,'#ffb33888');halo.addColorStop(1,'#ff793900');
-  this.oval(sunX,sunY,sunR*3.7,sunR*3.7,halo);
-  this.oval(sunX,sunY,sunR,sunR,this.gradient(sunY-sunR,sunY+sunR,'#fffee5','#ffdb87'));
-  c.globalAlpha=fade;
-  for(let i=1;i<37;i++){
-   const x=((rnd(i+6)*2-g.m*.0007)%1+1)%1*w,y=rnd(i*2.1)*h*.46;
-   const d=(.05+rnd(i*3.2)*.22)*u;
-   this.poly([[x-d,y+.011*h],[x-d*.35,y],[x,y-.014*h],[x+d*.5,y-.02*h],[x,y-.005*h]],i%2?'#ffc2a860':'#4f285637');
-  }
-  for(let layer=0;layer<3;layer++){
-   const span=u*[.059,.114,.188][layer],period=span*16;
-   const key='sky'+layer;
-   if(!this.art[key]){
-    const tile=this.art[key]=document.createElement('canvas'),step=[52,92,142][layer];
-    tile.width=step*16;tile.height=620;
-    const b=tile.getContext('2d'),rect=(x,y,W,H,col)=>{b.fillStyle=col;b.fillRect(x,y,W,H)};
-    for(let j=0;j<16;j++){
-     const seed=j*17+layer*63,r=n=>rnd(seed+n);
-     const x=j*step,B=Math.floor(step*(.7+r(2)*.29)),D=Math.floor(B*.26),F=B-D;
-     const y=96+Math.round(r(5)*148),top=['#c56981','#774877','#293763'][layer];
-     const left=['#a05b80','#623c69','#132445'][layer],glint=['#ffb58c','#fc9270','#ee6d63'][layer];
-     if(j%4===1){
-      for(let n=1;n<4;n++)rect(x+B*.1*n,y-13*n,B*(1-.2*n),16,top);
-      rect(x+B*.5,y-89,2,62,left);rect(x+B*.5-1,y-89,4,3,'#ffefb5')
-     }else if(j%3===0&&layer>0){
-      const cx=x+F*.55;
-      for(let s of [-1,1])rect(cx+s*12,y-19,3,19,left);
-      rect(cx-16,y-51,33,36,left);rect(cx+10,y-51,4,36,glint);
-      b.beginPath();b.moveTo(cx-20,y-51);b.lineTo(cx,y-63);b.lineTo(cx+20,y-51);b.fillStyle=top;b.fill();
-      for(let k=0;k<3;k++)rect(cx-17,y-48+k*13,35,2,top)
-     }else rect(x+7,y-10,F*.64,10,left);
-     const grad=b.createLinearGradient(0,y,0,520);
-     grad.addColorStop(0,top);grad.addColorStop(.65,left);grad.addColorStop(1,'#151e46');
-     rect(x,y,B,620-y,grad);rect(x+F,y,D,620-y,left);
-     rect(x,y,B,2,glint);rect(x,y,2,620-y,glint);
-     if(layer===0)continue;
-     for(let a=5;a<B-5;a+=11){
-      if(Math.abs(a-F)<6)continue;
-      rect(x+a,y+6,7,610-y,'#10193840');
-      for(let k=9;k<580-y;k+=14){
-       const l=r(a*71+k);
-       if(l<.68)continue;
-       rect(x+a,y+k,7,7,l>.93?'#ffdc8e':l>.85?'#ff8875':'#86bffe66')
-      }
-     }
-     if(j%2)for(let k=0;k<5;k++)rect(x+3,y+11+k*26,F-3,2,'#ffbc893d');
-     if(layer===2&&j%3===2){
-      rect(x+F-15,y+16,21,79,'#ff4063');rect(x+F-12,y+18,15,74,'#391543');
-      for(let k=0;k<4;k++)rect(x+F-10,y+25+k*17,11,5,'#ff9770')
-     }
-    }
+  c.drawImage(this.skyline,(w-W)*(.5-.43*Math.cos(theta)),(h-H)*(.44+.13*Math.sin(theta)),W,H);
+  c.fillStyle=this.gradient(0,h,'#001a360f','#ffeab510','#1120307d');c.fillRect(0,0,w,h);
+  c.restore()
+ }
+ trackMap(g){
+  if(g.cam>.01)return;
+  const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),180);
+  c.save();c.translate(w-62,h<500?h*.36:h*.16);
+  c.fillStyle='#061820bf';c.beginPath();c.roundRect(-52,-22,104,49,12);c.fill();
+  const point=m=>{const a=m*Math.PI/90;return [-37*Math.cos(a),11*Math.sin(a)+4*Math.cos(3*a)-3]};
+  for(let i=0;i<180;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
+  for(const i of [0,60,120])this.oval(...point(i),3,3,'white');
+  this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
+  c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
+  c.fillText(Math.floor(d)+' / 180 m',0,23);c.restore()
+ }
+ bridges(g,project,size,scale){
+  if(g.cam>.05)return;
+  const c=this.c,base=g.m-lapAt(g.m);
+  c.save();c.globalAlpha=1-eased(g.cam/.05);
+  for(const gate of [0,180]){
+   const p=project(base+gate-g.m);
+   if(p.x< -80||p.x>this.w+80)continue;
+   this.line(p.x,p.y,p.x,p.y-size*2.8,'#263642',5);
+   for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+    c.fillStyle=(i+j)%2?'#111e27':'#fffbee';c.fillRect(p.x+i*8,p.y-size*2.8+j*8,8,8)
    }
-   const tile=this.art[key],height=period/tile.width*tile.height;
-   const y=h*([.396,.44,.49][layer]+motion*(.018+.024*layer))-height*.19;
-   const off=(g.m*w*[.0009,.0028,.008][layer])%period;
-   for(let x=-off;x<w;x+=period)c.drawImage(tile,x,y,period+.4,height);
-   if(layer<2){c.fillStyle=this.gradient(h*.39,h*.78,'#ff957000','#fe988255','#ffbd887c');c.fillRect(0,h*.39,w,h*.61)}
+  }
+  for(let m=base;m<base+180;m++){
+   const level=bridge(m);if(!level)continue;
+   const a=project(m-g.m),b=project(m+1-g.m);
+   if(b.x<0||a.x>this.w)continue;
+   const y=a.y-level*size,Y=b.y-level*size;
+   this.line(a.x-1,y+5,b.x+1,Y+5,'#15202b',10);
+   this.line(a.x-1,y+4,b.x+1,Y+4,'#647785',5);
+   this.line(a.x-1,y,b.x+1,Y,'#6cffe2',3);
+   if(m%4===0){
+    this.line(a.x,y+7,a.x,a.y,'#26384399',4);
+    this.line(a.x,y+7,b.x,Y+size*.35,'#334655aa',4);
+    this.line(a.x,y+6,a.x+6,y+6,'#ffbe50',3)
+   }
   }
   c.restore()
  }
@@ -241,14 +183,33 @@ class MountainView{
    if(a[0]>this.w+10||b[0]<-10)continue;
    const x=a[0],y=a[1],X=b[0],Y=b[1],k=Math.max(3,size*.052);
    this.poly([[x-1,y-k*2],[X+1,Y-k*2],[X+1,h],[x-1,h]],steel);
-   this.line(x,y-k*2,X,Y-k*2,'#ff8359',k*1.3);
-   this.line(x,y-k,X,Y-k,'#ffca89',k*.6);
+   this.line(x,y-k*2,X,Y-k*2,'#a06d43',k*1.3);
+   this.line(x,y-k,X,Y-k,'#f3c984',k*.6);
    this.line(x,y+k,X,Y+k,'#101a39',k*2);
    this.line(x,y+k*2,X,Y+k*2,'#84d8ff',k*.4);
+   const sector=Math.floor(((lapAt(j*slice)+540)%180)/60);
    this.line(x,y+k*3,x,h,'#111c37',3);
+   if(sector===0){
+    this.poly([[x,y+3*k],[X,Y+3*k],[X,h],[x,h]],j%8<4?'#774333':'#31535b');
+    for(let i=0;i<6;i++){
+     const f=i/6,xx=x+(X-x)*f,yy=y+(Y-y)*f;
+     this.line(xx,yy+3*k,xx,h,'#0005',3);this.line(xx+2,yy+3*k,xx+2,h,'#fff3',1)
+    }
+    continue
+   }
+   if(sector===1){
+    for(let i=0;i<4;i++){
+     const dy=k*(5+5*i);
+     this.line(x-1,y+dy,X+1,Y+dy,'#101623',4*k);
+     this.line(x-1,y+dy,X+1,Y+dy,i===1?'#ae763b':'#506269',3.4*k);
+     this.line(x-1,y+dy-k,X+1,Y+dy-k,'#e6faff88',.55*k);
+     this.line(x,y+dy-2*k,x,y+dy+2*k,'#202d37',.85*k)
+    }
+    continue
+   }
    for(let n=0;n<5;n++){
     const l=x+4,r=X-4,dy=k*(4+n*5);
-    this.poly([[l,y+dy],[r,Y+dy],[r,Y+dy+k*4],[l,y+dy+k*4]],rnd(n+j*28)>.79?'#fa7454':'#293865');
+    this.poly([[l,y+dy],[r,Y+dy],[r,Y+dy+k*4],[l,y+dy+k*4]],rnd(n+j*28)>.79?'#ecb468':'#233342');
     this.line(l,y+dy,r,Y+dy,'#97c8ff50',1.6)
    }
   }
@@ -403,10 +364,10 @@ class MountainView{
  draw(g,t){
   const c=this.c,w=this.w,h=this.h,q=g.cam;
   c.save();c.fillStyle='#f8e1ad';c.fillRect(0,0,w,h);
-  if(g.stun>0)c.translate(Math.sin(t*74)*g.stun*5,Math.cos(t*83)*g.stun*4);
+  if(g.stun>0&&!reduceMotion.matches)c.translate(Math.sin(t*74)*g.stun*5,Math.cos(t*83)*g.stun*4);
   const snow=biome(g.m);
   const turn=passAt(g.mode,g.m),bh=Math.max(h*1.02,w*.53)*(1+.042*turn.power),bw=Math.max(w*1.08,bh*1.83);
-  const bx=clamp(w-bw,w*(.5+.155*(1-q)-(reduceMotion.matches?0:.028*g.flow))-bw*.34-7*g.x+.034*w*Math.sin(g.m*.007),0),by=-1;
+  const bx=clamp(w-bw,w*(.5+.155*(1-q)-(reduceMotion.matches?0:.028*g.flow))-bw*.5-7*g.x+.034*w*Math.sin(g.m*.007),0),by=-1;
   if(this.bg.naturalWidth){
    c.drawImage(this.bg,0,0,1254,624,bx,by,bw,bh);
    if(snow>0){c.save();c.globalAlpha=snow;c.drawImage(this.bg,0,629,1254,625,bx,by,bw,bh);c.restore()}
@@ -442,7 +403,7 @@ class MountainView{
   c.restore();
   this.passage(g,false);
   this.trail(g,t);
-  this.passage(g,true);
+  this.passage(g,true);this.trackMap(g);
   if(g.rush>.01){
    c.save();c.globalAlpha=g.rush*.68;
    for(let i=0;i<22;i++){
@@ -473,13 +434,15 @@ class MountainView{
   const size=mix(Math.min(h*.169,w*.244),Math.min(h*.246,w*.35))*(1-.105*sweep)*(1-.105*zoom);
   const px=mix(w*(.196+.041*liftCam-.014*zoom),w*.5),floor=mix(h*(w<h?.723:.777),h*(w<h?.81:.847))-h*.028*sweep+h*.043*liftCam;
   const vh=h*.315,bendOffset=g.x*S;
+  const grade=m=>.43*Math.sin((lapAt(m)-6)*Math.PI/30)+.2*Math.cos(lapAt(m)*Math.PI/15);
   const project=(d,l=0)=>{
    l-=bendOffset;
    const z=(d-l*3.1*C)*S;
    const k=11/Math.max(2.3,11+z),u=lane*k;
    const bend=Math.sin((g.m+d)*.043)*Math.min(w*.046,h*.082)*Math.min(1,Math.max(d/27,0));
    const x=px+(d*scale*C+l*lane*S)*k+bend*S;
-   const slope=(-d*h*.061/30+size*.021*Math.sin((g.m+d)*.16)+l*size*.04)*C;
+   
+   const slope=size*(grade(g.m+d)-grade(g.m)+l*.04)*C;
    const y=vh+(floor-vh+slope)*k;
    return {x,y,k,u,z};
   };
@@ -489,8 +452,8 @@ class MountainView{
   const slice=2.25,first=Math.floor((g.m-17)/slice),end=Math.ceil((g.m+74)/slice);
   this.winter=snow>.5;
   const tint=(a,b)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*snow)).join(',')+')';
-  const turf=tint([124,213,60],[197,242,255]),grassTop=tint([197,242,73],[247,254,255]);
-  const pathColor=tint([255,194,105],[184,219,255]),light=tint([255,214,132],[224,246,255]);
+  const turf=tint([86,107,64],[197,242,255]),grassTop=tint([168,159,95],[247,254,255]);
+  const pathColor=tint([145,124,102],[184,219,255]),light=tint([208,186,153],[224,246,255]);
   const asphalt=this.gradient(vh,h,light,pathColor,pathColor);
   const cliff=this.gradient(floor-h*.12,h,tint([236,126,48],[114,170,248]),tint([190,82,45],[74,109,209]),tint([107,50,64],[55,59,151]));
   const visible=(d,e)=>{
@@ -525,6 +488,17 @@ class MountainView{
    panel(d-.036,e+.033,-2.07,2.07,turf);
    panel(d-.025,e+.022,-1.74,1.74,grassTop);
    panel(d-.016,e+.016,-1.56,1.56,asphalt);
+   if(q>.15){
+    panel(d,e,-1.56,1.56,this.grit);
+    for(const side of [-1,1]){
+     const verge=side*1.55;
+     for(let layer=0;layer<4;layer++)panel(d,e,verge,verge-side*(.07+.09*layer),'#191f3220');
+     if((j+(side===1?2:0))%6===0){
+      const tip=side*(.22+rnd(j)*.46);
+      this.poly([pt(d,verge),pt(d+.35,tip),pt(d+1,tip+side*.52),pt(d+1.35,verge)],'#0c203524')
+     }
+    }
+   }
    for(const s of [-1,1]){
     panel(d-.015,e+.018,s*1.5,s*1.59,'#b54d5038');
     panel(d-.01,e+.01,s*1.46,s*1.493,'#fff2c4');
@@ -540,6 +514,7 @@ class MountainView{
   }
 
   this.deck(g,pt,first,end,slice,scale,size,eased((.24-q)/.24));
+  this.bridges(g,project,size,scale);
   // The near verge stays clear while the camera travels over it.
   for(let j=Math.floor((g.m-14)/3);j<=(g.m+70)/3;j++){
    for(const s of [-1,1]){
@@ -625,7 +600,7 @@ class MountainView{
      if(z<.25)c.globalAlpha*=Math.max(0,1+Math.min(0,z-.25)/2.3*S);
      const flip=type==='P'?i===0:i===2||q<.5;
      if(q<.09){
-      c.shadowColor='#fffcea';c.shadowBlur=6;
+      c.shadowColor='#071520aa';c.shadowBlur=5;
       c.shadowOffsetY=-1
      }
      this.obstacle(type,x,y+.018*high,wide,high*(1+.072*(1-q)),t,seconds,flip)
@@ -644,6 +619,7 @@ class MountainView{
     let guide=y-size*k*(HAZARDS[type].jump?.63:1.12)-h*.04;
     if(q>.5)guide=Math.min(top.y-size-h*.05,guide);
     const seconds=(d-1.2)/g.speed;
+    if(g.onDeck)return;
     if(q<.02&&seconds>0&&seconds<1.8&&(!g.hook||!HAZARDS[type].jump)&&g.action!==(HAZARDS[type].jump?'w':'s')){
      const jump=HAZARDS[type].jump;
      const lift=jump?.96:1.25;

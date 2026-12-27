@@ -90,15 +90,49 @@ function notify(s,secs=1.25,bad=false){
 }
 // Jump and duck are determined by the silhouette, including moving obstacles.
 const HAZARDS={
- R:{name:'山石',jump:true,crop:[12,18,490,455],ratio:0.64},
- H:{name:'路障',jump:true,crop:[532,123,474,314],ratio:0.49},
- L:{name:'原木堆',jump:true,crop:[1027,134,499,280],ratio:0.5},
- B:{name:'低树枝',jump:false,crop:[5,520,504,478],ratio:1.1},
- T:{name:'低横梁',jump:false,crop:[521,555,493,433],ratio:0.99},
- P:{name:'竹架',jump:false,crop:[1028,544,505,452],ratio:1.08},
- F:{name:'落石',jump:true,crop:[12,18,490,455],ratio:0.64},
+ R:{name:'山石',jump:true,crop:[13,57,390,319],ratio:.65},
+ H:{name:'水泥墩',jump:true,crop:[419,123,410,223],ratio:.51},
+ L:{name:'原木堆',jump:true,crop:[835,76,413,284],ratio:.55},
+ B:{name:'低树枝',jump:false,crop:[6,432,411,367],ratio:1.07},
+ T:{name:'蒸汽管道',jump:false,crop:[419,462,415,324],ratio:.93},
+ P:{name:'卷帘闸门',jump:false,crop:[842,434,404,363],ratio:1.07},
+ F:{name:'落石',jump:true,crop:[13,57,390,319],ratio:.65},
+ C:{name:'货箱',jump:true,crop:[37,855,344,368],ratio:.75},
+ E:{name:'电缆盘',jump:true,crop:[435,852,371,369],ratio:.71},
+ D:{name:'油桶',jump:true,crop:[843,864,390,344],ratio:.68},
  G:{name:'断路',jump:true,ratio:.12}
 };
+const CIRCUIT=['货运站','管廊','天台'];
+const gates=[[16,'C'],[37,'P'],[54,'D'],[72,'T'],[95,'E'],[114,'P'],[133,'G'],[154,'D'],[173,'H']];
+function lapAt(m){return m%(2*LEG)-LEG-30}
+function bridge(m){
+ const x=lapAt(m);
+ if(x<0||x>=180)return 0;
+ const sector=Math.floor(x/60),d=x%60;
+ return d>=[9,7,12][sector]&&d<=[42,38,43][sector]?[1.19,1.26,1.15][sector]:0
+}
+function circuitStep(dt){
+ const x=lapAt(g.m);
+ if(x>=0&&x<180&&g.lapStart==null){
+  g.lapStart=g.time;g.bumps=0;
+  notify('城市环线 · 相撞只减速',1.4)
+ }
+ if(x>=180&&g.lapStart!=null){
+  const time=g.time-g.lapStart;
+  g.lapStart=null;
+  notify('完圈 '+time.toFixed(2)+' 秒 · '+(g.bumps?g.bumps+' 次碰撞':'零碰撞'),1.55);
+  sound(840,.25,'sine',.055,1230)
+ }
+ const h=bridge(g.m),before=g.lift;
+ if(g.onDeck&&(g.hook||g.action==='w'))g.onDeck=false;
+ if(g.onDeck&&(!h||g.action==='s')){
+  g.onDeck=false;g.action='w';g.dives=!!h;g.vy=h?-13:0;g.jumps=1;g.age=0
+ }
+ motion(dt);
+ if(h&&!g.hook&&!g.dives&&g.vy<=0&&before>=h&&g.lift<=h){
+  g.lift=h;g.vy=0;g.onDeck=true;g.jumps=0;g.action='';g.age=0
+ }
+}
 const eased=x=>{x=clamp(0,x,1);return x*x*x*(10+x*(-15+6*x))};
 const LEG=240;
 function extendRun(){
@@ -108,7 +142,7 @@ function extendRun(){
  while(g.nextM<g.m+148){
   const m=g.nextM,stage=Math.floor(m/LEG),back=stage%2===0;
   const ramp=Math.min(1,m/1600);
-  const pool=m<90?'RBHTP':m<200?'RLHBTGP':'RHLBTPFG';
+  const pool=m<90?'RBHCT':m<200?'RLHBTGPCD':'RHLBTPFGCED';
   let type=pick(pool);
   if(g.prevHazard===type)type=pick(pool.replace(type,''));
   g.prevHazard=type;
@@ -124,6 +158,7 @@ function extendRun(){
     if(m>450&&rng()<.5)slots[free]=pick(HAZARDS[type].jump?'BPT':'RHLG')
    }
   }
+  if(!back)slots=['.',gates.find(a=>a[0]===lapAt(m))[1],'.'];
   g.rows.push({m,slots:slots.join('')});
   const safe=slots.indexOf('.');
   const target=back&&safe!==-1&&m>80?safe-1:0;
@@ -138,7 +173,12 @@ function extendRun(){
   const gap=Math.ceil(31+rng()*5);
   let next=m+gap;
   const turn=(stage+1)*LEG;
-  if(next>turn-42)next=turn+48+Math.floor(rng()*6);
+  if(back){if(next>turn-42)next=turn+30+gates[0][0]}
+  else{
+   const gate=gates.find(a=>a[0]>lapAt(m));
+   next=gate?stage*LEG+30+gate[0]:turn+48+Math.floor(rng()*6)
+  }
+  g.drops.sort((a,b)=>a.m-b.m);
   g.nextM=next
  }
  while(g.row>0&&g.rows[0].m<g.m-20){g.rows.shift();g.row--}
@@ -198,10 +238,10 @@ function refresh(){
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
  $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.m%LEG)/LEG)+'%';
- $('endStatus').textContent=daylight(g.m).label+' · '+g.speed.toFixed(1)+' 米/秒'
+ $('endStatus').textContent=(g.cam<.5?CIRCUIT[clamp(0,Math.floor(lapAt(g.m)/60),2)]:daylight(g.m).label)+' · '+g.speed.toFixed(1)+' 米/秒'
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['减速','渐速','加速'][g.pace+1];
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
- $('flash').style.opacity=clamp(0,g.stun*2,1);
+ $('flash').style.opacity=clamp(0,g.stun*.46,1);
 }
 function action(k){
  if(state!=='playing')return;
@@ -220,7 +260,7 @@ function tick(dt){
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
  const cruise=rollingSpeed(g.m);
- const targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.72:1);
+ const targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.48:g.onDeck?1.21:1);
  advance(dt,Math.min(21,targetSpeed));
  g.m+=dt*g.speed;
  extendRun();
@@ -233,15 +273,18 @@ function tick(dt){
   sound(440,.28,'sine',.04,660);
  }
  g.step+=dt*2*Math.PI*(1.22+g.speed*.042);
- motion(dt);flight(dt);
+ circuitStep(dt);flight(dt);
  const r=g.rows[g.row];
  if(r&&g.m>=r.m-1.2){
   const type=r.slots[Math.round(g.x)+1],thing=HAZARDS[type];
-  const safe=thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
+  const safe=g.onDeck||thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
   const hit=thing&&!safe;
   r.done=true;g.row++;
   if(hit&&g.shield<=0){
-   crash(type);return
+   if(g.cam<.5){
+    detach();g.carry=0;g.stun=.64;g.bumps++;g.boost=0;
+    notify(thing.name+' · 减速',.6);sound(130,.18,'triangle',.07,48)
+   }else{crash(type);return}
   }else if(type!=='.'){sound(680,.09,'sine',.035,950)}
  }
 }
@@ -359,7 +402,7 @@ function backgroundPause(){
 function pause(){
  if(state!=='playing')return;
  detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 楼群':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
+ dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 城市环线':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
 }
 function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();syncScore();last=performance.now()}}

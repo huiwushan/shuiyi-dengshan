@@ -14,6 +14,7 @@ function sideAt(m){return cameraAt(g.mode,m)===0}
 function equipRow(row){
  if(!sideAt(row.m)||!HAZARDS[row.slots[1]])return;
  const high=HAZARDS[row.slots[1]].jump;
+ if(bridge(row.m)){for(const d of [-3,0,3])g.drops.push({kind:'coin',m:row.m+d,l:0,level:bridge(row.m)+.4,high:true,bonus:true});return}
  // The ground lane is always passable without using the optional upper route.
  for(const d of [-2.7,0,2.7]){
   const at=row.m-1.2+d;
