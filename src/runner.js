@@ -76,7 +76,8 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  if(!back){leg(legs[0]);leg(legs[1])}else{legs.slice().sort((a,b)=>b.f-a.f).forEach(leg)}
  const tilt=g.hook?-.27*g.hook.angle:lerp(.19+jump*.08+(g.flow||0)*(.35-.25*g.lean||0),-1.04,slide);
- c.save();c.rotate(tilt*cos);c.translate(0,slide*11*sin);
+ c.save();c.rotate(tilt*cos+(g.twist||0));
+ if(g.shoulder)g.shoulder.point=c.getTransform().transformPoint({x:-10,y:-47});c.translate(0,slide*11*sin);
  function arm(s){
   if(armor&&performing)return;
   const far=s<0&&!back;
@@ -89,6 +90,19 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   if(g.reach&&!far){
    el[0]=lerp(el[0],30,g.reach);el[1]=lerp(el[1],-39,g.reach);
    fist[0]=lerp(fist[0],61,g.reach);fist[1]=lerp(fist[1],-48,g.reach)
+  }
+  // Resolve the grip in the attacker's local joint coordinates, including camera transforms.
+  if(g.grabPoint&&s===1&&g.reach){
+   const p=c.getTransform().inverse().transformPoint(g.grabPoint);
+   const dx=p.x-sh[0],dy=p.y-sh[1],dist=Math.max(.01,Math.hypot(dx,dy));
+   const flex=Math.sqrt(Math.max(0,31**2-(dist/2)**2)),k=g.reach;
+   el[0]=lerp(el[0],sh[0]+dx/2-dy/dist*flex,k);el[1]=lerp(el[1],sh[1]+dy/2+dx/dist*flex,k);
+   fist[0]=lerp(fist[0],p.x,k);fist[1]=lerp(fist[1],p.y,k)
+  }
+  if(g.sweepArm&&s===1){
+   const k=g.sweepArm;
+   el[0]=lerp(el[0],-22,k);el[1]=lerp(el[1],-27,k);
+   fist[0]=lerp(fist[0],-43,k);fist[1]=lerp(fist[1],-51,k)
   }
   if(g.hook&&s===1){
    const a=g.hook.angle;
@@ -158,7 +172,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[-13,-59],[1,-56],[12,-57],[1,-54]],'#fff5bb80',null)
  }
  c.translate(sin*wave*1.7+2*cos,-73);
- c.rotate(-tilt*.86*cos);
+ c.rotate(-tilt*.86*cos+(g.nod||0));
+ if(g.glance&&!back){
+  c.translate(-5*g.glance,0);c.scale(g.glance>.5?-1:1,1);c.rotate(-.09*g.glance)
+ }
  if(yang){
   c.scale(1.13,1.13);
   oval(0,-1,15,17,'#22242c');

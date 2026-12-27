@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V2.2</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V2.3</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +12,6 @@
 <defs>
 <symbol id="peaks" viewBox="0 0 40 32"><path d="M2 28 14 10l4 6L24 5l14 23ZM12 28l9-17m-4 8 4 1 3-4 4 3 2-3M24 5V1l10 2-9 3" /></symbol>
 <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 10-12 10-12 0zM6 5H2c0 5 1 7 6 7m10-7h4c0 5-1 7-6 7m-4 3v5m-5 1h10"/></symbol>
-<symbol id="voice" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18m4.5-14v10M21 10v4"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zm13-2a7 7 0 0 1 0 10m3-13a11 11 0 0 1 0 16"/></symbol>
 <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zm14 0 5 6m0-6-5 6"/></symbol>
 <symbol id="loop" viewBox="0 0 32 32"><path d="M16 16C12 10 10 8 7.5 8a7 7 0 0 0 0 14C11 22 13 19 16 16S21 8 24.5 8a7 7 0 0 1 0 14C21 22 19 19 16 16Z" stroke-width="3"/></symbol>
@@ -32,10 +31,9 @@
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V2.2</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V2.3</span></div>
  <div class="tools">
  <button id="shop" aria-label="皮肤商店"><span class="gold"></span><em id="balance">0</em>商店</button>
- <button id="listen" aria-label="播放蒋介石配音"><svg><use href="#voice"/></svg><span>蒋介石配音</span></button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
  <button class="soundbtn circle" aria-label="关闭音效"><svg><use href="#sound"/></svg></button>
  </div>
@@ -60,7 +58,7 @@
   <div class="track"><div class="metrics"><span><b id="meters">0</b><span id="distanceTail"> 米</span></span><span id="timer">0:00.0</span></div><div id="endStatus" hidden></div><div class="rail"><i></i><i></i><div id="progress"></div><svg><use href="#flag"/></svg></div></div>
   <div class="tools"><button class="soundbtn circle" aria-label="关闭音效"><svg><use href="#sound"/></svg></button><button id="pause" class="circle" aria-label="暂停"><svg><use href="#pauseic"/></svg></button></div>
  </div>
- <div id="startCount" hidden></div><div id="boost" hidden>⚡ 加速　<span id="seconds"></span></div><div id="notice" role="status"></div>
+ <div id="boost" hidden>⚡ 加速　<span id="seconds"></span></div><div id="notice" role="status"></div>
  <div id="touchpad">
   <div class="padpair"><button data-dir="a"><svg style="transform:rotate(-90deg)"><use href="#arrow"/></svg><span></span></button><button data-dir="d"><svg style="transform:rotate(90deg)"><use href="#arrow"/></svg><span></span></button></div>
   <button id="hook" aria-label="钩索" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v7a5 5 0 1 1-10 0l3 2M15 6q9 4 5 14"/></svg><span>钩索</span></button>
@@ -77,17 +75,7 @@
  <div id="actions"></div>
  </div>
 </div>
-<section id="watch" aria-label="观看视频复活" hidden>
- <div class="screen">
- <div class="adbar"><b>看广告复活</b><span id="remain">约 51 秒</span></div>
- <video id="clip" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="none" controlslist="nodownload noplaybackrate noremoteplayback" aria-label="复活视频"></video>
- <div class="watchProgress"><div id="seen"></div></div>
- <div class="adbar" id="adbtn"><button id="playAd">暂停</button><button id="volumeAd">静音</button><button id="leaveAd">退出并结算</button></div>
- <p id="videoInfo" role="status">看完自动复活，退出将结束本局。</p>
- </div>
-</section>
 </main>
-<audio id="voiceTrack" src="voice.mp3" preload="none"></audio>
 <script src="art.js"></script>
 <script src="runner.js"></script>
 <script src="moves.js"></script>

@@ -220,14 +220,24 @@ class MountainView{
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   this.ceiling(g,px,floor,size,scale);
   if(dir===1)this.slipstream(g,px,floor,size,scale);
+  const lock=g.transfer?.capture?eased(g.transfer.age/.94)-eased((g.transfer.age-4.16)/1.84):0;
+  let pitch=0;
   if(!g.lift&&!g.hook){
    const a=at(s-.2),b=at(s+.2);
    const slope=Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]));
-   c.translate(px,floor);c.rotate(clamp(-1.15,slope,1.15));c.translate(-px,-floor)
+   c.translate(px,floor);c.rotate(pitch=clamp(-1.15,slope,1.15)*(1-lock));c.translate(-px,-floor)
   }
   if(g.facing<0){c.translate(px*2,0);c.scale(-1,1)}
+  if(g.chaseLead){
+   const d=2.1+Math.min(30,w*.65/scale)*(1-eased(g.chaseLead.p));
+   const sign=g.facing||1,ahead=at(s+d*sign);
+   const dx=(ahead[0]-px)*dir,dy=ahead[1]-floor;
+   const near=eased((g.chaseLead.p-.72)/.28);
+   const u=sign*(dx*Math.cos(pitch)+dy*Math.sin(pitch)),v=dy*Math.cos(pitch)-dx*Math.sin(pitch);
+   g.leadSpot={x:px+u*(1-near)+size*.61*near,y:floor+v*(1-near)-size*(g.onDeck?g.lift:0)*near,k:1}
+  }
   this.hero(g,px,floor,size,0);c.restore();
-  if(Math.abs(s-240)<34||Math.abs(s-720)<34){
+  if(!g.transfer&&(Math.abs(s-240)<34||Math.abs(s-720)<34)){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
    c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<480?'↙  下层折返':'↗  回到东站',w*.5,h*.27+21);c.restore()
   }
@@ -394,7 +404,9 @@ class MountainView{
   c.restore()
  }
  hero(g,x,y,h,back){
+  if(g.transfer?.capture)return this.captureActors(g,x,y,h,back);
   if(g.transfer)return this.relayActors(g,x,y,h,back);
+  if(g.chaseLead&&back===0)this.leader(g,x,y,h,0);
   const c=this.c,air=g.lift||0,duck=g.duck;
   this.oval(x,y+h*.008,h*(.35-.12*back)*(1-air*.35),h*.043,'#502c1b57');
   if(air<.05&&Math.abs(g.speed)>.3)this.dust(x,y,h,g);c.save();
@@ -426,6 +438,81 @@ class MountainView{
   }
   paintRunner(c,g,x,feet,h,back,air,duck);
   c.restore()
+ }
+ leader(g,x,y,h,back,next=g.leadSpot){
+  const c=this.c,{p,age}=g.chaseLead;
+  if(!next)return;
+  const H=h*next.k,alpha=eased(p/.22),X=next.x,Y=next.y;
+  c.save();c.globalAlpha*=alpha;
+  this.oval(X,Y,.28*H,.045*H,'#10152369');
+  paintRunner(c,{...g,portrait:0,skin:g.skin,turn:0,step:g.step+1.4,flow:0,hook:null,action:'',idle:g.idle||0,glance:eased((p-.67)/.09)-eased((p-.84)/.08)},X,Y,H,back,0,0);
+  c.globalAlpha*=1-eased((p-.64)/.24);
+  c.translate(X,Y-H*1.18);c.scale(way(lapAt(g.m))*(g.facing||1)<0&&back===0?-1:1,1);
+  c.fillStyle='#142637ed';c.beginPath();c.roundRect(-30,-17,60,22,8);c.fill();
+  c.font='bold 13px sans-serif';c.textAlign='center';c.fillStyle='#ffe19c';c.fillText('蒋介石',0,-1);
+  this.poly([[-5,6],[5,6],[0,11]],'#ffe19c');c.restore()
+ }
+ captureActors(g,x,y,h,back){
+  const c=this.c,t=g.transfer.age,r=(a,b)=>eased((t-a)/(b-a));
+  const close=r(0,1.12)-r(3.74,6),side=r(0,.83)-r(4.02,6);
+  const grip=r(.21,.85)-r(3.05,3.3),brace=r(.74,1.38)-r(2.66,3.21);
+  const pull=r(1.11,1.62)-r(1.75,2.19),twist=r(2.15,2.89)-r(3.04,3.53);
+  const snap=r(2.97,3.46)-r(3.46,3.98),flee=r(3.17,4.62),follow=r(3.37,5.95);
+  const stagger=r(3.12,3.65)-r(3.77,4.46),yaw=back*(1-side);
+  const ground=y-h*g.lift*(1-.24*back);
+  const H=h+(Math.min(this.h*.40,this.w*.39)/g.lens-h)*close*(reduceMotion.matches?.4:1);
+  const pivot=x+(this.w*.5-x)*close*.85*back;
+  const gap=H*(.61-.22*r(0,.84)-.06*pull+.05*twist+.98*flee);
+  const startX=(.56*Math.min(this.h*.265,this.w*.213)*11/12.55);
+  const offset=(startX-h*.61)*back*(1-side)*(1-follow);
+  const base=pivot-.195*H*close;
+  const A=base-gap*follow-H*.52*flee,B=base+gap*(1-follow)+offset;
+  const foot=ground-(ground-this.h*.315)*(1-11/12.55)*back*(1-side)*(1-follow);
+  const shoulder={};
+  const props={...g,hook:null,flow:0,action:'',turn:0,idle:0};
+  const role=(X,Y,size,data,alpha)=>{
+   if(alpha<=0)return;
+   c.save();c.globalAlpha*=alpha;
+   this.oval(X,ground,size*.32,size*.036,'#10152366');
+   paintRunner(c,{...props,...data},X,Y,size,yaw,0,0);
+   c.restore()
+  };
+  role(B,foot-H*.053*snap,H*(1-.1235*back*(1-side)*(1-follow)),{
+   portrait:0,shoulder,step:g.step+1.4*(1-r(.5,1.36)),idle:.94*brace,
+   glance:r(.92,1.24)-r(2.73,3.07),nod:.14*pull-.24*twist+.2*snap,
+   twist:-.19*pull-.32*twist+.34*snap,sweepArm:r(2.22,3.12)-r(3.16,3.65)
+  },1);
+  role(A,ground,H,{portrait:1,reach:grip,grabPoint:shoulder.point,
+   step:g.step+1.1*stagger,idle:.89*brace,twist:.09*grip-.12*pull+.33*stagger,
+   nod:.16*stagger-.12*pull},1-r(4.18,5.42));
+  if(!reduceMotion.matches&&t>3.13&&t<4.1){
+   const u=(t-3.13)/.97;
+   c.save();c.globalAlpha*=Math.sin(Math.PI*u);
+   for(let i=0;i<20;i++){
+    const dx=(.2+rnd(i)*1.3)*u;
+    this.oval(B-H*dx,ground-H*(.04+rnd(i+70)*.43*4*u*(1-u)),H*.039*(1-u),H*.017,'#ffe4b5')
+   }c.restore()
+  }
+ }
+ captureShot(g){
+  const c=this.c,w=this.w,h=this.h,t=g.scene.age,r=(a,b)=>eased((t-a)/(b-a));
+  const close=r(0,1.1)-r(3.78,6),kick=Math.sin(Math.PI*r(3.04,3.53));
+  // Move the whole track under the camera together with both sets of feet.
+  const turn=eased((lapAt(g.m)-198)/84)-eased((lapAt(g.m)-678)/84);
+  const side=g.cam===0,px=w*(side?.24+.52*turn:.5);
+  const size=Math.min(h*.116,w*.151);
+  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(coursePoint(lapAt(g.m))[1]-6.2*turn)-g.lift);
+  const z=reduceMotion.matches?0:(side?1.13:.16)*close+.035*kick;
+  const dx=side?(w*.5-px)*close:0,dy=side?(h*.745-floor)*close:0;
+  const tx=clamp(-w*z,dx-z*px-kick*w*.009,0),ty=clamp(-h*z,dy-z*(side?floor:h*.71),0);
+  c.save();c.translate(tx,ty);c.scale(1+z,1+z);
+  this.draw({...g,scene:null,transfer:g.scene,lens:1+z},clock+t);c.restore();
+  if(!reduceMotion.matches){
+   c.save();c.globalAlpha=close*.57;
+   const shade=c.createRadialGradient(w*.5,h*.56,h*.14,w*.5,h*.56,Math.max(w,h)*.68);
+   shade.addColorStop(0,'#06111e00');shade.addColorStop(1,'#06111ecf');
+   c.fillStyle=shade;c.fillRect(0,0,w,h);c.restore()
+  }
  }
  relayActors(g,x,y,h,back){
   const c=this.c,{age:t,from,to}=g.transfer;
@@ -477,6 +564,7 @@ class MountainView{
   c.fillStyle='#ffe598';c.fillText(msg,w/2,h*.26+f*.34);c.restore()
  }
  chase(g){
+  if(g.scene.capture)return this.captureShot(g);
   if(!g.scene.opening)return this.handoff(g);
   const {from,to,age,duration,opening}=g.scene;
   const c=this.c,w=this.w,h=this.h,f=Math.min(1,age/duration),pan=eased((f-.26)/.6);
@@ -806,6 +894,11 @@ class MountainView{
      this.obstacle(type,x,y+.018*high,wide,high*(1+.072*(1-q)),t,seconds,flip)
     }])
    }
+  }
+  if(g.chaseLead&&q>0){
+   const d=1.55+29*(1-eased(g.chaseLead.p));
+   const next=project(d,bendOffset+.56*eased(g.chaseLead.p));
+   objects.push([next.z,()=>this.leader(g,px,top.y,size,q,next)])
   }
   objects.push([-.0001,()=>{this.ceiling(g,px,top.y,size,scale);this.slipstream(g,px,top.y,size,scale);this.hero(g,px,top.y,size,q)}]);
   objects.sort((a,b)=>b[0]-a[0]);
