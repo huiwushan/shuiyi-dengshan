@@ -148,11 +148,11 @@ class MountainView{
  }
  circuit(g,t){
   const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s;
-  const pos=coursePoint(s),scale=w/43,size=Math.min(h*.134,w*.195);
+  const pos=coursePoint(s),scale=w/(w<h?36:55),size=Math.min(h*.116,w*.151);
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
   const px=w*(.24+.52*turn)-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
-  const floor=h*(w<h?.72:.805)+size*.14*g.rise;
+  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(6.2*turn)));
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
   const sub=pos[1]>3;
   if(pos[1]>0){
@@ -163,6 +163,16 @@ class MountainView{
     this.line(x,0,x,h,'#42606d',3);
     this.line(x,h*.35,x+w/6,h*.35,'#e29653',6)
    }c.restore()
+  }
+  // Stations and direction markers are anchored to the same coordinates as the track.
+  for(const [m,label] of [[14,'01  松岭站'],[84,'02  凌空桥'],[173,'03  东隧道'],[293,'04  地下河'],[410,'05  泵站'],[514,'06  回声谷'],[650,'07  地下西站'],[783,'08  西塔'],[855,'09  云台'],[932,'10  终点']]){
+   const [x,y]=at(m);if(Math.abs(m-s)>60||x< -160||x>w+160)continue;
+   const z=clamp(.72,size/72,1.3),color=m>=240&&m<720?'#75f6ff':'#ffd982';
+   c.save();c.translate(x,y-size*3.14);c.scale(z,z);
+   this.line(-50,0,-50,3.14*size/z,'#20374490',5);
+   c.fillStyle='#102c40';c.beginPath();c.roundRect(-64,-18,128,36,5);c.fill();
+   this.line(-61,-16,61,-16,color,3);c.fillStyle=color;c.font='bold 15px sans-serif';c.textAlign='center';
+   c.fillText(way(m)>0?label+'  →':'←  '+label,0,6);c.restore()
   }
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
   for(let m=0;m<LAP;m++){
@@ -177,6 +187,13 @@ class MountainView{
    if(m%4===0){
     this.line(x,y+13,x,y+size*1.45,'#070f1b',5);
     this.line(x,y+15,x+sign*scale*3.6,y+size,'#72869155',5)
+   }
+   if(m%10===0&&Math.abs(m-s)<33){
+    for(let i=0;i<3;i++){
+     const u=x+sign*(i*6-6);
+     this.line(u,y+17,u+sign*4,y+21,'#ffd481',2);
+     this.line(u,y+25,u+sign*4,y+21,'#ffd481',2)
+    }
    }
    if(beam){
     this.line(x-sign,y-size*beam+4,X+sign,Y-size*beam+4,'#0b1d29',10);
@@ -208,6 +225,7 @@ class MountainView{
    const slope=Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]));
    c.translate(px,floor);c.rotate(clamp(-1.15,slope,1.15));c.translate(-px,-floor)
   }
+  if(g.facing<0){c.translate(px*2,0);c.scale(-1,1)}
   this.hero(g,px,floor,size,0);c.restore();
   if(Math.abs(s-240)<34||Math.abs(s-720)<34){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
@@ -310,7 +328,7 @@ class MountainView{
   const r=g.hook;
   if(r){
    const x=px+(r.at-g.m)*scale;
-   const hx=px-size*.28*Math.sin(r.angle),hy=size*(PIVOT-g.lift+.25*(1-Math.cos(r.angle)));
+   const hx=px-r.sign*size*.28*Math.sin(r.angle),hy=size*(PIVOT-g.lift+.25*(1-Math.cos(r.angle)));
    const f=eased(r.age/.06),tx=hx+(x-hx)*f,ty=hy*(1-f);
    c.lineCap='round';
    this.line(hx,hy,tx,ty,'#17304c',5);
@@ -376,9 +394,10 @@ class MountainView{
   c.restore()
  }
  hero(g,x,y,h,back){
+  if(g.transfer)return this.relayActors(g,x,y,h,back);
   const c=this.c,air=g.lift||0,duck=g.duck;
   this.oval(x,y+h*.008,h*(.35-.12*back)*(1-air*.35),h*.043,'#502c1b57');
-  if(air<.05)this.dust(x,y,h,g);c.save();
+  if(air<.05&&Math.abs(g.speed)>.3)this.dust(x,y,h,g);c.save();
   if(g.hop>0||g.land>0){
    const k=g.hop>0?g.hop/.28:g.land/.17;
    c.save();c.globalAlpha=k;c.strokeStyle='#fffae1';c.lineWidth=2.7;
@@ -408,7 +427,57 @@ class MountainView{
   paintRunner(c,g,x,feet,h,back,air,duck);
   c.restore()
  }
+ relayActors(g,x,y,h,back){
+  const c=this.c,{age:t,from,to}=g.transfer;
+  const ramp=(a,b)=>eased((t-a)/(b-a)),catchUp=ramp(.35,4.85),grip=ramp(3.75,4.7)-ramp(5.9,6.34);
+  const breakOut=ramp(5.98,6.86),follow=ramp(6.48,9.8),profile=ramp(1,4.2)-ramp(7.1,9.94);
+  const yaw=back*(1-profile),depth=(1-catchUp)*back,dir=way(lapAt(g.m));
+  const zoom=1+profile*(back?.36:Math.min(1.28,this.w/h*.25));
+  const unit=h*zoom,feet=y-g.lift*h*(1-.24*back);
+  const gap=Math.min(this.w*.52,3.8*h)*(1-catchUp)*(1-back*.88)+unit*(.43+.8*breakOut);
+  const offset=unit*(.16*profile*back+.045*grip*Math.sin(t*12));
+  const left=x-offset-gap*follow,right=x-offset+gap*(1-follow);
+  const actor=(role,X,Y,H,alpha,reach,angle,step)=>{
+   if(alpha<=0)return;
+   c.save();c.globalAlpha*=alpha;this.oval(X,Y,H*.29,H*.038,'#06112169');
+   c.translate(X,Y);c.rotate(angle);
+   paintRunner(c,{...g,portrait:role,reach,step,idle:0,hook:null,flow:0,turn:0,action:g.lift&&!g.onDeck?'w':'',skin:role===to?g.skin:0},0,0,H,yaw,g.lift,g.duck);
+   c.restore()
+  };
+  actor(to,right,feet-depth*h*1.7,unit*(1-.56*depth),ramp(0,1.3),0,-.18*grip+.24*Math.sin(Math.PI*breakOut),g.step);
+  actor(from,left-unit*.9*follow,feet,unit,1-ramp(7.15,9.5),grip,.09*grip-.28*Math.sin(Math.PI*breakOut),g.step+2*catchUp);
+  if(breakOut>0&&breakOut<1){
+   c.save();c.globalAlpha*=Math.sin(Math.PI*breakOut);
+   for(let i=0;i<11;i++){
+    const a=i*6.283/11,X=left+unit*.4,Y=feet-unit*.68,u=unit*(.09+breakOut*.39);
+    this.line(X+u*Math.cos(a),Y+u*Math.sin(a),X+u*1.46*Math.cos(a),Y+u*1.46*Math.sin(a),'#ffe190',3)
+   }c.restore()
+  }
+ }
+ handoff(g){
+  const c=this.c,w=this.w,h=this.h,scene=g.scene,t=scene.age;
+  const k=(eased(t/4)-eased((t-6.7)/3.3))*(reduceMotion.matches?0:.19);
+  const turn=eased((lapAt(g.m)-198)/84)-eased((lapAt(g.m)-678)/84);
+  const fx=w*(g.cam*.5+(1-g.cam)*(.24+.52*turn)),fy=h*.68;
+  c.save();c.translate(-k*fx,-k*fy);c.scale(1+k,1+k);
+  this.draw({...g,scene:null,transfer:scene},clock+t);c.restore();
+  c.save();c.globalAlpha=eased(t/.6)*(1-eased((t-9)/1));
+  if(!reduceMotion.matches){
+   const sign=g.cam>.5?1:way(lapAt(g.m))*(g.facing||1);
+   for(let i=0;i<23;i++){
+    const f=(rnd(i)+t*(.55+.13*(i%4)))%1;
+    const x=sign===1?w*(1-f):w*f,y=h*(.35+.52*rnd(i+78));
+    this.line(x,y,x+sign*w*.057,y,'#ffdfaa70',1.6)
+   }
+  }
+  const name=['蒋介石','夏阳阳','灭霸'][scene.to];
+  const msg=t<4.6?name+'就在前面！':t<6.1?'抓住了！':t<7.5?'挣脱了！':'接下来，操控'+name;
+  const f=clamp(15,w*.045,25);c.font='900 '+f+'px sans-serif';c.textAlign='center';
+  const width=c.measureText(msg).width+40;c.fillStyle='#081c32e8';c.beginPath();c.roundRect((w-width)/2,h*.26-f,width,f*2,12);c.fill();
+  c.fillStyle='#ffe598';c.fillText(msg,w/2,h*.26+f*.34);c.restore()
+ }
  chase(g){
+  if(!g.scene.opening)return this.handoff(g);
   const {from,to,age,duration,opening}=g.scene;
   const c=this.c,w=this.w,h=this.h,f=Math.min(1,age/duration),pan=eased((f-.26)/.6);
   const v=reduceMotion.matches?.5:f;
@@ -437,7 +506,7 @@ class MountainView{
   const player=(role,x,size,phase)=>{
    const leap=hurdle?vault(phase?3.77:4.72):0,feet=floor-size*.51*leap;
    this.oval(x,floor,size*.4,size*.038,'#10182090');
-   paintRunner(c,{...g,portrait:role,turn:0,step:run*11+phase,cut:0,action:leap?'w':'',hook:null,flow:0,skin:0},x,feet,size,0,leap,0);
+   paintRunner(c,{...g,portrait:role,turn:0,step:run*11+phase,cut:0,action:leap?'w':'',hook:null,flow:0,skin:0},x,feet,size,0,leap,phase?0:eased((age-6)/.3)-eased((age-7.3)/.4));
    if(x<40||x>w-40)return;
    c.font='bold '+Math.max(13,unit*.092)+'px sans-serif';c.textAlign='center';c.fillStyle='#091c2bde';
    c.beginPath();c.roundRect(x-39,feet-size-39,78,28,12);c.fill();
@@ -467,7 +536,18 @@ class MountainView{
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
   c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
   const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?'夏阳阳，追上他！':'轮到你了 · 操控夏阳阳'):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
-  c.fillText(caption,w*.5,h*.215);
+  c.fillText(caption,w*.5,h*.19);
+  if(opening){
+   const wide=Math.min(w*.22,100,h*.19),sz=clamp(11,wide*.17,16);
+   c.save();c.shadowBlur=0;
+   ['A','D','W','S'].forEach((key,i)=>{
+    const active=age>=8||Math.floor(age/2)===i;
+    const x=w*.5+(i-1.5)*wide,y=h*.27;
+    c.fillStyle=active?'#ffda79':'#091c2bde';c.beginPath();c.roundRect(x-wide*.46,y-sz*1.44,wide*.92,sz*2.94,8);c.fill();
+    c.fillStyle=active?'#12293d':'#fff1d0';c.font='900 '+sz*1.13+'px sans-serif';c.fillText(key,x,y-sz*.19);
+    c.font='bold '+sz*.88+'px sans-serif';c.fillText(['← 左移','右移 →','↑ 跳跃','↓ 快落滑铲'][i],x,y+sz*1.05)
+   });c.restore()
+  }
   c.fillStyle='#ffdc85';c.fillRect(0,h-4,w*f,4);
   c.shadowBlur=0;
   if(!reduceMotion.matches){
@@ -523,7 +603,7 @@ class MountainView{
   c.restore();
   this.passage(g,false);
   if(q===0)this.circuit(g,t);else this.trail(g,t);
-  this.passage(g,true);this.trackMap(g);
+  this.passage(g,true);if(!g.transfer)this.trackMap(g);
   if(g.rush>.01){
    c.save();c.globalAlpha=g.rush*.68;
    for(let i=0;i<22;i++){

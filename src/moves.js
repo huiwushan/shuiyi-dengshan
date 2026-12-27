@@ -22,11 +22,12 @@ function attach(){
  if(g.scene||g.cam>.001||g.hook||g.recoil>0)return;
  const dy=PIVOT-g.lift,dx=clamp(.76,dy,2.91);
  const angle=-Math.atan2(dx,dy),length=Math.hypot(dx,dy);
- const tangent=g.speed*ROPE_SCALE*Math.cos(angle)+g.vy*Math.sin(angle);
+ const sign=g.facing||1;
+ const tangent=sign*g.speed*ROPE_SCALE*Math.cos(angle)+g.vy*Math.sin(angle);
  // Project incoming velocity onto the tangent. Falling into the swing carries extra speed.
  const v=clamp(4.7,Math.max(tangent,rollingSpeed(g.m)*ROPE_SCALE*1.6),7.9);
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
- g.jumpQueued=false;g.hook={at:g.m+dx/ROPE_SCALE,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
+ g.jumpQueued=false;g.hook={sign,at:g.m+sign*dx/ROPE_SCALE,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
  sound(610,.12,'sine',.045,1110)
 }
@@ -34,13 +35,13 @@ function detach(){
  const r=g?.hook;if(!r)return;
  g.hook=null;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
- g.carry=Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
+ g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
  g.hop=.18
 }
 function advance(dt,pace){
  const r=g.hook;
  if(!r){
-  if(g.carry)g.carry+=(pace-g.carry)*(1-Math.exp(-dt*(g.lift>0?1.35:6)));
+  if(g.carry)g.carry+=(pace-g.carry)*(1-Math.exp(-dt*(g.lift>0&&!g.onDeck?1.35:10)));
   g.speed=g.carry||pace;
   if(Math.abs(g.speed-pace)<.05)g.carry=0;
   return
@@ -50,11 +51,12 @@ function advance(dt,pace){
  const u=Math.min(1,r.age/.43);
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
  r.reel=(r.length-radius)/dt;
+ pace=Math.abs(pace);
  r.v=clamp(Math.max(4.8,pace*ROPE_SCALE*1.48),r.v+dt*(-8.24*Math.sin(r.angle)+.58*(pace*ROPE_SCALE-r.v)),8.4);
  r.angle+=dt*r.v/((radius+r.length)*.5);
  r.length=radius;
- const next=r.at+radius*Math.sin(r.angle)/ROPE_SCALE;
- g.speed=Math.max(0,(next-g.m)/dt);
+ const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
+ g.speed=r.sign*Math.max(0,r.sign*(next-g.m)/dt);
  g.lift=Math.max(0,PIVOT-radius*Math.cos(r.angle));
  if(r.angle>=1.01||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
@@ -97,7 +99,7 @@ function bindHook(){
  const b=$('hook');
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=detach;
- window.addEventListener('keyup',e=>{if(e.code==='Space')detach()});
+ window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')detach()});
 }
 function showTricks(){
  const b=$('hook'),swing=!!g.hook;
@@ -113,7 +115,7 @@ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 function flight(dt){
  const active=g.cam<.02&&(g.hook||g.chain&&g.lift>0);
  const vy=g.hook?g.hook.v*Math.sin(g.hook.angle)+g.hook.reel*Math.cos(g.hook.angle):g.vy;
- const force=active?clamp(0,(g.speed-6)/13+.15,1):0;
+ const force=active?clamp(0,(Math.abs(g.speed)-6)/13+.15,1):0;
  g.flow+=(force-g.flow)*(1-Math.exp(-dt*6));
  g.rise+=((active?g.lift/2:0)-g.rise)*(1-Math.exp(-dt*5));
  g.lean+=((active?clamp(-1,vy/4,1):0)-g.lean)*(1-Math.exp(-dt*8));

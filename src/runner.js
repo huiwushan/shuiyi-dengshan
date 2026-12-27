@@ -38,6 +38,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const legs=[-1,1].map((s,i)=>{
   const t=(phase+i*.5)%1;
   let a=gait([31,15,-12,-26,-7,27,59,51],t),b=gait([-5,-21,-31,-68,-104,-96,-48,3],t);
+  if(g.idle){a=lerp(a,-s*9,g.idle);b=lerp(b,-s*9-4,g.idle)}
   a=lerp(lerp(a,s<0?-2:68,jump),s<0?54:83,slide)*rad;
   b=lerp(lerp(b,s<0?-91:-12,jump),s<0?100:84,slide)*rad;
   if(g.flow&&!slide){
@@ -79,12 +80,16 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  function arm(s){
   if(armor&&performing)return;
   const far=s<0&&!back;
-  const swing=lerp(wave,-.93,jump)*(-s);
+  const swing=lerp(wave*(1-(g.idle||0)),-.93,jump)*(-s);
   const a=lerp(-.36+swing*.94,-1.17+s*.25,slide);
   const b=lerp(a+1.58,.65,slide);
   const sh=[s*22*sin-cos,-46];
   const el=[s*(30+6*swing)*sin+Math.sin(a)*29*cos,lerp(sh[1]+Math.cos(a)*29,-20-swing*8,yaw)];
   const fist=[s*(36+swing*7)*sin+(Math.sin(a)*29+Math.sin(b)*25)*cos,el[1]+lerp(Math.cos(b)*25,-9-swing*5,yaw)];
+  if(g.reach&&!far){
+   el[0]=lerp(el[0],30,g.reach);el[1]=lerp(el[1],-39,g.reach);
+   fist[0]=lerp(fist[0],61,g.reach);fist[1]=lerp(fist[1],-48,g.reach)
+  }
   if(g.hook&&s===1){
    const a=g.hook.angle;
    el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);
