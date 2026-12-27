@@ -5,7 +5,7 @@ const read = file => fs.readFileSync('src/' + file, 'utf8');
 let html = read('index.html')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + read('style.css') + '</style>')
   .replace(/<script src="([\w.-]+\.js)"><\/script>/g, (_, file) => {
-    const code = read(file).replaceAll('../reward.mp4', 'reward.mp4').replaceAll('../summit.mp3', 'summit.mp3');
+    const code = read(file).replaceAll('../reward.mp4', 'reward.mp4').replace("const audioRoot='../';","const audioRoot='';");
     new Function(code);
     return '<script>\n' + code + '\n</script>';
   });
@@ -15,7 +15,7 @@ for (const file of ['cover.webp', 'voice.mp3', 'peaks.webp','city.webp','forest.
   html = html.replaceAll(file, 'data:' + mime + ';base64,' + fs.readFileSync('src/' + file, 'base64'));
 }
 if (!fs.existsSync('reward.mp4') || !html.includes("'reward.mp4'")) throw Error('Check reward.mp4');
-if (!fs.existsSync('summit.mp3') || !html.includes("'summit.mp3'")) throw Error('Check summit.mp3');
+for(const clip of ['summit','order','address','inaugural'])if(!fs.existsSync(clip+'.mp3'))throw Error('Missing '+clip);
 if (process.argv.includes('--check')) {
   if (fs.readFileSync('index.html', 'utf8') !== html) throw Error('Run node build.cjs first');
   console.log('OK: index.html matches src/');

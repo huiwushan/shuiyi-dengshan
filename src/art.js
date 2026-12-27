@@ -127,7 +127,7 @@ class MountainView{
  city(g,t,fade){
   if(!fade||!this.skyline.naturalWidth)return;
   const c=this.c,w=this.w,h=this.h;
-  const theta=(lapAt(g.m)/180)*Math.PI*2;
+  const theta=(lapAt(g.m)/LAP)*Math.PI*2;
   const H=Math.max(h*1.12,w*.72),W=H*2;
   c.save();c.globalAlpha=fade;
   c.drawImage(this.skyline,(w-W)*(.5-.43*Math.cos(theta)),(h-H)*(.44+.13*Math.sin(theta)),W,H);
@@ -136,43 +136,93 @@ class MountainView{
  }
  trackMap(g){
   if(g.cam>.01)return;
-  const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),180);
+  const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),LAP);
   c.save();c.translate(w-62,h<500?h*.36:h*.16);
   c.fillStyle='#061820bf';c.beginPath();c.roundRect(-52,-22,104,49,12);c.fill();
-  const point=m=>{const a=m*Math.PI/90;return [-37*Math.cos(a),11*Math.sin(a)+4*Math.cos(3*a)-3]};
-  for(let i=0;i<180;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
-  for(const i of [0,60,120])this.oval(...point(i),3,3,'white');
+  const point=m=>{const [x,y]=coursePoint(m);return [x*.355,y*3.35-13]};
+  for(let i=0;i<LAP;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
+  for(const i of [0,120,360])this.oval(...point(i),3,3,'white');
   this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
   c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
-  c.fillText(Math.floor(d)+' / 180 m',0,23);c.restore()
+  c.fillText(Math.floor(d)+' / 480 m',0,23);c.restore()
  }
- bridges(g,project,size,scale){
-  if(g.cam>.05)return;
-  const c=this.c,base=g.m-lapAt(g.m);
-  c.save();c.globalAlpha=1-eased(g.cam/.05);
-  for(const gate of [0,180]){
-   const p=project(base+gate-g.m);
-   if(p.x< -80||p.x>this.w+80)continue;
-   this.line(p.x,p.y,p.x,p.y-size*2.8,'#263642',5);
-   for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-    c.fillStyle=(i+j)%2?'#111e27':'#fffbee';c.fillRect(p.x+i*8,p.y-size*2.8+j*8,8,8)
-   }
+ circuit(g,t){
+  const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s;
+  const pos=coursePoint(s),scale=w/37,size=Math.min(h*.154,w*.204);
+  const turn=eased((s-99)/42)-eased((s-339)/42);
+  const dir=s>=120&&s<360?-1:1;
+  const px=w*(.24+.52*turn)-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
+  const floor=h*(w<h?.70:.77)+size*.14*g.rise;
+  const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
+  const sub=pos[1]>3;
+  if(pos[1]>0){
+   c.save();c.globalAlpha=.72*eased(pos[1]/5);c.fillStyle='#09222e';c.fillRect(0,0,w,h);
+   for(let j=-2;j<10;j++){
+    const x=(j-(pos[0]/10%1))*w/6;
+    this.line(x,0,x,h,'#192e38',w*.043);
+    this.line(x,0,x,h,'#42606d',3);
+    this.line(x,h*.35,x+w/6,h*.35,'#e29653',6)
+   }c.restore()
   }
-  for(let m=base;m<base+180;m++){
-   const level=bridge(m);if(!level)continue;
-   const a=project(m-g.m),b=project(m+1-g.m);
-   if(b.x<0||a.x>this.w)continue;
-   const y=a.y-level*size,Y=b.y-level*size;
-   this.line(a.x-1,y+5,b.x+1,Y+5,'#15202b',10);
-   this.line(a.x-1,y+4,b.x+1,Y+4,'#647785',5);
-   this.line(a.x-1,y,b.x+1,Y,'#6cffe2',3);
+  const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
+  for(let m=0;m<LAP;m++){
+   const [x,y]=at(m),[X,Y]=at(m+1);
+   if(x< -scale*2||x>w+scale*2||y< -size*2||y>h+size*3)continue;
+   const sign=m>=120&&m<360?-1:1;
+   const beam=bridge(base+m);
+   this.poly([[x-sign,y],[X+sign,Y],[X+sign,Y+size*1.47],[x-sign,y+size*1.47]],steel);
+   this.line(x,y,X,Y,'#182631',10);
+   this.line(x,y,X,Y,m>=120&&m<360?'#6aebed':'#ffcd72',4);
+   this.line(x,y+10,X,Y+10,'#688494',2);
    if(m%4===0){
-    this.line(a.x,y+7,a.x,a.y,'#26384399',4);
-    this.line(a.x,y+7,b.x,Y+size*.35,'#334655aa',4);
-    this.line(a.x,y+6,a.x+6,y+6,'#ffbe50',3)
+    this.line(x,y+13,x,y+size*1.45,'#070f1b',5);
+    this.line(x,y+15,x+sign*scale*3.6,y+size,'#72869155',5)
+   }
+   if(beam){
+    this.line(x-sign,y-size*beam+4,X+sign,Y-size*beam+4,'#0b1d29',10);
+    this.line(x-sign,y-size*beam,X+sign,Y-size*beam,'#62ffcc',4);
+    if(m%4===0)this.line(x,y-size*beam+6,x,y,'#39556899',4)
    }
   }
-  c.restore()
+  const [gateX,gateY]=at(0);
+  if(Math.abs(gateX-px)<w&&gateY>0){
+   const top=gateY-size*2.79;
+   this.line(gateX,gateY,gateX,top,'#122638',8);
+   this.line(gateX,gateY,gateX,top,'#ffe495',2);
+   for(let i=0;i<8;i++)for(let j=0;j<3;j++){
+    c.fillStyle=(i+j)%2?'#102334':'#fffcdf';c.fillRect(gateX+i*7,top+j*7,7,7)
+   }
+   c.fillStyle='#0c2239';c.fillRect(gateX,top+21,56,20);
+   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('云岭 01',gateX+28,top+36)
+  }
+  for(const item of g.drops){
+   if(item.gone||Math.abs(item.m-g.m)>34)continue;
+   const [x,y]=at(item.m-base);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
+  }
+  for(const r of g.rows){
+   if(r.broken||Math.abs(r.m-g.m)>35||r.m<base||r.m>=base+LAP)continue;
+   const type=r.slots[1],def=HAZARDS[type];if(!def)continue;
+   const [x,y]=at(r.m-base),sec=(r.m-g.m)/Math.max(5,g.speed);
+   if(type==='G'){
+    this.poly([[x-scale*1.45,y-5],[x+scale*1.45,y-5],[x+scale,y+size*.72],[x-scale,y+size*.72]],'#010911');
+    for(const a of [-1,1])this.line(x+a*scale*1.45,y,x+a*scale*1.45,y-size*.26,'#ff8623',5)
+   }else this.obstacle(type,x,y,collisionWidth(type)*scale*1.75,size,t,sec,false);
+   if(!g.onDeck&&sec>0&&sec<1.35&&x>0&&x<w)this.sideCue(x,y-size*(def.ratio+.33),def.jump,sec)
+  }
+  c.save();
+  if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
+  this.ceiling(g,px,floor,size,scale);
+  if(dir===1)this.slipstream(g,px,floor,size,scale);
+  if(!g.lift&&!g.hook){
+   const a=at(s-.2),b=at(s+.2);
+   const slope=Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]));
+   c.translate(px,floor);c.rotate(clamp(-1.15,slope,1.15));c.translate(-px,-floor)
+  }
+  this.hero(g,px,floor,size,0);c.restore();
+  if(Math.abs(s-120)<17||Math.abs(s-360)<17){
+   c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
+   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'↙  下层折返':'↗  回到东站',w*.5,h*.27+21);c.restore()
+  }
  }
  deck(g,pt,first,end,slice,scale,size,fade){
   if(!fade)return;
@@ -257,7 +307,7 @@ class MountainView{
   c.translate(0,y);
   const brick=this.gradient(-depth,0,'#435277','#2a4267','#142e4d');
   c.fillStyle=brick;c.fillRect(0,-depth,W,depth);
-  for(let x=px-(g.m*scale)%unit-unit*4;x<W+unit;x+=unit){
+  for(let x=px-(g.m*scale)%unit-unit*12;x<W*2+unit;x+=unit){
    this.poly([[x,-depth],[x+unit*.98,-depth],[x+unit*.91,-edge],[x+unit*.06,-edge]],brick);
    this.line(x,-depth,x+unit*.06,-edge,'#132743',2);
    this.line(x,-depth,x+unit,-depth,'#90b0bd',3);
@@ -358,7 +408,14 @@ class MountainView{
    this.oval(x,y-h*.49,radius,radius,glow);c.strokeStyle='#dbfffb';c.lineWidth=1.8;c.stroke();c.restore()
   }
   if(g.stun>0&&Math.sin(g.stun*57)>0)c.globalAlpha=.62;
-  paintRunner(c,g,x,y-air*h*(1-.24*back),h,back,air,duck);
+  const feet=y-air*h*(1-.24*back);
+  if(g.previous!==g.portrait&&g.cut>0&&!reduceMotion.matches){
+   const blend=eased((1.55-g.cut)/.76);
+   c.save();c.globalAlpha*=1-blend;
+   paintRunner(c,{...g,portrait:g.previous,cut:0},x-blend*h*.26,feet,h,back,air,duck);c.restore();
+   c.globalAlpha*=blend;
+  }
+  paintRunner(c,g,x,feet,h,back,air,duck);
   c.restore()
  }
  draw(g,t){
@@ -402,7 +459,7 @@ class MountainView{
   }
   c.restore();
   this.passage(g,false);
-  this.trail(g,t);
+  if(q===0)this.circuit(g,t);else this.trail(g,t);
   this.passage(g,true);this.trackMap(g);
   if(g.rush>.01){
    c.save();c.globalAlpha=g.rush*.68;
@@ -514,7 +571,7 @@ class MountainView{
   }
 
   this.deck(g,pt,first,end,slice,scale,size,eased((.24-q)/.24));
-  this.bridges(g,project,size,scale);
+
   // The near verge stays clear while the camera travels over it.
   for(let j=Math.floor((g.m-14)/3);j<=(g.m+70)/3;j++){
    for(const s of [-1,1]){

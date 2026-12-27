@@ -44,13 +44,33 @@ function arm(){
 }
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
-scoreTrack.loop=true;
 scoreTrack.volume=.88;
-scoreTrack.src='../summit.mp3';
-let playingScore=false;
+const recordings=[['summit','徐州会议 · 影视混音'],['order','艾森豪威尔 · 登陆日命令'],['address','罗斯福 · 珍珠港演说'],['inaugural','肯尼迪 · 就职演说']];
+const audioRoot='../';
+let playingScore=false,queue=[],nowPlaying=-1,misses=0;
+function nextRecording(){
+ if(!queue.length){
+  queue=recordings.map((_,i)=>i);
+  for(let i=queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
+  if(queue.length>1&&queue.at(-1)===nowPlaying)queue.unshift(queue.pop())
+ }
+ nowPlaying=queue.pop();
+ scoreTrack.src=audioRoot+recordings[nowPlaying][0]+'.mp3';
+ if(playingScore)scoreTrack.play().catch(()=>{})
+}
+scoreTrack.onplaying=()=>{misses=0};
+scoreTrack.onended=()=>{nextRecording();if(g)stationChange()};
+function stationChange(){
+ g.previous=g.portrait??nowPlaying;g.portrait=nowPlaying;g.cut=1.55;
+ const card=$('broadcast');
+ card.textContent=['影视片段','1944','1941','1961'][nowPlaying]+'  /  '+recordings[nowPlaying][1];
+ card.classList.remove('air');void card.offsetWidth;card.classList.add('air')
+}
+scoreTrack.onerror=()=>{if(++misses<recordings.length){nextRecording();if(g)stationChange()}};
+
 function syncScore(reset=false){
  const desired=state==='playing'&&!document.hidden;
- if(reset)scoreTrack.currentTime=0;
+ if(reset){queue=[];misses=0;playingScore=false;nextRecording()}
  if(!reset&&desired===playingScore)return;
  playingScore=desired;
  if(desired)scoreTrack.play().catch(()=>{});
@@ -102,22 +122,36 @@ const HAZARDS={
  D:{name:'油桶',jump:true,crop:[843,864,390,344],ratio:.68},
  G:{name:'断路',jump:true,ratio:.12}
 };
-const CIRCUIT=['货运站','管廊','天台'];
-const gates=[[16,'C'],[37,'P'],[54,'D'],[72,'T'],[95,'E'],[114,'P'],[133,'G'],[154,'D'],[173,'H']];
-function lapAt(m){return m%(2*LEG)-LEG-30}
+const CIRCUIT=['东站','地下管廊','西塔'];
+const LEG=240,LAP=480,PERIOD=LEG+LAP+60;
+const gates=[[20,'C'],[44,'P'],[70,'D'],[91,'H'],[150,'T'],[175,'G'],[196,'E'],[220,'P'],[249,'H'],[277,'C'],[301,'T'],[326,'D'],[392,'G'],[416,'E'],[439,'P'],[462,'C']];
+function lapAt(m){return m%PERIOD-LEG-30}
+function coursePoint(s){
+ // The two half turns connect the upper and lower straights at matching tangents.
+ s=(s%LAP+LAP)%LAP;
+ const a=(s%240-108)*Math.PI/24;
+ if(s>=108&&s<132)return [108+7.64*Math.sin(a),3.1*(1-Math.cos(a))];
+ if(s>=348&&s<372)return [-108-7.64*Math.sin(a),3.1*(1+Math.cos(a))];
+ const low=s>=132&&s<348,x=low?240-s:s>348?s-LAP:s;
+ const hill=.42*Math.sin(x*Math.PI/27)**2*Math.sin(x*Math.PI/54);
+ return [x,(low?6.2:0)+hill]
+}
 function bridge(m){
- const x=lapAt(m);
- if(x<0||x>=180)return 0;
- const sector=Math.floor(x/60),d=x%60;
- return d>=[9,7,12][sector]&&d<=[42,38,43][sector]?[1.19,1.26,1.15][sector]:0
+ const s=lapAt(m);
+ for(const [a,b,h] of [[10,49,1.2],[60,82,1.13],[143,182,1.24],[209,256,1.17],[288,334,1.22],[385,424,1.16],[433,451,1.25]])if(s>=a&&s<=b)return h;
+ return 0
+}
+function collisionWidth(type){
+ const size=Math.min(view.h*.154,view.w*.204),scale=view.w/37;
+ return type==='G'?1.45:Math.min(3.8,size*(HAZARDS[type].jump?.49:.65)/scale)
 }
 function circuitStep(dt){
  const x=lapAt(g.m);
- if(x>=0&&x<180&&g.lapStart==null){
+ if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.time;g.bumps=0;
-  notify('城市环线 · 相撞只减速',1.4)
+  notify('城市环线 · 碰撞会后退',1.4)
  }
- if(x>=180&&g.lapStart!=null){
+ if(x>=LAP&&g.lapStart!=null){
   const time=g.time-g.lapStart;
   g.lapStart=null;
   notify('完圈 '+time.toFixed(2)+' 秒 · '+(g.bumps?g.bumps+' 次碰撞':'零碰撞'),1.55);
@@ -134,13 +168,13 @@ function circuitStep(dt){
  }
 }
 const eased=x=>{x=clamp(0,x,1);return x*x*x*(10+x*(-15+6*x))};
-const LEG=240;
+
 function extendRun(){
 
  const rng=()=>{let s=g.seed;s^=s<<13;s^=s>>>17;s^=s<<5;g.seed=s>>>0;return g.seed/4294967296};
  const pick=a=>a[Math.floor(rng()*a.length)];
  while(g.nextM<g.m+148){
-  const m=g.nextM,stage=Math.floor(m/LEG),back=stage%2===0;
+  const m=g.nextM,base=m-m%PERIOD,back=m%PERIOD<LEG;
   const ramp=Math.min(1,m/1600);
   const pool=m<90?'RBHCT':m<200?'RLHBTGPCD':'RHLBTPFGCED';
   let type=pick(pool);
@@ -172,11 +206,11 @@ function extendRun(){
   g.prevM=m;
   const gap=Math.ceil(31+rng()*5);
   let next=m+gap;
-  const turn=(stage+1)*LEG;
+  const turn=base+(back?LEG:PERIOD);
   if(back){if(next>turn-42)next=turn+30+gates[0][0]}
   else{
    const gate=gates.find(a=>a[0]>lapAt(m));
-   next=gate?stage*LEG+30+gate[0]:turn+48+Math.floor(rng()*6)
+   next=gate?base+LEG+30+gate[0]:turn+48+Math.floor(rng()*6)
   }
   g.drops.sort((a,b)=>a.m-b.m);
   g.nextM=next
@@ -221,13 +255,13 @@ function start(){
  lastMode=mode;state='playing';modal='';arm();stopVoice();syncScore(true);swipe=null;
  g={mode,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,revived:false,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
- resetMotion();
+ resetMotion();stationChange();
  g.drops=[];extendRun();
  $('endStatus').hidden=false;$('startCount').hidden=true;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
  controls();
  refresh();view.draw(g,clock);
- notify('每 100 米提速 1 米/秒 · 昼夜自动交替',2.45);
+ noticeT=0;
  sound(330,.2);sound(495,.23,'sine',.05,495,.1);
  last=performance.now();
 }
@@ -237,8 +271,8 @@ function refresh(){
  $('boost').hidden=g.boost<=0;
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
  $('meters').textContent=Math.floor(g.m);$('timer').textContent=format(g.time+g.penalty);
- $('progress').style.width=(100*(g.m%LEG)/LEG)+'%';
- $('endStatus').textContent=(g.cam<.5?CIRCUIT[clamp(0,Math.floor(lapAt(g.m)/60),2)]:daylight(g.m).label)+' · '+g.speed.toFixed(1)+' 米/秒'
+ $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
+ $('endStatus').textContent=(g.cam<.5?CIRCUIT[lapAt(g.m)<120?0:lapAt(g.m)<360?1:2]:daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:['减速','渐速','加速'][g.pace+1];
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
@@ -254,14 +288,16 @@ function action(k){
  actVertical(k);
 }
 function tick(dt){
- clock+=dt;g.time+=dt;
+ clock+=dt;g.time+=dt;g.cut=Math.max(0,g.cut-dt);
  if((noticeT-=dt)<=0)$('notice').style.opacity=0;
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
  const cruise=rollingSpeed(g.m);
- const targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?.48:g.onDeck?1.21:1);
- advance(dt,Math.min(21,targetSpeed));
+ const targetSpeed=cruise*(1+.30*g.rush)*(1+([.78,1,1.23][g.pace+1]-1)*(1-g.cam))*(g.stun>0?1-.65*Math.min(1,g.stun/.62):g.onDeck?1.21:1);
+ if(g.recoil>0){
+  g.speed=-19*(g.recoil/.24);g.recoil=Math.max(0,g.recoil-dt)
+ }else advance(dt,Math.min(21,targetSpeed));
  g.m+=dt*g.speed;
  extendRun();
  collect(dt);
@@ -275,16 +311,29 @@ function tick(dt){
  g.step+=dt*2*Math.PI*(1.22+g.speed*.042);
  circuitStep(dt);flight(dt);
  const r=g.rows[g.row];
+ if(r&&g.cam<.5){
+  const type=r.slots[1],thing=HAZARDS[type];
+  if(!thing||g.m<r.m-4)return;
+  const {ratio,jump}=thing,dx=r.m-g.m;
+  const edge=collisionWidth(type);
+  if(dx < -edge){g.row++;return}
+  if(Math.abs(dx)>edge)return;
+  const feet=g.lift,head=feet+.94-.52*g.duck;
+  const contact=type==='G'?feet<.05:jump?feet<Math.min(ratio,edge*1.75*(view.w/37)/Math.min(view.h*.154,view.w*.204)*(type==='H'?.66:.95))-.035:head>ratio*(type==='T'?.78:.63)&&feet<ratio;
+  if(contact&&!g.onDeck&&g.shield<=0){
+   detach();g.carry=0;g.stun=1.03;g.recoil=.24;g.bumps++;g.boost=0;g.rush=0;
+   g.row++;r.broken=true;
+   notify(thing.name+' · 撞退',.65);sound(130,.18,'triangle',.07,48)
+  }
+  return
+ }
  if(r&&g.m>=r.m-1.2){
   const type=r.slots[Math.round(g.x)+1],thing=HAZARDS[type];
   const safe=g.onDeck||thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
   const hit=thing&&!safe;
   r.done=true;g.row++;
   if(hit&&g.shield<=0){
-   if(g.cam<.5){
-    detach();g.carry=0;g.stun=.64;g.bumps++;g.boost=0;
-    notify(thing.name+' · 减速',.6);sound(130,.18,'triangle',.07,48)
-   }else{crash(type);return}
+   crash(type);return
   }else if(type!=='.'){sound(680,.09,'sine',.035,950)}
  }
 }
@@ -402,8 +451,13 @@ function backgroundPause(){
 function pause(){
  if(state!=='playing')return;
  detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻',MODES[g.mode]+(g.cam<.5?' · 城市环线':' · 松风岭'),true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过橙色障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
+ dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.mode),'teal'],['继续',resume,'red']]);
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>左右滑或按 A / D '+(g.cam<.5?'调整跑速<br>空中再按 W 二段跳，按 S 快速下落<br>按住空格或钩索摆荡，松开飞出，可连续接钩':'切换山道')+'</p>'
+ const skip=document.createElement('button');
+ skip.className='teal';skip.textContent='下一段演讲  ▷';
+ skip.style.cssText='margin:6px auto;padding:9px 20px';
+ skip.onclick=()=>{nextRecording();stationChange();resume()};
+ $('body').append(skip)
 }
 function resume(){if(state==='paused'){state='playing';modal='';ui.panel.hidden=true;arm();syncScore();last=performance.now()}}
 function compare(a,b){return b.m-a.m||a.time-b.time}

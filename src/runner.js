@@ -2,7 +2,16 @@
 'use strict';
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
- const style=SKINS[g.skin||0],pal=style.colors;
+ const role=g.portrait||0;
+ const style=SKINS[g.skin||0],pal=role&&g.skin===0?SKINS[[0,2,1,3][role]].colors:style.colors;
+ if(g.cut>0){
+  c.save();c.translate(X,Y-H*.55);
+  const f=1-g.cut/1.55;
+  c.globalAlpha=Math.sin(f*Math.PI)*.82;
+  c.strokeStyle='#ffdf94';c.lineWidth=2.5;
+  c.beginPath();c.ellipse(0,H*(.5-f),H*.52,H*.11,0,0,Math.PI*2);c.stroke();
+  c.restore()
+ }
  const sin=Math.sin(yaw*Math.PI/2),cos=Math.cos(yaw*Math.PI/2),back=sin>.91;
  c.save();c.translate(X,Y);c.scale(H/169,H/169);
  const TAU=Math.PI*2,rad=Math.PI/180,phase=g.step/TAU%1, lerp=(a,b,t)=>a+(b-a)*t;
@@ -113,7 +122,23 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  c.translate(sin*wave*1.7+2*cos,-73);
  c.rotate(-tilt*.86*cos);
- if(back){
+ if(role){
+  const shell=['','#278b98','#c95a24','#435696'][role];
+  oval(0,-2,17,18,'#102130');
+  oval(0,-3,16,16,grad(-16,16,'#152039',shell,'#eaf9ff'));
+  path([[-8,-18],[-4,-20],[4,-20],[8,-18],[5,-13],[-5,-13]],'#ffedbb');
+  if(back){
+   path([[-14,0],[14,0],[11,10],[-11,10]],'#1b2b37');
+   for(let k=-1;k<=1;k++)oval(k*6,5,1.8,2.2,'#91f9ff')
+  }else{
+   path([[-2,-8],[16,-9],[20,-4],[16,4],[1,6],[-4,2]],grad(-4,18,'#061028','#167390','#b6fcff'));
+   path([[3,-6],[15,-7],[10,-4],[1,-2]],'#f4feff',null);
+   oval(-7,2,6,6,'#183341');oval(-7,2,3,3,'#ffdf87')
+  }
+  if(role===1)path([[-18,-8],[-25,-22],[-10,-14]],'#8affee');
+  if(role===2)path([[-14,-12],[-10,-24],[7,-23],[14,-12]],'#f99b27');
+  if(role===3)for(const k of [-1,1])path([[k*8,-14],[k*19,-24],[k*16,-8]],'#ffe899')
+ }else if(back){
   oval(0,0,15.1,17.1,grad(-16,16,'#944a27','#d4874c','#ffbf79'));
   oval(-14,2,3.4,5.4,'#bd6d3d');oval(14,2,3.4,5.4,'#df8b47');
   path([[-14,-3],[-12,-9],[-8,-12],[-5,-8],[3,-8],[10,-12],[14,-5],[13,6],[9,13],[-9,13],[-13,7]],grad(-14,13,'#231e19','#392d23','#493a29','#211d18'));

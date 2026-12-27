@@ -1,8 +1,8 @@
-# 睡衣登山 · V1.6
+# 睡衣登山 · V1.7
 
-城市横版跑一圈 180 米。货运站、管廊、天台各 60 米。二段跳或钩索上高架提速，按 S 穿下。横版撞障碍只减速，纵深撞击仍会中断挑战。
+城市横版一圈 480 米。从东站出发，经东侧下行弯、地下管廊和西塔回到同一座起点门。横版撞退减速，纵深仍为一条命。双跳上高架，按住空格或触屏钩索摆荡。
 
-开跑后自动播放演讲与管弦乐混音，暂停和复活视频期间暂停，继续跑时接着播放。发布时请将 summit.mp3 和 reward.mp4 与 index.html 放在同一目录。
+开跑后自动播放演讲与管弦乐混音，暂停和复活视频期间暂停，继续跑时接着播放。发布时请将 summit.mp3、order.mp3、address.mp3、inaugural.mp3 和 reward.mp4 与 index.html 放在同一目录。
 
 仅保留无尽模式。每 800 米完成一次白天、黄昏、黑夜、黎明的循环。基础速度从 8 米/秒开始，随距离连续增加，1000 米达到 18 米/秒。闪电和钩索仍能短暂改变实际速度。
 
@@ -44,3 +44,9 @@
 - **美术与交互**　检查雪峰和松岭背景下的障碍轮廓，在小屏上验证动作提示是否清晰。
 
 根目录的 `index.html` 是发布产物。请在 `src/` 中修改源码。游戏中的图片、语音、视频未单独授予其他用途的使用许可。
+
+## 录音来源
+原影视混音与下列历史原声随机轮播。档案页列有来源与使用条件。转场中的头盔跑者为原创形象。
+- [艾森豪威尔，1944](https://commons.wikimedia.org/wiki/File:Gen._Dwight_D._Eisenhower_s_D-Day_order_of_the_day.mp3)
+- [罗斯福，1941](https://commons.wikimedia.org/wiki/File:Roosevelt_Pearl_Harbor.ogg)（去掉演讲结束后的会场实况）
+- [肯尼迪，1961](https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg)
