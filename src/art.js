@@ -151,9 +151,22 @@ class MountainView{
   const pos=coursePoint(s),scale=w/(w<h?36:55),size=Math.min(h*.116,w*.151);
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
-  const px=w*(.24+.52*turn)-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
-  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(6.2*turn)));
+  const towerCam=eased((s-683)/22)-eased((s-744)/20);
+  const px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
+  const inTower=eased((s-683)/22)-eased((s-744)/20);
+  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(6.2*turn)))*(1-inTower)-inTower*h*.09;
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
+  if(g.canal){
+   c.save();c.fillStyle=this.gradient(0,h,'#2b12636b','#ee678354','#146c91d9');c.fillRect(0,0,w,h);
+   for(let i=0;i<13;i++){
+    const x=((i*w/9-pos[0]*scale*.36)%(w*1.35)+w*1.35)%(w*1.35)-w*.17;
+    const y=h*(.55+.1*Math.sin(i*43));
+    this.line(x,y,x,h,'#122d4d9c',9);
+    this.line(x-w*.12,y+h*.21,x,y,'#ffe2a686',2);this.line(x,y,x+w*.12,y+h*.21,'#ffe2a686',2);
+    this.oval(x,y,3,3,'#ffe8b2')
+   }
+   c.restore()
+  }
   const sub=pos[1]>3;
   if(pos[1]>0){
    c.save();c.globalAlpha=.72*eased(pos[1]/5);c.fillStyle='#09222e';c.fillRect(0,0,w,h);
@@ -172,14 +185,16 @@ class MountainView{
    this.line(-50,0,-50,3.14*size/z,'#20374490',5);
    c.fillStyle='#102c40';c.beginPath();c.roundRect(-64,-18,128,36,5);c.fill();
    this.line(-61,-16,61,-16,color,3);c.fillStyle=color;c.font='bold 15px sans-serif';c.textAlign='center';
-   c.fillText(way(m)>0?label+'  →':'←  '+label,0,6);c.restore()
+   const name=g.canal?({14:'潮汐港',84:'跨海桥',173:'灯塔',293:'船坞',410:'潜流',514:'深水闸',650:'西堤',783:'观潮台',855:'云梯',932:'终点'})[m]:label;
+   c.fillText(way(m)>0?name+'  →':'←  '+name,0,6);c.restore()
   }
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
   for(let m=0;m<LAP;m++){
+   if(m>=708&&m<744)continue;
    const [x,y]=at(m),[X,Y]=at(m+1);
    if(x< -scale*2||x>w+scale*2||y< -size*2||y>h+size*3)continue;
    const sign=m>=240&&m<720?-1:1;
-   const beam=bridge(base+m);
+   const beam=bridge(base+m),nextBeam=bridge(base+m+1)||beam;
    this.poly([[x-sign,y],[X+sign,Y],[X+sign,Y+size*1.47],[x-sign,y+size*1.47]],steel);
    this.line(x,y,X,Y,'#182631',10);
    this.line(x,y,X,Y,m>=240&&m<720?'#6aebed':'#ffcd72',4);
@@ -196,13 +211,33 @@ class MountainView{
     }
    }
    if(beam){
-    this.line(x-sign,y-size*beam+4,X+sign,Y-size*beam+4,'#0b1d29',10);
-    this.line(x-sign,y-size*beam,X+sign,Y-size*beam,'#62ffcc',4);
+    this.line(x-sign,y-size*beam+4,X+sign,Y-size*nextBeam+4,'#0b1d29',10);
+    this.line(x-sign,y-size*beam,X+sign,Y-size*nextBeam,g.canal?'#ffba4d':'#62ffcc',4);
     if(m%4===0)this.line(x,y-size*beam+6,x,y,'#39556899',4)
    }
   }
+  if(s>645&&s<806){
+   const [L,B]=at(708),[R,T]=at(744);
+   c.save();
+   c.fillStyle='#092137ba';c.fillRect(L-size*.3,T-size*1.1,R-L+size*.6,B-T+size*1.1);
+   for(const side of [-1,1]){
+    const x=side<0?L-size*.29:R+size*.29;
+    const a=side<0?T-size*.95:T,b=side<0?B:B-size*1.6;
+    this.line(x,a,x,b,'#091921',19);this.line(x,a,x,b,'#32747c',13);
+    this.line(x-side*6,a,x-side*6,b,'#8dfff4',3);
+    for(let y=b-9;y>a;y-=19)this.line(x-4,y,x+4,y-6,'#ffce65',4)
+   }
+   for(let i=0;i<3;i++){
+    const [x,y]=at(708+12*i);
+    for(let j=1;j<6;j++){
+     const [u,v]=at(708+12*i+2*j);
+     this.oval(u,v-size*.46,3,3,i===(g.wall?.n||0)?'#ffe388':'#a5f2ee88')
+    }
+   }
+   c.restore()
+  }
   // A repeated gold chevron distinguishes springboards from ordinary platforms.
-  for(const m of springs){
+  for(const m of pads()){
    if(Math.abs(m-s)>47)continue;
    const [x,y]=at(m),[u,v]=at(m+5),len=Math.hypot(u-x,v-y);
    c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
@@ -228,15 +263,45 @@ class MountainView{
     c.fillStyle=(i+j)%2?'#102334':'#fffcdf';c.fillRect(gateX+i*7,top+j*7,7,7)
    }
    c.fillStyle='#0c2239';c.fillRect(gateX,top+21,56,20);
-   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('云岭 01',gateX+28,top+36)
+   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(g.canal?'潮汐 02':'云岭 01',gateX+28,top+36)
   }
   for(const item of g.drops){
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
    const [x,y]=at(item.m-base);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
+  if(g.online)for(const p of g.others||[]){
+   if(Math.abs(p.d-s)>52)continue;
+   const [X,Y]=at(p.d);
+   c.save();c.translate(X,Y-p.y*size);c.globalAlpha=.77;
+   c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#fff5c5';c.shadowColor='#142233';c.shadowBlur=4;
+   c.fillText('P'+p.id+' '+squad[p.r],0,-size-10);
+   c.scale(way(p.d)*p.face,1);
+   paintRunner(c,{...g,runner:p.r,hook:null,step:p.step,wall:null,action:p.y?'w':'',flow:0,turn:0},0,0,size,0,p.y,p.duck);c.restore()
+  }
+  if(g.best&&g.started&&g.time<g.best.time){
+   const frames=g.best.frames,u=g.time*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
+   const read=k=>a[k]+(b[k]-a[k])*(u-i);
+   const d=read(0),[X,Y]=at(d),lift=read(1);
+   if(Math.abs(d-s)<60){
+    c.save();c.translate(X,Y-size*lift);
+    const dir=a[5]?(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
+    c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
+    paintRunner(c,{...g,runner:g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
+    c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
+    this.poly([[-5,-size-12],[5,-size-12],[0,-size-6]],'#8efffa');c.restore()
+   }
+  }
   c.save();
+  if(g.wall){
+   const face=g.wall.n%2?-1:1;
+   if(face<0){c.translate(px*2,0);c.scale(-1,1)}
+   paintRunner(c,g,px,floor,size,0,0,0);c.restore();
+   c.save();c.font='bold 15px sans-serif';c.textAlign='center';
+   c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
+   c.fillStyle='#ffeeae';c.fillText('蹬墙跳  '+g.wall.n+' / 3   ·   W 或点跳跃',w*.5,h*.24+2);c.restore();return
+  }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
-  this.ceiling(g,px,floor,size,scale);
+  if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
   if(dir===1)this.slipstream(g,px,floor,size,scale);
   const lock=g.transfer?.capture?eased(g.transfer.age/.94)-eased((g.transfer.age-4.16)/1.84):0;
   let pitch=0;
@@ -257,7 +322,7 @@ class MountainView{
   this.hero(g,px,floor,size,0);c.restore();
   if(!g.transfer&&(Math.abs(s-240)<34||Math.abs(s-720)<34)){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
-   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'保持向右 →':s<480?'← 向左跑':s<720?'← 保持向左':'向右跑 →',w*.5,h*.27+21);c.restore()
+   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'保持向右 →':s<480?'← 向左跑':s<708?'前方蹬墙跳':'向右跑 →',w*.5,h*.27+21);c.restore()
   }
  }
  deck(g,pt,first,end,slice,scale,size,fade){

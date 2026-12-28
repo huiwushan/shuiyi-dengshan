@@ -31,17 +31,22 @@ function attach(){
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
  sound(610,.12,'sine',.045,1110)
 }
-function detach(){
+function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
+ if(manual&&r.angle>.21&&r.angle<.76){
+  g.carry=r.sign*Math.min(36,Math.abs(g.carry)*1.23+2);
+  if(g.runner===0)g.boost=Math.max(g.boost,1.8);g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
+  notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
+ }
  g.hop=.18
 }
 function advance(dt,pace){
  const r=g.hook;
  if(!r){
-  if(g.carry)g.carry+=(pace-g.carry)*(1-Math.exp(-dt*(g.lift>0&&!g.onDeck?1.35:10)));
+  if(g.carry)g.carry+=(pace-g.carry)*(1-Math.exp(-dt*(g.lift>0&&!g.onDeck?(g.runner===4?.91:1.35):10)));
   g.speed=g.carry||pace;
   if(Math.abs(g.speed-pace)<.05)g.carry=0;
   return
@@ -52,7 +57,7 @@ function advance(dt,pace){
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
  r.reel=(r.length-radius)/dt;
  pace=Math.abs(pace);
- r.v=clamp(Math.max(4.8,pace*ROPE_SCALE*1.48),r.v+dt*(-8.24*Math.sin(r.angle)+.58*(pace*ROPE_SCALE-r.v)),8.4);
+ r.v=clamp(Math.max(4.8,pace*ROPE_SCALE*1.48),r.v+dt*(-8.24*Math.sin(r.angle)+.48*(pace*ROPE_SCALE-r.v)+.38*r.reel*r.v/radius),8.4);
  r.angle+=dt*r.v/((radius+r.length)*.5);
  r.length=radius;
  const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
@@ -89,7 +94,7 @@ function actVertical(k){
  if(k!=='w')return;
  if(g.grace>0&&!g.hook){g.action='';g.grace=0}
  if(g.action==='w'&&!g.dives){
-  if(!g.hook&&g.cam===0&&g.vy<0&&(g.jumps===2||g.lift<.4))g.buffer=.16;
+  if(!g.hook&&g.cam===0&&g.vy<0&&(g.jumps===2||g.lift<.4))g.buffer=g.runner===2?.32:.16;
   if(g.hook||g.cam>.001||g.jumps!==1||g.age<.045)return;
   g.buffer=0;g.vy=Math.sqrt(16.48*Math.max(.32,1.54-g.lift));g.jumps=2;g.hop=.28;
   sound(480,.19,'triangle',.04,1050);return
@@ -101,17 +106,17 @@ function actVertical(k){
 function bindHook(){
  const b=$('hook');
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
- const release=()=>{if(g)g.hookHeld=false;detach()};
+ const release=()=>{if(g)g.hookHeld=false;detach(true)};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=release;
  window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')release()});
 }
 function showTricks(){
  const b=$('hook'),swing=!!g.hook;
- b.hidden=g.cam>.001;b.classList.toggle('lit',swing);
- b.lastElementChild.textContent=swing?'松开':'钩索';
+ b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',swing);
+ b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):'钩索';
  $('deskhelp').classList.toggle('lit',swing);
  const jumping=g.action==='w';
- document.querySelector('[data-dir=w] span').textContent=g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
+ document.querySelector('[data-dir=w] span').textContent=g.wall?'蹬墙':g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'
 }
 
