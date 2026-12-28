@@ -18,7 +18,8 @@ const ROPE_SCALE=.235, PIVOT=3.52, MAX_LIFT=3.1;
 function resetMotion(){
  Object.assign(g,{flow:0,lean:0,rise:0,chain:0,streak:0,trace:[],lift:0,jumpQueued:false,vy:0,dives:false,jumps:0,hook:null,carry:0,bonusFlash:0,hop:0,land:0,duck:0});
 }
-function attach(){
+function attach(power=false){
+ if(!power&&(g.hookDelay>0||g.wall||lapAt(g.m)>=695&&lapAt(g.m)<744))return;
  if(g.scene||g.cam>.001||g.hook||g.recoil>0)return;
  const dy=PIVOT-g.lift,dx=clamp(.76,dy,2.91);
  const angle=-Math.atan2(dx,dy),length=Math.hypot(dx,dy);
@@ -34,9 +35,16 @@ function attach(){
 function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
+ const perfect=manual&&r.angle>.21&&r.angle<.76;
+ if(perfect){g.autoSwings=0;stamp(1,'精准松钩')}
+ else if(!manual&&g.hookHeld&&!r.flame)g.autoSwings++;
+ g.hookDelay=perfect?.14:manual?.34:g.autoSwings>=3?.88:.48;
+ if(g.hookHeld&&g.autoSwings>=3){
+  g.releaseHook=true;g.hookHeld=false;notify('三连荡 · 松开再按',1)
+ }
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
- if(manual&&r.angle>.21&&r.angle<.76){
+ if(perfect){
   g.carry=r.sign*Math.min(36,Math.abs(g.carry)*1.23+2);
   if(g.runner===0){g.boost=Math.max(g.boost,1.8);earnHeat(12)}g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
   notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
@@ -81,7 +89,7 @@ function motion(dt){
  g.duck=clamp(0,g.duck+(down?16:-18)*dt,1)
 }
 function actVertical(k){
- if(k==='hook'){if(g.cam===0){g.hookHeld=true;attach()}return}
+ if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.autoSwings=0;g.releaseHook=false;g.hookHeld=true;attach()}return}
  if(k==='s'){
   g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
@@ -107,15 +115,16 @@ function actVertical(k){
 function bindHook(){
  const b=$('hook');
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
- const release=()=>{if(g)g.hookHeld=false;detach(true)};
+ const release=()=>{if(g){g.hookHeld=false;g.releaseHook=false;g.autoSwings=0}detach(true)};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=release;
  window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')release()});
 }
 function showTricks(){
  const b=$('hook'),swing=!!g.hook;
- b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',swing);
- b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):'钩索';
- $('deskhelp').classList.toggle('lit',swing);
+ b.style.opacity=g.hookDelay>0?'.62':'1';
+ b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&g.hook.angle>.21&&g.hook.angle<.76);
+ b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.releaseHook?'松开':g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
  document.querySelector('[data-dir=w] span').textContent=g.wall?'蹬墙':g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'

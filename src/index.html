@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V3.0</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V3.1</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V3.0</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V3.1</span></div>
  <div class="tools">
  <button id="shop" aria-label="皮肤商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -43,11 +43,11 @@
   <div class="tagline">小羊羊，快追上蒋介石！</div>
   <div id="choices">
    <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>开始追逐</b><span id="bestRun">挑战最远距离</span></button>
-   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>五人选角 · 横版竞速 · 云港</span></button>
+   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>五人选角 · 横版竞速 · 接力</span></button>
   </div>
  </div>
- <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>长按跑动 / 换道</span></div>
- <div id="swipehelp">上下滑动跳跃或滑行　·　滑动换道，横版长按方向跑动</div>
+ <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>调速 / 换道</span></div>
+ <div id="swipehelp">上下滑动跳跃或滑行　·　滑动换道，横版自动跑，长按钩索摆荡</div>
 </section>
 <section id="hud" hidden><button id="skipShot" hidden>跳过动画 ›</button><div id="broadcast" role="status"></div>
  <div class="bar">
@@ -80,6 +80,7 @@
 </div>
 </main>
 <script src="art.js"></script>
+<script src="port.js"></script>
 <script src="runner.js"></script>
 <script src="moves.js"></script>
 <script src="game.js"></script>

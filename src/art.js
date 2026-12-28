@@ -156,6 +156,7 @@ class MountainView{
   const inTower=eased((s-683)/22)-eased((s-744)/20);
   const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(6.2*turn)))*(1-inTower)-inTower*h*.09;
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
+  if(g.port)PortCourse.draw(this,pos[0]*scale,s,t);
   if(g.canal){
    c.save();c.fillStyle=this.gradient(0,h,'#2b12636b','#ee678354','#146c91d9');c.fillRect(0,0,w,h);
    for(let i=0;i<13;i++){
@@ -168,7 +169,7 @@ class MountainView{
    c.restore()
   }
   const sub=pos[1]>3;
-  if(pos[1]>0){
+  if(pos[1]>0&&!g.port){
    c.save();c.globalAlpha=.72*eased(pos[1]/5);c.fillStyle='#09222e';c.fillRect(0,0,w,h);
    for(let j=-2;j<10;j++){
     const x=(j-(pos[0]/10%1))*w/6;
@@ -185,7 +186,7 @@ class MountainView{
    this.line(-50,0,-50,3.14*size/z,'#20374490',5);
    c.fillStyle='#102c40';c.beginPath();c.roundRect(-64,-18,128,36,5);c.fill();
    this.line(-61,-16,61,-16,color,3);c.fillStyle=color;c.font='bold 15px sans-serif';c.textAlign='center';
-   const name=g.canal?({14:'潮汐港',84:'跨海桥',173:'灯塔',293:'船坞',410:'潜流',514:'深水闸',650:'西堤',783:'观潮台',855:'云梯',932:'终点'})[m]:label;
+   const name=g.port?({14:'云港站',84:'悬索桥',173:'灯塔弯',293:'码头',410:'集装箱区',514:'起重机',650:'西港口',783:'观景台',855:'空中廊桥',932:'终点'})[m]:g.canal?({14:'潮汐港',84:'跨海桥',173:'灯塔',293:'船坞',410:'潜流',514:'深水闸',650:'西堤',783:'观潮台',855:'云梯',932:'终点'})[m]:label;
    c.fillText(way(m)>0?name+'  →':'←  '+name,0,6);c.restore()
   }
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
@@ -212,7 +213,7 @@ class MountainView{
    }
    if(beam){
     this.line(x-sign,y-size*beam+4,X+sign,Y-size*nextBeam+4,'#0b1d29',10);
-    this.line(x-sign,y-size*beam,X+sign,Y-size*nextBeam,g.canal?'#ffba4d':'#62ffcc',4);
+    this.line(x-sign,y-size*beam,X+sign,Y-size*nextBeam,g.port?'#ff92ca':g.canal?'#ffba4d':'#62ffcc',4);
     if(m%4===0)this.line(x,y-size*beam+6,x,y,'#39556899',4)
    }
   }
@@ -263,7 +264,7 @@ class MountainView{
     c.fillStyle=(i+j)%2?'#102334':'#fffcdf';c.fillRect(gateX+i*7,top+j*7,7,7)
    }
    c.fillStyle='#0c2239';c.fillRect(gateX,top+21,56,20);
-   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(g.canal?'潮汐 02':'云岭 01',gateX+28,top+36)
+   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(g.port?'云港 03':g.canal?'潮汐 02':'云岭 01',gateX+28,top+36)
   }
   for(const item of g.drops){
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
@@ -298,7 +299,7 @@ class MountainView{
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
    c.save();c.font='bold 15px sans-serif';c.textAlign='center';
    c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
-   c.fillStyle='#ffeeae';c.fillText('蹬墙跳  '+g.wall.n+' / 3   ·   W 或点跳跃',w*.5,h*.24+2);c.restore();return
+   c.fillStyle='#ffeeae';c.fillText('蹬墙跳  '+g.wall.n+' / 3   ·   按 W 加快',w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
@@ -322,7 +323,7 @@ class MountainView{
   this.hero(g,px,floor,size,0);c.restore();
   if(!g.transfer&&(Math.abs(s-240)<34||Math.abs(s-720)<34)){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();
-   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<240?'保持向右 →':s<480?'← 向左跑':s<708?'前方蹬墙跳':'向右跑 →',w*.5,h*.27+21);c.restore()
+   c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#ffe49d';c.fillText(s<480?'自动转弯':s<708?'前方蹬墙跳':'自动起跑 →',w*.5,h*.27+21);c.restore()
   }
  }
  deck(g,pt,first,end,slice,scale,size,fade){
@@ -514,6 +515,12 @@ class MountainView{
   }
  }
  hero(g,x,y,h,back){
+  if(g.seals===7&&!reduceMotion.matches){
+   for(let i=0;i<7;i++){
+    const u=(i/7+g.time*1.7)%1,X=x-h*u*(1-back)+back*Math.sin(i*6)*h*.4,Y=y-h*(g.lift+.22+Math.sin(i*4)*.1-u*back*.44);
+    const k=h*.037*(1-u);this.line(X-k,Y,X+k,Y,'#ffed94',2);this.line(X,Y-k,X,Y+k,'#fff4b8',2)
+   }
+  }
   if(g.bump)return this.bumpActors(g,x,y,h,back);
   if(g.transfer?.capture)return this.captureActors(g,x,y,h,back);
   if(g.transfer)return this.relayActors(g,x,y,h,back);

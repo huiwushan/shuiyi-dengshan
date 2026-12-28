@@ -265,11 +265,11 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 
 .funGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .funGrid button{font-size:clamp(13px,1.5vw,17px);padding:6px 2px;min-height:40px;font-weight:bold;border-radius:10px}
-.funGrid .raceHelp,#castRun,#port-passport{grid-column:1/-1}
+.funGrid .raceHelp,#castRun,#track2{grid-column:1/-1}
 .funGrid .raceHelp{margin:6px 0 0}
 #panel:has(.funGrid) #actions{display:none}
 #panel:has(.funGrid) .squad canvas{max-height:min(18vh,165px)}
-@media(max-height:550px){.funGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#castRun,#port-passport{grid-column:auto}.funGrid button{min-height:32px}}
+@media(max-height:550px){.funGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#castRun,#track2{grid-column:auto}.funGrid button{min-height:32px}}
 
 .squad button{color:#eef5ff;background:linear-gradient(160deg,var(--hue),#0a1324 87%);overflow:hidden}
 .squad button:nth-child(1){--hue:#963328}
@@ -305,3 +305,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 @media(max-height:500px){#flame{bottom:calc(4% + 55px);width:158px}#flame button{min-height:34px;font-size:12px}}
 
 #flame button[hidden]{display:none}#flame:has(button[hidden]){bottom:max(12vh,88px)}
+
+.funGrid #track2{grid-column:1/-1;background:linear-gradient(115deg,#263569,#644181);color:white}.funGrid .raceHelp{line-height:1.55;color:#544634}
+
+@media(min-width:761px) and (min-height:571px){#teamBar{top:max(101px,13vh)}}

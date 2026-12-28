@@ -92,9 +92,6 @@ function pursuitTick(dt){
  const moving=g.speed>0;
  const limit=a.manual||moving?1:.46;
  a.p=Math.max(a.p,Math.min(target,limit,a.p+dt/(a.manual?5:8)));
- if(a.ended&&!moving&&!g.hook&&!a.prompted&&a.p<1){
-  a.prompted=true;notify(way(lapAt(g.m))>0?'按住 D 追上'+a.name+' →':'← 按住 A 追上'+a.name,2)
- }
  if(a.p>=.9999&&(a.ended||a.manual)){g.hookHeld=false;if(g.hook)detach()}
  if(a.p>=.9999&&(a.ended||a.manual)&&!g.hook&&(g.onDeck||g.lift<.02)&&g.duck<.05){
   nextRecording();stationChange()
@@ -173,7 +170,21 @@ const HAZARDS={
  D:{name:'油桶',jump:true,crop:[843,864,390,344],ratio:.68},
  G:{name:'断路',jump:true,ratio:.12}
 };
-const CIRCUIT=['东站','地下管廊','西塔'];
+const courses=['松岭环线','潮汐高架','云港环线'];
+const harborHills=[[0,0],[44,-.72],[90,.58],[133,-1.01],[175,.65],[216,0],[264,0],[314,-.97],[388,.8],[456,-.63],[502,.9],[590,-1.14],[645,.63],[696,0],[744,0],[806,-.94],[853,.69],[904,-.45],[960,0]];
+function routeFor(m){return [0,2,1][Math.floor(m/PERIOD)%3]}
+function chooseCourse(index){
+ g.track=index;g.canal=index===1;g.port=index===2;
+ g.seals=0;g.releaseHook=false;g.autoSwings=0;g.hookDelay=0
+}
+function stamp(bit,label){
+ if(g.online||g.lapStart==null||g.seals&bit)return;
+ g.seals|=bit;
+ notify(g.seals===7?'三章集齐 · 星芒尾迹':label+' · 获得印章',1.15);
+ if(g.seals===7){try{localStorage.setItem('yy.star.'+g.track,'1')}catch{}}
+}
+function medal(i){try{return localStorage.getItem('yy.star.'+i)?' ★':''}catch{return ''}}
+
 const LEG=240,LAP=960,PERIOD=LEG+LAP+60;
 function lapAt(m){return m%PERIOD-LEG-30}
 // Heights at successive route markers, in runner heights.
@@ -202,7 +213,7 @@ function coursePoint(s){
   return [-228+12*(j%2?1-u:u),6.2*(1-n/3)-1.9*u*(1-u)]
  }
  const low=s>=132&&s<348,x=low?240-s:s>348?s-480:s;
- const hill=g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
+ const hill=g?.port?profile(harborHills,s*2):g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
  return [2*x,(low?6.2:0)+hill]
 }
 const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66],
@@ -210,12 +221,13 @@ const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66
  [758,792,1.08],[801,826,1.58],[834,869,2.04],[880,904,1.14],[910,940,1.74]];
 function bridge(m){
  const d=lapAt(m);
+ if(g?.port)return PortCourse.height(d);
  for(const [a,b,h] of (g?.canal?viaducts:spans))if(d>=a&&d<b)return g?.canal?Math.min(2.8,h+Math.max(0,profile(canal,d)-profile(canal,a))):h;
  return 0
 }
 // Ground-level launch zones. The lower lane always stays open.
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
-function pads(){return g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs}
+function pads(){return g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
 const held=new Map();
 function steer(id,k){
@@ -229,43 +241,36 @@ function kickWall(){
  const wall=g.wall;
  if(!wall)return;
  if(wall.moving){if(wall.u>(g.runner===3?.27:.53))wall.queue=true;return}
- wall.moving=true;wall.u=0;wall.queue=false;g.hop=.28;
+ wall.rest=0;wall.manual=true;wall.moving=true;wall.u=0;wall.queue=false;g.hop=.28;
  sound(360+wall.n*90,.14,'triangle',.045,800)
 }
 function climb(dt){
  const a=g.wall;
+ if(!a.moving){a.rest=(a.rest||0)+dt;if(a.rest>=.65){kickWall();a.manual=false}}
  if(a.moving){
   const du=Math.min(dt/(g.runner===3?.39:.48),1-a.u);
   a.u+=du;g.m+=12*du;g.speed=12*du/dt;g.step+=dt*8;
   if(a.u>=1){
-   a.n++;earnHeat(8);a.moving=false;g.speed=0;
+   a.n++;if(a.manual){earnHeat(8);stamp(4,"蹬墙")}a.moving=false;g.speed=0;
    if(a.n===3){
     g.wall=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
-    g.waitKey=Array.from(held.values()).at(-1)===-1?-1:0;
-    notify('出塔 · 按住 → 继续',1.3)
+    g.waitKey=0;notify('出塔 · 自动起跑',1.2)
    }else if(a.queue)kickWall()
   }
  }
  g.hop=Math.max(0,g.hop-dt);collect(dt);flight(dt)
 }
 function drive(dt,cruise){
- const d=lapAt(g.m),manual=d>=0&&d<LAP;
- if(!manual){g.drive=0;g.facing=1;g.bend=null;g.waitKey=0;if(d>=LAP||g.cam>.01)g.hookHeld=false;return cruise}
+ const d=lapAt(g.m);
+ g.facing=1;
+ if(d<0||d>=LAP){
+  g.drive=cruise;if(d>=LAP||g.cam>.01)g.hookHeld=false;
+  return cruise
+ }
  const key=Array.from(held.values()).at(-1)||0;
- // Latch the approach direction through a hairpin until the key changes.
- const corner=Math.abs(d-240)<17?240:Math.abs(d-720)<17?720:0;
- if(!corner)g.bend=null;
- if(corner&&(!g.bend||!key||key===way(d)&&way(d)!==g.bend))g.bend=way(d);
- let intent=key*(g.bend||way(d));
- if(d>=231&&d<240&&key===-1&&g.facing===1)intent=1;
- if(d>=697&&d<708&&key===1)intent=1;
- if(d>=744&&d<746&&intent<0)intent=0;
- if(g.waitKey&&g.waitKey!==key)g.waitKey=0;
- if(g.waitKey)intent=0;
- if(intent&&!g.hook)g.facing=intent;
  const slope=coursePoint(d+1)[1]-coursePoint(d)[1];
- const target=intent*cruise*(1+clamp(-.12,slope*intent*1.55,.28));
- const accel=(g.lift&&!g.onDeck?19:intent?39:49)*dt;
+ const target=cruise*(key<0?.72:key>0?1.12:1)*(1+clamp(-.12,slope*1.55,.22));
+ const accel=(g.lift&&!g.onDeck?19:39)*dt;
  g.drive=(g.drive||0)+clamp(-accel,target-(g.drive||0),accel);
  return g.drive
 }
@@ -273,7 +278,7 @@ function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.practice?0:g.time;g.airTime=0;
-  notify('按住 → 起跑 · 长按钩索连荡',2.6)
+  notify(courses[g.track]+' · 自动跑，长按最多连荡三次',1.9)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
@@ -282,8 +287,8 @@ function circuitStep(dt){
   if(g.practice){
    state='trained';held.clear();g.hookHeld=false;
    if(g.online){window.doneRace();return}
-   dialog('trained','完成一圈','横版练习 · 960 米',false,[['首页',home,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
-   $('body').textContent=raceRecord(time)+' · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币';
+   dialog('trained','完成一圈',courses[g.track]+' · 960 米',false,[['换赛道',selectRace,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
+   $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币';
    return
   }
   notify('完圈 '+time.toFixed(2)+' 秒 · '+'摆荡 '+g.airTime.toFixed(1)+' 秒',1.55);
@@ -307,6 +312,7 @@ function circuitStep(dt){
  if(g.onDeck&&h)g.lift=h;
  motion(dt);
  if(h&&!g.hook&&!g.dives&&g.vy<=0&&before>=h&&g.lift<=h){
+  if(!g.onDeck)stamp(2,"高架");
   if(!g.onDeck&&fireUser()&&g.m>g.fire.deckEnd){earnHeat(15);g.fire.deckEnd=g.m+35}
   g.lift=h;g.vy=0;g.onDeck=true;g.jumps=0;g.action='';g.age=0
  }
@@ -397,9 +403,9 @@ function collect(dt){
 }
 function controls(){
  const side=g.cam<.5;
- document.querySelector('[data-dir=a] span').textContent=side?'左跑':'左移';
- document.querySelector('[data-dir=d] span').textContent=side?'右跑':'右移';
- $('deskhelp').textContent=side?'按住 A / D 跑动　 W 连按二段跳　 S 下落 / 滑行　 长按 X / 空格 连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
+ document.querySelector('[data-dir=a] span').textContent=side?'减速':'左移';
+ document.querySelector('[data-dir=d] span').textContent=side?'加速':'右移';
+ $('deskhelp').textContent=side?'自动跑　A 减速 / D 加速　W 跳　S 快落　长按 X / 空格 最多三连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
 let selectedTrack=0,selectedRunner=4,storyRunner;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
@@ -462,7 +468,6 @@ function castFire(ultimate){
  if(f.heat<cost){notify('还需 '+(cost-f.heat)+' 点焰能 · 躲障或精准松钩',1);return}
  if(ultimate){f.ring=6;f.burst=f.screen=0;f.passed=false;g.bonusFlash=.32}
  else if(name==='聚拢'){
-  if(g.cam===0&&!held.size&&Math.abs(g.speed)<.2){notify('先按住方向跑起来',.85);return}
   f.burst=1.2
  }else if(name==='展开'){
   if(f.screen>0)return;
@@ -470,7 +475,7 @@ function castFire(ultimate){
  }else{
   if(g.cam===0){
    if(g.hook)detach();
-   attach();if(!g.hook)return;
+   attach(true);if(!g.hook)return;
    g.hook.flame=true;g.hook.v=Math.max(7.6,g.hook.v);
    g.hook.goal=Math.min(g.hook.length,1.48)
   }else{
@@ -543,10 +548,11 @@ function start(modeName='endless'){
  g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
+ chooseCourse(practice?selectedTrack:0);
  g.fire={heat:25,lock:0,burst:0,ring:0,screen:0,pull:0,deckEnd:-1,slideAt:-10};g.teamRun=modeName==='team';
  if(practice||g.teamRun){
   g.runner=selectedRunner;g.skin=0;
-  if(practice){g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
+  if(practice){g.started=true;g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
  }else {g.cast=storyRunner;g.castName=squad[storyRunner];stationChange(true)}
  updateTeam();g.drops=[];extendRun();
@@ -566,13 +572,13 @@ function refresh(){
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
  $('meters').textContent=Math.floor(g.practice?lapAt(g.m):g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
- $('endStatus').textContent=(g.cam<.5?CIRCUIT[lapAt(g.m)<240?0:lapAt(g.m)<720?1:2]:daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
+ $('endStatus').textContent=(g.cam<.5?courses[g.track]+' '+[1,2,4].map(n=>g.seals&n?'★':'☆').join(''):daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
  if(g.online){$('endStatus').textContent=g.networkLabel||'等待起跑'}else if(g.best){
   const frame=g.best.frames[Math.min(g.best.frames.length-1,Math.floor(g.time*15))];
   const diff=lapAt(g.m)-frame[0];
-  $('endStatus').textContent='个人最佳 '+g.best.time.toFixed(2)+'s · '+(diff>=0?'领先':'落后')+Math.abs(diff).toFixed(1)+'m'
+  $('endStatus').textContent=[1,2,4].map(n=>g.seals&n?'★':'☆').join('')+' '+g.best.time.toFixed(1)+'s · '+(diff>=0?'领先':'落后')+Math.abs(diff).toFixed(1)+'m'
  }
- $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:(way(lapAt(g.m))>0?'D →':'← A');
+ $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:'自动跑';
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
 }
@@ -592,7 +598,8 @@ function action(k){
 function tick(dt){
  if(g.online&&performance.now()<g.goAt)return;
  clock+=dt;fireClock(dt);
- if(g.practice&&!g.started)g.started=!!(held.size||g.hook||g.action);
+ if(!g.practice&&g.track!==routeFor(g.m))chooseCourse(routeFor(g.m));
+ g.hookDelay=Math.max(0,g.hookDelay-dt);
  if(!g.practice||g.started||g.online)g.time+=dt;g.cut=Math.max(0,g.cut-dt);
  if((noticeT-=dt)<=0)$('notice').style.opacity=0;
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
@@ -614,13 +621,7 @@ function tick(dt){
   return
  }
  if(before>=744&&before<750&&lapAt(g.m)<744){g.m+=744-lapAt(g.m);g.speed=g.drive=g.carry=0;g.hook=null}
- if(before>=0&&before<LAP){
-  if(before+dt*g.speed<0){g.m-=lapAt(g.m);g.speed=g.drive=g.carry=0;if(g.hook){detach();g.carry=0}}
-  if(g.bend&&way(lapAt(g.m))!==g.bend&&Math.min(Math.abs(lapAt(g.m)-240),Math.abs(lapAt(g.m)-720))>=17){
-   g.waitKey=Array.from(held.values()).at(-1)===-way(lapAt(g.m))?-way(lapAt(g.m)):0;g.bend=null;
-   notify(way(lapAt(g.m))>0?'按住 D 向右跑 →':'← 按住 A 向左跑',1.6)
-  }
- }
+ if(before<240&&lapAt(g.m)>=240&&before>200)notify('自动转弯 · 继续摆荡',.9);
  extendRun();
  collect(dt);
  const prevCam=g.cam;
@@ -634,7 +635,7 @@ function tick(dt){
  g.runBlend=(g.runBlend||0)+(Math.min(1,Math.abs(g.speed)/18)-(g.runBlend||0))*(1-Math.exp(-dt*10));
  g.step+=dt*2*Math.PI*(1.22+Math.abs(g.speed)*.042)*Math.min(1,Math.abs(g.speed)/3);
  circuitStep(dt);flight(dt);
- if(g.hookHeld&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<1.92)&&g.vy<=0&&g.speed>1)attach();
+ if(g.hookHeld&&!g.releaseHook&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<1.92)&&g.vy<=0&&g.speed>1)attach();
  const r=g.rows[g.row];
  if(g.cam<.5)return;
  if(r&&g.m>=r.m-1.2){
@@ -705,9 +706,9 @@ function pause(){
  if(g?.online){held.clear();g.hookHeld=false;detach();return}
  held.clear();
  if(state!=='playing')return;
- g.hookHeld=false;detach();state='paused';swipe=null;
+ g.hookHeld=false;g.releaseHook=false;detach();state='paused';swipe=null;
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'长按跑动，松开停下<br>金色跳板自动起跳，按 S 滑过或快落<br>长按 X、空格或钩索自动接钩，松手飞出':'切换山道')+'</p>'
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>长按 X、空格或钩索最多连荡三次，松开再按，精准松钩更快<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
  if(g.practice||g.teamRun){if(fireUser()){
  const guide=document.createElement('p');guide.textContent='炎王 · 精准松钩 +12，蹬墙 +8，躲障 +10，快落滑铲 +8，登高架 +15。E 地面聚拢、空中延伸、滑铲展开。满焰提速 15%，R 释放炎圈圈，碰拳传递剩余保护。';$('body').append(guide)
  }$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
@@ -786,6 +787,7 @@ $('pause').onclick=pause;
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
 function selectRace(){
+ if(state==='trained')home();
  dialog('shop','娱乐模式','选择跑者  /  横版竞速',true,[]);
  const row=document.createElement('div'),info=document.createElement('p');
  row.className='squad';$('body').append(row,info);
@@ -805,15 +807,12 @@ function selectRace(){
  function add(title,click,css,id){
   const b=document.createElement('button');b.className=css;b.textContent=title;b.onclick=click;b.id=id;grid.append(b)
  }
- ;['松岭环线','潮汐高架'].forEach((name,i)=>{
-  const best=readBest(i);add(name+(best?' · '+best.time.toFixed(1)+'s':''),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
+ ;courses.forEach((name,i)=>{
+  const best=readBest(i);add(name+medal(i)+(best?' · '+best.time.toFixed(1)+'s':''),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
  });
  add('五人接力 · 无尽  /  碰拳换人',()=>start('team'),'red','tagRun');
  add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
- const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
- for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
-  add(title,()=>location.href='yungang/index.html?v=300#'+key,'soft','port-'+key)
- }
+ const help=document.createElement('div');help.className='raceHelp';help.textContent='横版自动跑 · 长按最多连荡三次，松开再按。亮起时松手可更快接钩。精准松钩、登上高架、主动蹬墙各得一章。';grid.append(help)
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};
@@ -878,3 +877,5 @@ function shop(){
 $('shop').onclick=shop;
 
 
+
+if(location.hash==="#tracks")selectRace();
