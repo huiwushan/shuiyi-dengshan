@@ -270,3 +270,13 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #panel:has(.funGrid) #actions{display:none}
 #panel:has(.funGrid) .squad canvas{max-height:min(18vh,165px)}
 @media(max-height:550px){.funGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#castRun,#port-passport{grid-column:auto}.funGrid button{min-height:32px}}
+
+.squad button{color:#eef5ff;background:linear-gradient(160deg,var(--hue),#0a1324 87%);overflow:hidden}
+.squad button:nth-child(1){--hue:#963328}
+.squad button:nth-child(2){--hue:#406021}
+.squad button:nth-child(3){--hue:#596da0}
+.squad button:nth-child(4){--hue:#603d92}
+.squad button:nth-child(5){--hue:#164e94}
+.squad button[aria-pressed=true]{background:linear-gradient(150deg,var(--hue),#151b30);border-color:#ffbf46;box-shadow:0 0 0 2px #983d10}
+.squad button[aria-pressed=true] canvas{background:radial-gradient(ellipse,#ffffff42,transparent 70%)}
+.squad button span{background:#0711225c}

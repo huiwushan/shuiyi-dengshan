@@ -663,7 +663,7 @@ function selectRace(){
  squad.forEach((name,i)=>{
   const b=document.createElement('button'),art=document.createElement('canvas');
   art.width=152;art.height=246;const label=document.createElement('span');label.textContent=name;b.append(art,label);b.onclick=()=>choose(i);row.append(b);
-  paintRunner(art.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:.86},72,232,204,0,0,0)
+  paintRunner(art.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:.86},79,225,190,0,0,0)
  });
  choose(selectedRunner);
 
@@ -677,7 +677,7 @@ function selectRace(){
  add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
  const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
  for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
-  add(title,()=>location.href='yungang/index.html?v=291#'+key,'soft','port-'+key)
+  add(title,()=>location.href='yungang/index.html?v=292#'+key,'soft','port-'+key)
  }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
