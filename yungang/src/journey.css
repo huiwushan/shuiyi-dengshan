@@ -1,0 +1,284 @@
+/* Adventure routes — keep the cover art clear on both phone orientations. */
+.dreamRoute,.dailyRoute,.violetBtn{
+ color:#fff4d5;border-radius:9px;
+ box-shadow:0 4px 0 var(--bottom),0 7px 14px #48341b38,inset 0 0 0 1px #ffedb982,inset 0 0 0 5px var(--tint),inset 0 0 0 6px #ffefad55;
+ background:linear-gradient(115deg,var(--tint),var(--edgecolor));
+}
+.dreamRoute,.violetBtn{--tint:#49376d;--edgecolor:#2d344d;--bottom:#211d33}
+.dailyRoute{--tint:#96502d;--edgecolor:#783520;--bottom:#522811}
+.dreamRoute svg,.dailyRoute svg{color:#ffde91}
+#choices .routePair{display:grid;grid-template-columns:1fr 1fr;gap:3%}
+#choices .routePair .route{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;text-align:center;row-gap:.23em;column-gap:.34em;height:clamp(56px,min(10.2vh,7.2vw),99px);font-size:min(1.52vw,2.9vh,26px);padding:0 4%}
+#choices .routePair .route svg{width:1.14em;height:1.14em}
+#choices .routePair .route span{grid-column:1/3;font-size:.67em;margin:0;line-height:1.2}
+#choices .raceLinks{gap:2.5%;padding-top:0}
+#choices .raceLinks button{font-size:clamp(12px,min(1.07vw,2.1vh),18px);gap:.35em;height:clamp(35px,5.2vh,54px)}
+#choices .raceLinks svg{width:1.18em;height:1.18em}
+#home .menu{top:49.1%}
+@media(max-aspect-ratio:1/1){
+ #home .menu{top:35.8%;height:59%}
+ #home #choices{width:min(85vw,51vh);gap:max(9px,1.55vh)}
+ #choices .route{height:clamp(44px,6.6vh,85px)}
+ #choices .routePair .route{height:clamp(53px,8vh,86px);font-size:clamp(15px,min(4.7vw,2.6vh),24px)}
+ #choices .raceLinks button{font-size:clamp(12px,min(3.6vw,1.9vh),18px);height:clamp(36px,5.05vh,60px)}
+ #home .tagline{margin:1.65vh 0 2.2vh}
+}
+@media(max-aspect-ratio:1/1) and (max-height:680px){
+ #home .menu{top:35%;height:59%}
+ #home h1{font-size:9.3vh}
+ #home #choices .route{height:max(39px,6.6vh);min-height:35px}
+ #home #choices .routePair .route{height:max(48px,8.2vh)}
+ #home .tagline{margin:1.1vh 0 1.5vh}
+ #home #swipehelp{bottom:1.6%}
+}
+@media(min-aspect-ratio:1/1) and (max-width:1020px){
+ #home .menu{width:min(37.5vw,63vh);left:5.8%}
+ #choices .route{font-size:min(2.27vw,3.65vh)}
+ #choices .routePair .route{font-size:min(1.92vw,3.35vh)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:540px){
+ #home .menu{width:min(43vw,74vh);top:51%;left:5.3%}
+ #home #choices{gap:2.2vh}
+ #home h1{font-size:14.8vh}
+ #home .tagline{font-size:3vh;margin:1.7vh 0 2.1vh}
+ #home .route{height:9.8vh;font-size:min(3.3vw,4.45vh)}
+ #choices .routePair .route{height:12.5vh;min-height:40px;font-size:min(2.7vw,3.8vh);row-gap:.12em}
+ #choices .routePair .route span{font-size:max(9px,.68em)}
+ #choices .raceLinks button{font-size:max(10px,2.85vh);height:max(26px,7.75vh);gap:.22em}
+}
+@media(min-aspect-ratio:21/10) and (max-height:540px){#home .menu{left:11.5%}}
+@media(max-width:360px){#choices .raceLinks button{gap:.18em}}
+
+/* New dialogs use a small illustrated itinerary and the same paper frame. */
+#panel:is([data-kind=daily],[data-kind=dream],[data-kind=passport],[data-kind=camp],[data-kind=shop]){
+ width:min(94vw,510px);padding:clamp(18px,3vh,29px) clamp(17px,3.6vw,32px);
+}
+#panel:is([data-kind=daily],[data-kind=dream],[data-kind=passport],[data-kind=camp],[data-kind=shop]) h2{font-size:clamp(32px,5.23vh,46px);margin:9px 0 15px}
+.routeHero{position:relative;overflow:hidden;isolation:isolate;border-radius:11px;color:#fff6da;background:linear-gradient(115deg,#0d3c3e,#35908c);text-align:left}
+.routeHero.violet{background:linear-gradient(125deg,#241e44,#714570)}
+.routeHero.sunset{background:linear-gradient(130deg,#672a39,#dd8352)}
+.routeHero .panorama{position:absolute;inset:0;width:100%;height:100%;z-index:-1;stroke:none}
+.routeCopy{padding:13px 17px;line-height:1.5;background:linear-gradient(90deg,#081b2a7a,#0a1e2c22 57%,transparent 75%)}
+.routeCopy span,.routeCopy small,.routeCopy b{display:block}
+.routeCopy span{font-size:12px;letter-spacing:.1em;color:#ffe7a2;font-weight:700}
+.routeCopy b{font-size:clamp(23px,3.6vh,33px);font-family:var(--kaifont);margin:2px 0;letter-spacing:.1em}
+.routeCopy small{font-size:13px}
+.dayPage,.dreamGuide{display:grid;gap:12px}
+.medalTasks{display:grid;gap:4px;text-align:left;margin-top:12px}
+.medalTasks>div{display:flex;align-items:center;gap:.65em;font-size:14px;padding:5px 2px;border-bottom:1px solid #9268362e}
+.medalTasks b{font-weight:500}
+.medalTasks span{min-width:3.8em;display:inline-flex;gap:2px;color:#b29055}
+.medalTasks svg{width:1.08em;height:1.08em}
+.medalTasks .met span{color:#d39010}
+.medalTasks .met b{color:#116154;font-weight:700}
+.medalTasks .met>svg{margin-left:auto;color:#027058}
+#body .dailyPrize,#body .guideCall{font-size:14px;color:#923c23;font-weight:700;padding:6px 7px;margin:8px 0 0;line-height:1.5;background:#e3bd752d;border-radius:6px}
+.stripLabel{font-size:13px;font-weight:700;text-align:left}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0 12px}
+.week button{display:grid;justify-items:center;align-content:center;gap:2px;background:#fefbee9e;color:#62573e;border-radius:6px;border:1px solid #ba986d75;font-size:13px;min-height:51px}
+.week b{display:flex;align-items:center;color:#a88757;line-height:1.3;gap:2px}
+.week button:not(.stamped) svg{fill:none;stroke-width:1.7}
+.week svg{width:1em;height:1em}
+.week .stamped b{color:#aa540c}
+.week .now{background:#114942;color:#fffadd;border-color:#0d524d}
+.week .now b{color:#ffda77}
+.codeWidget{display:grid;grid-template-columns:1fr auto auto;gap:7px;align-items:stretch;text-align:left}
+.codeWidget input{font-size:15px;letter-spacing:.03em;min-width:0;padding:7px;background:#fff8e5;font-weight:700}
+.codeWidget small{grid-column:1/-1;font-size:12px;line-height:1.4;color:#68502c}
+.codeWidget small.error{color:#a72c19}
+.minorBtn{border:1px solid #34625b87;border-radius:6px;font-size:13px;font-weight:bold;background:#f8ffec70;padding:0 .75em;min-height:38px}
+.stageLine{display:flex;align-items:center;text-align:left;padding:10px 0;gap:13px;line-height:1.5}
+.stageLine+.stageLine{border-top:1px solid #ba946944}
+.stageLine div span{font-size:13px;color:#5b4931;display:block}
+.stageLine b{font-size:15px}
+.stageNum,.badgeItem>span{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #fbeeb5;border-radius:50%;box-shadow:0 0 0 2px #145650;margin:3px;background:#145650;color:#ffedb6;font:700 19px Georgia,serif}
+.stageNum svg{width:1.13em}
+.stageLine:nth-child(2) .stageNum{background:#295c77;box-shadow:0 0 0 2px #295c77}
+.stageLine:nth-child(3) .stageNum{background:#973f29;box-shadow:0 0 0 2px #973f29}
+#panel[data-kind=camp]{width:min(94vw,710px)}
+.campStats{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;margin:0 0 12px}
+.campStats span{font-size:13px;color:#635032}
+.cardChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.choiceCard{--glaze:#14544d;display:flex;flex-direction:column;justify-content:flex-start;background:linear-gradient(145deg,#fffdf3,#f9ebce);border-radius:11px;box-shadow:inset 0 0 0 1px #bd9759;padding:20px 14px 13px;line-height:1.55;text-align:center;gap:8px;position:relative}
+.choiceCard:nth-child(2){--glaze:#4e407d}
+.choiceCard:nth-child(3){--glaze:#a04c24}
+.cardSymbol{display:grid;place-items:center;width:52px;height:52px;flex:none;background:var(--glaze);color:#fff1bd;border-radius:50%;box-shadow:inset 0 0 0 4px var(--glaze),inset 0 0 0 5px #ffdf94aa}
+.cardSymbol svg{width:28px;height:28px}
+.choiceCard b{font-family:var(--kaifont);font-size:24px;color:var(--glaze)}
+.cardEffect{font-size:14px;text-align:left;color:#473e2c}
+.choiceCard small{margin-top:auto;color:var(--glaze);font-size:14px;font-weight:700;padding-top:6px}
+@media(hover:hover){
+ .choiceCard:hover{filter:none;background:#fff9db;box-shadow:inset 0 0 0 2px var(--glaze)}
+ .minorBtn:hover,.week button:not(.now):hover{background:#fff7d8;filter:none}
+}
+#panel[data-kind=camp] #actions{margin:7px 0 0}
+#panel[data-kind=camp] .campExit{min-height:30px;max-height:30px;flex:0 0 auto;font-size:13px;font-weight:500;color:#745b38;text-decoration:underline;text-underline-offset:3px}
+.stageResults{margin-top:10px}
+.stageResults>div{display:flex;justify-content:space-between;gap:5px;text-align:left;padding:6px;border-bottom:1px solid #95704039;font-size:14px;color:#8c5f38}
+.stageResults .passed{color:#13564c}
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0}
+.badgeItem{display:flex;align-items:center;gap:8px;border:1px solid #b48e5654;border-radius:9px;text-align:left;padding:6px;background:#fff9df66;line-height:1.55}
+.badgeItem>span{width:33px;height:33px;font-size:14px;background:#946d40;box-shadow:none;color:#fffbdd;opacity:.68}
+.badgeItem.earned{background:#dde5cc;border-color:#72987c}
+.badgeItem.earned>span{background:#0f5952;opacity:1;color:#ffe38f}
+.badgeItem b,.badgeItem small{display:block}
+.badgeItem b{font-size:14px}
+.badgeItem small{font-size:12px;color:#6e583a}
+.paceControl,.paceControl b{display:flex;align-items:center;text-align:left;gap:7px}
+.paceControl{justify-content:space-between;margin-top:10px;padding:7px 10px;background:#12605510;border-radius:8px}
+.paceControl b{font-size:14px}
+.paceControl span{font-size:12px;color:#5c4e35}
+.switch{font-weight:700;color:#fff3d2;background:#155049;padding:5px 12px;border-radius:50px;min-height:33px;font-size:13px;flex:none}
+.switch[aria-pressed=false]{background:#786546}
+#panel[data-kind=shop] .skinGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#panel[data-kind=shop] .outfit{padding:4px 5px 7px}
+#panel[data-kind=shop] .outfit b{font-size:17px}
+#panel[data-kind=shop] .outfit button{font-size:12px;min-height:32px}
+#panel[data-kind=shop] .outfit canvas{height:clamp(58px,11.6vh,105px)}
+
+@media(max-width:540px){
+ #panel #actions button{font-size:14px}
+ #panel:is([data-kind=daily],[data-kind=dream],[data-kind=passport],[data-kind=camp],[data-kind=shop]){padding:20px 16px}
+ .routeCopy{padding:10px 12px}
+ .routeCopy b{font-size:24px}
+ .routeCopy small{font-size:12px}
+ .codeWidget{gap:5px}
+ .codeWidget input{font-size:13px;padding:6px;letter-spacing:0}
+ .minorBtn{padding:0 .5em;font-size:12px}
+ .week{gap:3px;margin-bottom:8px}
+ .week button{font-size:12px;min-height:46px}
+ .medalTasks>div{font-size:13px;gap:5px;padding:4px 1px}
+ .medalTasks span{min-width:3.45em}
+ #body .dailyPrize,#body .guideCall{font-size:13px}
+ .cardChoices{grid-template-columns:1fr;gap:9px}
+ .choiceCard{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;text-align:left;padding:12px}
+ .choiceCard b{font-size:20px}
+ .choiceCard .cardSymbol{grid-row:1/3;width:43px;height:43px}
+ .choiceCard svg{width:23px;height:23px}
+ .choiceCard small{position:absolute;right:12px;top:11px;font-size:12px}
+ .cardEffect{font-size:13px}
+ .campStats{font-size:13px;flex-wrap:wrap;gap:3px}
+ .campStats span{font-size:12px}
+ .stageLine{gap:9px;padding:8px 0}
+ .stageLine b{font-size:14px}
+ .badges{gap:6px}
+ .badgeItem{gap:5px;padding:6px 4px}
+ .badgeItem b{font-size:13px}
+ .badgeItem small{font-size:11px}
+ .badgeItem>span{width:28px;height:28px;font-size:13px;margin:0}
+ #panel[data-kind=shop] .outfit b{font-size:15px}
+ #panel[data-kind=shop] .outfit button{font-size:11px}
+ #panel[data-kind=shop] .skinGrid{gap:5px}
+ #panel[data-kind=rank] .tabs button{font-size:13px;white-space:nowrap}
+}
+@media(max-width:365px){
+ #panel[data-kind=shop] .skinGrid{grid-template-columns:1fr 1fr}
+ .week button{font-size:11px}
+ #panel #actions button{font-size:13px}
+ #panel[data-kind=rank] .tabs button{font-size:12px;padding-inline:1px}
+ .choiceCard small{font-size:11px}
+}
+@media(max-height:570px) and (min-aspect-ratio:1/1){
+ #overlay #panel:is([data-kind=daily],[data-kind=dream],[data-kind=passport],[data-kind=camp],[data-kind=shop]){width:min(96vw,800px);padding:14px 20px;max-height:95%}
+ #overlay #panel:is([data-kind=daily],[data-kind=dream],[data-kind=passport],[data-kind=camp],[data-kind=shop]) h2{font-size:25px;margin:4px 0 10px}
+ .dayPage,.dreamGuide{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+ .dreamGuide .stageLine{padding:6px 0}
+ .dreamGuide .stageLine b{font-size:13px}
+ .stageLine div span{font-size:12px;line-height:1.4}
+ .dayPage .routeCopy{padding:7px 10px}
+ .dayPage .routeCopy b{font-size:20px;line-height:1.25}
+ .dayPage .routeCopy span,.dayPage .routeCopy small{font-size:11px}
+ .dayPage .medalTasks{gap:2px;margin-top:4px}
+ .medalTasks>div,.stageResults>div{font-size:12px;padding:3px 0;gap:4px}
+ #body .dailyPrize,#body .guideCall{font-size:12px;padding:4px 2px;margin-top:5px}
+ .minorBtn{font-size:12px;padding:0 .5em}
+ .codeWidget input{font-size:13px;letter-spacing:0;padding:5px}
+ .cardChoices{gap:8px}
+ .choiceCard{display:flex;padding:10px;gap:4px;text-align:center}
+ .choiceCard b{font-size:18px}
+ .choiceCard small{position:static;padding:2px 0 0;font-size:12px}
+ .choiceCard .cardSymbol{width:36px;height:36px}
+ .choiceCard svg{width:21px;height:21px}
+ .choiceCard .cardEffect{font-size:12.5px;line-height:1.42}
+ .campStats{margin-bottom:6px}
+ .badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+ .badgeItem{padding:5px}
+ .badgeItem b{font-size:13px}
+ .badgeItem small{font-size:11px}
+ #panel[data-kind=shop] .skinGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ #panel[data-kind=shop] .outfit b{font-size:14px}
+ #panel[data-kind=shop] .outfit button{font-size:11px}
+ #panel[data-kind=shop] .outfit canvas{height:56px}
+}
+@media(max-height:360px) and (min-aspect-ratio:1/1){
+ #panel:is([data-kind=daily],[data-kind=dream],[data-kind=camp]) #eyebrow{display:none}
+ #overlay #panel:is([data-kind=daily],[data-kind=dream],[data-kind=camp]){padding:11px 17px}
+ #overlay #panel:is([data-kind=daily],[data-kind=dream],[data-kind=camp]) h2{font-size:23px;margin:3px 0 6px}
+ .dreamGuide .stageLine{padding:3px 0;gap:6px}
+ .dreamGuide .stageNum{width:30px;height:30px;font-size:16px}
+ .choiceCard{padding:7px}
+ .choiceCard small{display:none}
+ .cardChoices .choiceCard b{font-size:17px}
+ .cardChoices .cardSymbol{width:30px;height:30px}
+ .cardChoices .cardEffect{font-size:12px}
+ #panel[data-kind=camp] #body .lapHint{font-size:12px;margin-top:7px}
+ .medalTasks>div{line-height:1.4;font-size:11.5px}
+ .dayPage .week{gap:2px}
+ .dayPage .week button{font-size:11px}
+}
+
+.week .stamped svg,.medalTasks .met span svg{fill:currentColor}
+.week button:not(.stamped) svg{opacity:.64}
+#panel[data-kind=passport] .badges{gap:7px;margin:10px 0}
+#panel[data-kind=passport] .badgeItem{padding-block:5px}
+
+@media(min-aspect-ratio:1/1) and (max-height:540px){
+ #panel[data-kind=passport] .badges{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #panel[data-kind=passport] .badgeItem{flex-direction:column;text-align:center;gap:1px;line-height:1.4;padding:4px}
+ #panel[data-kind=passport] .badgeItem>span{width:25px;height:25px;font-size:11px}
+ #panel[data-kind=passport] .badgeItem small{font-size:11px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:620px){
+ #panel:is([data-kind=daily],[data-kind=dream],[data-kind=camp],[data-kind=passport]){padding:14px 16px;max-height:96%}
+ #panel:is([data-kind=daily],[data-kind=dream],[data-kind=camp],[data-kind=passport]) h2{font-size:27px;margin:5px 0 9px}
+ .routeCopy{padding:7px 10px}
+ .routeCopy b{font-size:21px}
+ .dayPage,.dreamGuide{gap:6px}
+ .dreamGuide .stageLine{padding:6px 0}
+ .dreamGuide .stageLine div span{font-size:12px}
+ #body .guideCall{font-size:12px}
+ .campStats{margin-bottom:8px}
+ .choiceCard{padding:9px}
+ .choiceCard .cardEffect{font-size:12px}
+ .choiceCard small{top:7px}
+ #panel #actions{margin-top:10px}
+}
+
+.stageLinks{display:flex;align-items:center;gap:9px;margin:10px auto 1px}
+#panel .stageLinks .linkButton{text-decoration:none;border-radius:8px;min-height:38px}
+#panel .stageLinks .practiceStage{background:#e5f0d9;border-color:#8aab85}
+@media(max-height:420px){
+ #panel .stageLinks{margin:6px auto 2px}
+ #panel .stageLinks .linkButton{font-size:13px;min-height:32px}
+}
+
+#panel[data-kind=profile]{width:min(94vw,472px);padding:clamp(18px,3vh,32px) clamp(17px,3.4vw,30px)}
+#panel[data-kind=profile] h2{margin:8px 0 14px;font-size:clamp(29px,5vh,44px)}
+.profileEditor{display:flex;align-items:stretch;gap:9px;margin:2px 0 12px}
+.profileEditor input{min-width:0;flex:1;font-size:16px;background:#fff8e7;padding:7px 10px}
+.archiveList{padding:4px 12px;background:#fff9e9bd;border:1px solid #c7a77099;border-radius:10px}
+.archiveList div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;line-height:1.5;padding:8px 0}
+.archiveList div+div{border-top:1px solid #a0815c42}
+.archiveList span{white-space:nowrap;color:#775532}
+.archiveList b{overflow-wrap:anywhere;text-align:right}
+.archiveNote{font-size:13px;text-align:left;color:#644725;line-height:1.55;margin:11px 2px 0}
+@media(max-width:370px){.archiveList div{font-size:12px}.archiveList{padding:3px 7px}}
+@media(max-height:500px){
+ #overlay #panel[data-kind=profile]{width:min(94vw,560px);padding:12px 19px;max-height:96%}
+ #panel[data-kind=profile] h2{font-size:24px;margin:3px 0 6px}
+ .archiveList div{font-size:13px;padding:4px 0}
+ .archiveNote{margin-top:5px}
+ .profileEditor{margin-bottom:6px}
+}
+
+.practiceToggle{white-space:nowrap}
