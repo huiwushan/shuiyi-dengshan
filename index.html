@@ -867,7 +867,7 @@ class MountainView{
   const screen=c.getTransform().inverse().transformPoint({x:this.c.canvas.width/2,y:this.c.canvas.height*.7});
   const mid=x+(screen.x-x)*close,feet=y-h*g.lift*(1-.24*back);
   const Y=feet+(screen.y-feet)*close,dx=H*(.42-.055*reach);
-  const contact=sign=>c.getTransform().transformPoint({x:mid+sign*H*.041,y:Y-H*.76});
+  const worldMatrix=c.getTransform();const contact=sign=>worldMatrix.transformPoint({x:mid+sign*H*.041,y:Y-H*.76});
   const actor=(id,X,dir,yaw,alpha,step)=>{
    if(alpha<=0)return;
    c.save();c.globalAlpha*=alpha;c.translate(X,Y);c.scale(dir,1);
