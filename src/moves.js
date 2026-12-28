@@ -38,7 +38,7 @@ function detach(manual=false){
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
  if(manual&&r.angle>.21&&r.angle<.76){
   g.carry=r.sign*Math.min(36,Math.abs(g.carry)*1.23+2);
-  if(g.runner===0)g.boost=Math.max(g.boost,1.8);g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
+  if(g.runner===0){g.boost=Math.max(g.boost,1.8);earnHeat(12)}g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
   notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
  }
  g.hop=.18
@@ -73,6 +73,7 @@ function motion(dt){
   if(g.lift>MAX_LIFT){g.lift=MAX_LIFT;g.vy=Math.min(g.vy,0)}
   if(g.lift<=0){
    g.lift=0;g.vy=0;g.jumps=0;g.land=.16;
+   if(g.dives&&fireUser()&&Math.abs(g.speed)>=8&&g.time-g.fire.slideAt>1){earnHeat(8);g.fire.slideAt=g.time}
    g.action=g.dives?'s':'';g.dives=false;g.age=0
   }
  }else if(g.action==='s'&&g.age>=DUCK)g.action='';

@@ -292,3 +292,16 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #tagRun{grid-column:1/-1}
 @media(max-width:760px),(max-height:570px){#teamBar{top:68px;left:8px}#teamBar button{width:34px;height:34px}#teamBar span{display:none}#hud:has(#teamBar:not([hidden])) #boost{top:118px}#hud:has(#teamBar:not([hidden])) #notice{top:32%}}
 @media(max-height:480px){#teamBar{top:53px}#teamBar button{width:30px;height:30px}}
+
+#flame{position:absolute;right:3%;bottom:max(10vh,74px);display:grid;grid-template-columns:1fr 1fr;gap:5px;width:190px;z-index:5;color:#fff4db}
+#flame[hidden]{display:none}
+#heat{position:relative;grid-column:1/-1;background:#20131deb;border:1px solid #ef9666;border-radius:12px;overflow:hidden;text-align:center;font:bold 13px/22px sans-serif}
+#heat i{position:absolute;inset:0;background:linear-gradient(90deg,#ae2915,#ff8230);transform-origin:left}
+#heat span{position:relative;text-shadow:0 1px 3px #44120b}
+#flame button{border-radius:14px;min-height:43px;font:bold 14px sans-serif;color:#fff5cd;background:linear-gradient(#9e371c,#521524);border:1px solid #ffb264;box-shadow:0 2px 6px #0a051875;touch-action:manipulation}
+#flame button.low{background:#241a29ce;color:#e3c9b6;border-color:#a58574}
+#flame #ringBtn:not(.low){background:linear-gradient(#ff8821,#b51f0e);box-shadow:0 0 14px #ff8736}
+@media(pointer:coarse),(max-width:760px){#flame{width:166px;bottom:calc(4% + min(15vw,70px) + env(safe-area-inset-bottom))}#flame button{font-size:12px}}
+@media(max-height:500px){#flame{bottom:calc(4% + 55px);width:158px}#flame button{min-height:34px;font-size:12px}}
+
+#flame button[hidden]{display:none}#flame:has(button[hidden]){bottom:max(12vh,88px)}

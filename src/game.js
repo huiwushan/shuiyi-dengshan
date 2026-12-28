@@ -238,7 +238,7 @@ function climb(dt){
   const du=Math.min(dt/(g.runner===3?.39:.48),1-a.u);
   a.u+=du;g.m+=12*du;g.speed=12*du/dt;g.step+=dt*8;
   if(a.u>=1){
-   a.n++;a.moving=false;g.speed=0;
+   a.n++;earnHeat(8);a.moving=false;g.speed=0;
    if(a.n===3){
     g.wall=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
     g.waitKey=Array.from(held.values()).at(-1)===-1?-1:0;
@@ -307,6 +307,7 @@ function circuitStep(dt){
  if(g.onDeck&&h)g.lift=h;
  motion(dt);
  if(h&&!g.hook&&!g.dives&&g.vy<=0&&before>=h&&g.lift<=h){
+  if(!g.onDeck&&fireUser()&&g.m>g.fire.deckEnd){earnHeat(15);g.fire.deckEnd=g.m+35}
   g.lift=h;g.vy=0;g.onDeck=true;g.jumps=0;g.action='';g.age=0
  }
  if(!g.action&&!g.hook&&(g.buffer>0||g.jumpQueued)){g.buffer=0;g.jumpQueued=false;actVertical('w')}
@@ -402,7 +403,7 @@ function controls(){
 }
 let selectedTrack=0,selectedRunner=4,storyRunner;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
-const passives=['精准松钩时获得一段加速','高架跑速额外提升 8%','落地前可提前 0.32 秒按跳跃','蹬墙起跳更快，能更早预按','摆荡松手后惯性保持更久'];
+const passives=['三相控火 · E 随动作变化，满焰按 R','高架跑速额外提升 8%','落地前可提前 0.32 秒按跳跃','蹬墙起跳更快，能更早预按','摆荡松手后惯性保持更久'];
 const ghostKey=track=>'yy.ghost.1.'+track;
 function readBest(track){
  try{
@@ -426,6 +427,73 @@ function raceRecord(time){
  }catch{return '本机存储不可用，未保存回放'}
 }
 
+
+function fireUser(){return g?.runner===0&&!g.online&&(g.teamRun||g.practice)}
+function earnHeat(n){
+ if(!fireUser()||g.fire.ring>0)return;
+ const f=g.fire,was=f.heat;
+ f.heat=Math.min(100,was+n);
+ if(was<100&&f.heat===100){notify('烈焰不灭 · R 炎圈圈',1.4);sound(590,.2,'sine',.04,1100)}
+}
+function firePhase(){
+ if(g.action==='s'||g.dives)return ['展开',30];
+ if(g.hook||g.action==='w'||g.lift>.04&&!g.onDeck)return ['延伸',20];
+ return ['聚拢',25]
+}
+function firePanel(){
+ const panel=$('flame'),f=g.fire;
+ panel.hidden=!fireUser()&&!f?.ring;
+ if(panel.hidden)return;
+ const [name,cost]=firePhase();
+ const text=f.ring>0?(fireUser()?'炎圈圈':'余烬护送')+' · '+f.ring.toFixed(1)+' 秒':
+  (f.screen>0?'火幕 '+f.screen.toFixed(1)+'s':f.burst>0?'聚拢 '+f.burst.toFixed(1)+'s':'炎王')+' · '+f.heat+' / 100';
+ const label=$('heat').lastElementChild;
+ if(label.textContent!==text){label.textContent=text;$('heat').firstElementChild.style.transform='scaleX('+(f.ring>0?f.ring/6:f.heat/100)+')'}
+ const btn=$('phaseBtn'),caption='E '+name+' '+cost;
+ if(btn.textContent!==caption)btn.textContent=caption;
+ btn.hidden=$('ringBtn').hidden=!fireUser()||f.ring>0;
+ btn.classList.toggle('low',f.heat<cost||f.lock>0||!!g.wall);
+ $('ringBtn').classList.toggle('low',f.heat<100||!!g.wall)
+}
+function castFire(ultimate){
+ if(state!=='playing'||!fireUser()||g.bump||g.scene||g.wall)return;
+ const f=g.fire,[name,cost]=ultimate?['炎圈圈',100]:firePhase();
+ if(f.ring>0||f.lock>0)return;
+ if(f.heat<cost){notify('还需 '+(cost-f.heat)+' 点焰能 · 躲障或精准松钩',1);return}
+ if(ultimate){f.ring=6;f.burst=f.screen=0;f.passed=false;g.bonusFlash=.32}
+ else if(name==='聚拢'){
+  if(g.cam===0&&!held.size&&Math.abs(g.speed)<.2){notify('先按住方向跑起来',.85);return}
+  f.burst=1.2
+ }else if(name==='展开'){
+  if(f.screen>0)return;
+  f.screen=1.5
+ }else{
+  if(g.cam===0){
+   if(g.hook)detach();
+   attach();if(!g.hook)return;
+   g.hook.flame=true;g.hook.v=Math.max(7.6,g.hook.v);
+   g.hook.goal=Math.min(g.hook.length,1.48)
+  }else{
+   g.action='w';g.vy=Math.max(g.vy,3.45);g.age=0;g.jumps=2;g.land=0;
+   f.pull=.54
+  }
+ }
+ f.heat-=cost;f.lock=.35;
+ sound(ultimate?95:195,.19,'triangle',.06,ultimate?650:455);
+ if(ultimate)sound(330,.35,'sine',.04,880,.12);
+ notify(ultimate?'炎圈圈 · 6 秒护送':name+'  −'+cost,.73);firePanel()
+}
+function fireClock(dt){
+ const f=g.fire;
+ for(const k of ['lock','burst','ring','screen','pull'])if(f[k]>0)f[k]=Math.max(0,f[k]-dt)
+}
+function firePace(){
+ if(!fireUser())return 1;
+ const f=g.fire;
+ return f.ring>0&&!f.passed?1.5:f.burst>0?1.45:f.pull>0?1.3:f.heat===100?1.15:1
+}
+$('phaseBtn').onclick=()=>castFire(false);
+$('ringBtn').onclick=()=>castFire(true);
 const teamBar=$('teamBar');
 function updateTeam(){
  const visible=(g.practice||g.teamRun)&&!g.online;
@@ -460,10 +528,12 @@ function tagTick(dt){
  const b=g.bump;if(!b)return false;
  b.age+=dt*(reduceMotion.matches?2.4:1);
  if(b.age>=.76&&!b.hit){
-  b.hit=true;g.runner=b.to;updateTeam();
+  b.hit=true;
+  if(b.from===0){g.fire.burst=g.fire.screen=g.fire.pull=0;if(g.fire.ring>0)g.fire.passed=true}
+  g.runner=b.to;updateTeam();firePanel();
   sound(135,.12,'triangle',.055,52);sound(640,.16,'sine',.036,1080,.04)
  }
- if(b.age>=1.72){g.bump=null;notify(squad[g.runner]+' · '+passives[g.runner],1.3)}
+ if(b.age>=1.72){g.bump=null;notify(squad[g.runner]+' · '+(g.fire.ring>0?'余烬护送':passives[g.runner]),1.3)}
  return true
 }
 function start(modeName='endless'){
@@ -473,7 +543,7 @@ function start(modeName='endless'){
  g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
- g.teamRun=modeName==='team';
+ g.fire={heat:25,lock:0,burst:0,ring:0,screen:0,pull:0,deckEnd:-1,slideAt:-10};g.teamRun=modeName==='team';
  if(practice||g.teamRun){
   g.runner=selectedRunner;g.skin=0;
   if(practice){g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
@@ -489,6 +559,7 @@ function start(modeName='endless'){
  last=performance.now();
 }
 function refresh(){
+ firePanel();
  showTricks();
  $('runCoins').textContent=g.coins;$('runGold').style.transform='scale('+(1+g.coinGlow*.55)+')';
  $('boost').hidden=g.boost<=0;
@@ -520,7 +591,7 @@ function action(k){
 }
 function tick(dt){
  if(g.online&&performance.now()<g.goAt)return;
- clock+=dt;
+ clock+=dt;fireClock(dt);
  if(g.practice&&!g.started)g.started=!!(held.size||g.hook||g.action);
  if(!g.practice||g.started||g.online)g.time+=dt;g.cut=Math.max(0,g.cut-dt);
  if((noticeT-=dt)<=0)$('notice').style.opacity=0;
@@ -530,11 +601,11 @@ function tick(dt){
  traceRace();
  if(g.wall){climb(dt);return}
  const cruise=g.practice?10:rollingSpeed(g.m);
- const targetSpeed=drive(dt,cruise*(1+.30*g.rush)*(g.stun>0?1-.65*Math.min(1,g.stun/.62):g.onDeck?(g.canal?1.52:1.25)*(g.runner===1?1.08:1):1));
+ const targetSpeed=drive(dt,cruise*firePace()*(1+.30*g.rush)*(g.stun>0?1-.65*Math.min(1,g.stun/.62):g.onDeck?(g.canal?1.52:1.25)*(g.runner===1?1.08:1):1));
  const before=lapAt(g.m);
  if(g.recoil>0){
   g.speed=-19*(g.recoil/.24);g.recoil=Math.max(0,g.recoil-dt)
- }else advance(dt,Math.min(21,targetSpeed));
+ }else advance(dt,clamp(-21*firePace(),targetSpeed,21*firePace()));
  g.m+=dt*g.speed;
  if(before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
   g.m+=708-lapAt(g.m);g.onDeck=false;g.action='';g.hookHeld=false;resetMotion();
@@ -571,7 +642,12 @@ function tick(dt){
   const safe=g.onDeck||thing&&(thing.jump?g.action==='w'&&!g.dives:(g.action==='s'||g.dives||g.lift>thing.ratio+.1));
   const hit=thing&&!safe;
   r.done=true;g.row++;
-  if(hit&&g.shield<=0){
+  if(!hit&&(thing||Math.abs(g.turn)>.09&&r.slots.includes('.')&&r.slots!=='...'))earnHeat(10);
+  if(hit&&g.shield<=0&&g.fire.ring<=0&&g.fire.screen>0){
+   g.fire.screen=0;notify('火幕挡下了一次撞击',1);sound(180,.11,'triangle',.04,75);return
+  }
+  if(hit&&g.shield<=0&&g.fire.ring<=0){
+   if(fireUser())g.fire.heat=Math.max(0,g.fire.heat-20);
    crash(type);return
   }else if(type!=='.'){sound(680,.09,'sine',.035,950)}
  }
@@ -632,7 +708,9 @@ function pause(){
  g.hookHeld=false;detach();state='paused';swipe=null;
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'长按跑动，松开停下<br>金色跳板自动起跳，按 S 滑过或快落<br>长按 X、空格或钩索自动接钩，松手飞出':'切换山道')+'</p>'
- if(g.practice||g.teamRun){$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
+ if(g.practice||g.teamRun){if(fireUser()){
+ const guide=document.createElement('p');guide.textContent='炎王 · 精准松钩 +12，蹬墙 +8，躲障 +10，快落滑铲 +8，登高架 +15。E 地面聚拢、空中延伸、滑铲展开。满焰提速 15%，R 释放炎圈圈，碰拳传递剩余保护。';$('body').append(guide)
+ }$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
  const skip=document.createElement('button');
  skip.className='teal';skip.textContent='切换追逐角色  ▷';
  skip.style.cssText='margin:6px auto;padding:9px 20px';
@@ -734,7 +812,7 @@ function selectRace(){
  add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
  const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
  for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
-  add(title,()=>location.href='yungang/index.html?v=294#'+key,'soft','port-'+key)
+  add(title,()=>location.href='yungang/index.html?v=300#'+key,'soft','port-'+key)
  }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
@@ -746,6 +824,9 @@ window.addEventListener('keydown',e=>{
 
  if(e.code==='Space'&&state==='playing'){e.preventDefault();if(g.scene){if(!e.repeat)endScene();return}}
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(state==='playing'&&fireUser()&&(e.code==='KeyE'||e.code==='KeyR')){
+  e.preventDefault();castFire(e.code==='KeyR');return
+ }
  if(state==='playing'&&(g.teamRun||g.practice)&&!g.online&&!e.metaKey&&!e.ctrlKey&&(e.code==='KeyQ'||/^(Digit|Numpad)[1-5]$/.test(e.code))){
   e.preventDefault();requestTag(e.code==='KeyQ'?((g.pending??g.runner)+1)%5:Number(e.code.slice(-1))-1);return
  }

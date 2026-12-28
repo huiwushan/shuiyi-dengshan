@@ -84,8 +84,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  if(team&&H>33){
   c.save();c.globalAlpha*=1-slide*.68;
+  const heat=id===0&&g.fire?(g.fire.ring>0||g.fire.burst>0?100:g.fire.heat):100;
+  if(id===0&&heat>=90&&g.fire){halo(0,-33,47,heat===100?'#ff240a':'#ff6a08');halo(0,1,33,'#ff390b')}
   const trail=cos*(32+24*moving),side=back?(id===4?36:26):0;
-  for(let j=0;j< (id===0?7:5);j++){
+  for(let j=0;j< (id===0?(heat<30?0:heat<60?2:heat<90?5:7):5);j++){
    const u=(.31*j+t*.13)%1,k=j%2?-1:1;
    const x=-trail*(.31+u)+side*k*(1+u*.55),y=-40+j*12-13*u+4*Math.sin(t+j);
    if(id===0){
@@ -192,7 +194,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    if(team){
     oval(...fist,7,7,'#151a2c');if(g.bump&&s===1){oval(...fist,7.6,7.6,pal[2]);oval(fist[0]-1,fist[1]+1,6,5,pal[0]);line([[fist[0]-3,fist[1]-4],[fist[0]+4,fist[1]-4]],accent,1.8)}
     oval(...el,6.8,6.8,pal[0]);line([el,[lerp(el[0],fist[0],.72),lerp(el[1],fist[1],.72)]],accent,2.4);
-    if(s===1&&id===0)halo(...fist,15,'#ff460a')
+    if(s===1&&id===0){halo(...fist,15,'#ff460a');oval(...fist,2,2,'#ffe69a')}
    }
   }
   if(armor){
