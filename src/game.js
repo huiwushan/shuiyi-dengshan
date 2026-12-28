@@ -45,7 +45,7 @@ function arm(){
 const scoreTrack=new Audio();
 scoreTrack.preload='metadata';
 scoreTrack.volume=.78;
-const recordings=[['yang21','夏阳阳 · 原唱',1,'夏阳阳'],['summit21','徐州会议 · 影视混音',0,'蒋介石'],['zhuxian','灭霸 · 诛仙台（DJosama）',2,'灭霸']];
+const recordings=[['yang21','小羊羊 · 原唱',1,'小羊羊'],['summit21','徐州会议 · 影视混音',0,'蒋介石'],['zhuxian','灭霸 · 诛仙台（DJosama）',2,'灭霸']];
 const audioRoot='../';
 let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
@@ -69,7 +69,7 @@ function endScene(){
  if(opening&&!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
  ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true;
  if(!opening)g.shield=Math.max(g.shield,1.15);
- notify(opening?'操控夏阳阳 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
+ notify(opening?'操控小羊羊 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
  last=performance.now()
 }
 $('skipShot').onclick=endScene;
