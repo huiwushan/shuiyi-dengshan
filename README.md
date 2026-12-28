@@ -1,5 +1,11 @@
 # 阳阳快跑 · V2.8
 
+**[主版本试玩](https://huiwushan.github.io/shuiyi-dengshan/)**　·　**[云港环线试玩](https://huiwushan.github.io/shuiyi-dengshan/yungang/)**　·　[云港玩法与源码](yungang/)
+
+云港环线是独立的 V2.3 精简版。角色自动前进，跑完 680 米可挑战三条高架近道。熟练后，跳滑提示逐步消失。
+
+## 主版本
+
 横版竞速可选择五名跑者及松岭环线、潮汐高架两张地图。首次完圈后，个人最佳残影按地图保存在本机。西塔按三次 W 或点三次跳跃交替蹬墙，登顶后向右跑。网页版为单机版，局域网好友房另行打包。横版竞速，基础跑速固定为每秒 10 米。练习不计排名，练习金币不入钱包。金色跳板自动起跳，可用滑铲绕过。持续按住钩索可在下落时自动接钩。
 
 横版按住 A/D 或左右方向键跑动，松开减速。手机长按方向按钮。W/Z 跳跃，S 快落，X 或空格摆荡。大厅循环播放视频原声，浏览器限制自动播放时请先点一下页面。
@@ -12,7 +18,7 @@
 
 在无尽山道挑战自己的最远距离。支持电脑键盘和手机触控，金币、皮肤与排行榜保存在当前浏览器。
 
-**[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/)**　·　[反馈问题或提出想法](https://github.com/huiwushan/shuiyi-dengshan/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)　·　[查看待合并的修改](https://github.com/huiwushan/shuiyi-dengshan/pulls)
+[反馈问题或提出想法](https://github.com/huiwushan/shuiyi-dengshan/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)　·　[查看待合并的修改](https://github.com/huiwushan/shuiyi-dengshan/pulls)
 
 ## 怎么玩
 
