@@ -3,10 +3,10 @@
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const role=g.portrait||0;
- const performing=!!g.scene&&g.scene.to===2;
+ const performing=(g.scene||g.transfer)?.to===2;
  if(role===2)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
- const id=yang?g.runner:null,team=id!=null;
+ const id=yang?(g.runner??g.cast):null,team=id!=null;
  const pal=team?[
  ['#515e76','#93a6bb','#dfebf8','#fff','#ed613a'],
  ['#090f1c','#152438','#334961','#475368','#47e7a7'],

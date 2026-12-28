@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V2.9</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V2.9.1</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#103d3c;--red:#bb351d;--paper:#fff3d8;--kaifont:STKaiti,KaiTi,'Kaiti SC','Songti SC',SimSun,serif;--pad:clamp(15px,3.4vw,64px);--edge:clamp(12px,3.8vh,42px)}
 html,body,main,section,#poster,#world,#flash,#overlay{width:100%;height:100%;position:absolute;inset:0;margin:0;overflow:hidden}
@@ -269,6 +269,14 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 @media(max-height:500px){#panel:has(.squad){padding:12px 3vw}.squad canvas{max-height:23vh}#panel:has(.squad) h2{margin:2px;font-size:19px}.squad+p{margin:3px}.squad button{padding:0}}
 
 .squad button span{display:flex;min-height:2.6em;line-height:1.25;align-items:center;justify-content:center}.squad button[aria-pressed=true] canvas{background:radial-gradient(ellipse,#559b89,transparent 70%)}
+
+.funGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.funGrid button{font-size:clamp(13px,1.5vw,17px);padding:6px 2px;min-height:40px;font-weight:bold;border-radius:10px}
+.funGrid .raceHelp,#castRun,#port-passport{grid-column:1/-1}
+.funGrid .raceHelp{margin:6px 0 0}
+#panel:has(.funGrid) #actions{display:none}
+#panel:has(.funGrid) .squad canvas{max-height:min(18vh,165px)}
+@media(max-height:550px){.funGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#castRun,#port-passport{grid-column:auto}.funGrid button{min-height:32px}}
 </style>
 </head>
 <body>
@@ -295,7 +303,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V2.9</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V2.9.1</span></div>
  <div class="tools">
  <button id="shop" aria-label="皮肤商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -307,8 +315,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
   <div class="tagline">小羊羊，快追上蒋介石！</div>
   <div id="choices">
    <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>开始追逐</b><span id="bestRun">挑战最远距离</span></button>
-   <button class="route teal" data-mode="practice"><svg><use href="#loop"/></svg><b>横版竞速</b><span>选角色 · 挑战个人最佳</span></button>
-   <button class="route teal" id="cloudPort" style="--tint:#544898;--edgecolor:#352e68;--bottom:#201b47" onclick="location.href='yungang/index.html?v=29'"><svg><use href="#peaks"/></svg><b>云港环线</b><span>自动跑 · 梦境 · 每日</span></button>
+   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>五人选角 · 横版竞速 · 云港</span></button>
   </div>
  </div>
  <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>长按跑动 / 换道</span></div>
@@ -984,7 +991,7 @@ class MountainView{
     this.line(x,y,x+sign*w*.057,y,'#ffdfaa70',1.6)
    }
   }
-  const name=['蒋介石','小羊羊','灭霸'][scene.to];
+  const name=['蒋介石',g.castName||'小羊羊','灭霸'][scene.to];
   const msg=t<4.6?name+'就在前面！':t<6.1?'抓住了！':t<7.5?'挣脱了！':'接下来，操控'+name;
   const f=clamp(15,w*.045,25);c.font='900 '+f+'px sans-serif';c.textAlign='center';
   const width=c.measureText(msg).width+40;c.fillStyle='#081c32e8';c.beginPath();c.roundRect((w-width)/2,h*.26-f,width,f*2,12);c.fill();
@@ -1000,7 +1007,7 @@ class MountainView{
   const finale=eased((v-.71)/.21);
   const unit=Math.min(w*.41,h*.45)*(.76+.36*close+.31*finale),floor=h*(.74+.07*close);
   const run=reduceMotion.matches?0:age;
-  const names=['蒋介石','小羊羊','灭霸'];
+  const names=['蒋介石',g.castName||'小羊羊','灭霸'];
   c.save();c.fillStyle='#334d57';c.fillRect(0,0,w,h);
   const bg=this.bg,W=Math.max(w*1.3,2*h)*(1+.28*close);
   if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.14+.68*v),-h*close*.14,W,h*(1+.24*close));
@@ -1050,7 +1057,7 @@ class MountainView{
   }
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
   c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
-  const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?'小羊羊，追上他！':'轮到你了 · 操控小羊羊'):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
+  const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?names[1]+'，追上他！':'轮到你了 · 操控'+names[1]):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
   c.fillText(caption,w*.5,h*.19);
   if(opening){
    const wide=Math.min(w*.22,100,h*.19),sz=clamp(11,wide*.17,16);
@@ -1359,10 +1366,10 @@ class MountainView{
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const role=g.portrait||0;
- const performing=!!g.scene&&g.scene.to===2;
+ const performing=(g.scene||g.transfer)?.to===2;
  if(role===2)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
- const id=yang?g.runner:null,team=id!=null;
+ const id=yang?(g.runner??g.cast):null,team=id!=null;
  const pal=team?[
  ['#515e76','#93a6bb','#dfebf8','#fff','#ed613a'],
  ['#090f1c','#152438','#334961','#475368','#47e7a7'],
@@ -1933,7 +1940,7 @@ function endScene(){
  if(opening&&!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
  ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true;
  if(!opening)g.shield=Math.max(g.shield,1.15);
- notify(opening?'操控小羊羊 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
+ notify(opening?'操控'+(g.castName||'小羊羊')+' · 追上蒋介石':'现在操控 · '+(g.portrait===1&&g.castName||recordings[nowPlaying][3]),1.2);
  last=performance.now()
 }
 $('skipShot').onclick=endScene;
@@ -1983,7 +1990,7 @@ function syncScore(reset=false){
  if(reset){nowPlaying=-1;misses=0;playingScore=false;nextRecording()}
  if(!reset&&desired===playingScore)return;
  playingScore=desired;
- if(desired&&!g?.chaseLead?.ended)scoreTrack.play().catch(()=>{});
+ if(desired&&(reset||!g?.chaseLead?.ended))scoreTrack.play().catch(()=>{});
  else scoreTrack.pause()
 }
 document.addEventListener('visibilitychange',()=>syncScore());
@@ -2252,7 +2259,7 @@ function controls(){
  document.querySelector('[data-dir=d] span').textContent=side?'右跑':'右移';
  $('deskhelp').textContent=side?'按住 A / D 跑动　 W 连按二段跳　 S 下落 / 滑行　 长按 X / 空格 连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
-let selectedTrack=0,selectedRunner=4;
+let selectedTrack=0,selectedRunner=4,storyRunner;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
 const passives=['精准松钩时获得一段加速','高架跑速额外提升 8%','落地前可提前 0.32 秒按跳跃','蹬墙起跳更快，能更早预按','摆荡松手后惯性保持更久'];
 const ghostKey=track=>'yy.ghost.1.'+track;
@@ -2287,7 +2294,7 @@ function start(modeName='endless'){
  if(practice){
   g.runner=selectedRunner;g.skin=0;g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
- }else stationChange(true);
+ }else {g.cast=storyRunner;g.castName=squad[storyRunner];stationChange(true)}
  g.drops=[];extendRun();
  $('endStatus').hidden=false;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
@@ -2413,6 +2420,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 function home(){
+ storyRunner=undefined;
  if(g?.scene)endScene();
  wind(0);
  state='home';lobby();modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
@@ -2515,7 +2523,7 @@ $('pause').onclick=pause;
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
 function selectRace(){
- dialog('shop','选择跑者','横版竞速  /  960 米',true,[['松岭环线',()=>{selectedTrack=0;start('practice')},'teal'],['潮汐高架',()=>{selectedTrack=1;start('practice')},'red']]);
+ dialog('shop','娱乐模式','选择跑者  /  横版竞速',true,[]);
  const row=document.createElement('div'),info=document.createElement('p');
  row.className='squad';$('body').append(row,info);
  function choose(i){
@@ -2529,8 +2537,19 @@ function selectRace(){
   paintRunner(art.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:.86},72,232,204,0,0,0)
  });
  choose(selectedRunner);
- const help=document.createElement('div');help.className='raceHelp';help.textContent='选下方路线开跑 · 西塔按三次跳跃蹬墙 · 青色残影为个人最佳';$('body').append(help);
- Array.from($('actions').children).forEach((b,i)=>{const best=readBest(i);if(best)b.textContent+=' · '+best.time.toFixed(1)+'s'})
+
+ const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
+ function add(title,click,css,id){
+  const b=document.createElement('button');b.className=css;b.textContent=title;b.onclick=click;b.id=id;grid.append(b)
+ }
+ ;['松岭环线','潮汐高架'].forEach((name,i)=>{
+  const best=readBest(i);add(name+(best?' · '+best.time.toFixed(1)+'s':''),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
+ });
+ add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
+ const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
+ for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
+  add(title,()=>location.href='yungang/index.html?v=291#'+key,'soft','port-'+key)
+ }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};

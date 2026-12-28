@@ -262,3 +262,11 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 @media(max-height:500px){#panel:has(.squad){padding:12px 3vw}.squad canvas{max-height:23vh}#panel:has(.squad) h2{margin:2px;font-size:19px}.squad+p{margin:3px}.squad button{padding:0}}
 
 .squad button span{display:flex;min-height:2.6em;line-height:1.25;align-items:center;justify-content:center}.squad button[aria-pressed=true] canvas{background:radial-gradient(ellipse,#559b89,transparent 70%)}
+
+.funGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.funGrid button{font-size:clamp(13px,1.5vw,17px);padding:6px 2px;min-height:40px;font-weight:bold;border-radius:10px}
+.funGrid .raceHelp,#castRun,#port-passport{grid-column:1/-1}
+.funGrid .raceHelp{margin:6px 0 0}
+#panel:has(.funGrid) #actions{display:none}
+#panel:has(.funGrid) .squad canvas{max-height:min(18vh,165px)}
+@media(max-height:550px){.funGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#castRun,#port-passport{grid-column:auto}.funGrid button{min-height:32px}}

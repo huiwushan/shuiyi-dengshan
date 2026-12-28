@@ -640,7 +640,7 @@ class MountainView{
     this.line(x,y,x+sign*w*.057,y,'#ffdfaa70',1.6)
    }
   }
-  const name=['蒋介石','小羊羊','灭霸'][scene.to];
+  const name=['蒋介石',g.castName||'小羊羊','灭霸'][scene.to];
   const msg=t<4.6?name+'就在前面！':t<6.1?'抓住了！':t<7.5?'挣脱了！':'接下来，操控'+name;
   const f=clamp(15,w*.045,25);c.font='900 '+f+'px sans-serif';c.textAlign='center';
   const width=c.measureText(msg).width+40;c.fillStyle='#081c32e8';c.beginPath();c.roundRect((w-width)/2,h*.26-f,width,f*2,12);c.fill();
@@ -656,7 +656,7 @@ class MountainView{
   const finale=eased((v-.71)/.21);
   const unit=Math.min(w*.41,h*.45)*(.76+.36*close+.31*finale),floor=h*(.74+.07*close);
   const run=reduceMotion.matches?0:age;
-  const names=['蒋介石','小羊羊','灭霸'];
+  const names=['蒋介石',g.castName||'小羊羊','灭霸'];
   c.save();c.fillStyle='#334d57';c.fillRect(0,0,w,h);
   const bg=this.bg,W=Math.max(w*1.3,2*h)*(1+.28*close);
   if(bg.naturalWidth)c.drawImage(bg,0,0,1254,624,(w-W)*(.14+.68*v),-h*close*.14,W,h*(1+.24*close));
@@ -706,7 +706,7 @@ class MountainView{
   }
   c.textAlign='center';c.fillStyle='#fff8dc';c.shadowColor='#102235';c.shadowBlur=6;
   c.font='900 '+Math.min(34,w*.059,h*.06)+'px sans-serif';
-  const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?'小羊羊，追上他！':'轮到你了 · 操控小羊羊'):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
+  const caption=opening?(f<.29?'松风岭 · 蒋介石就在前面':f<.69?names[1]+'，追上他！':'轮到你了 · 操控'+names[1]):to===2&&f<.77?'诛仙台 · 灭霸登场':f<.30?names[from]+'正在追赶…':f<.7?'发现了'+names[to]+'！':'接下来，操控'+names[to];
   c.fillText(caption,w*.5,h*.19);
   if(opening){
    const wide=Math.min(w*.22,100,h*.19),sz=clamp(11,wide*.17,16);

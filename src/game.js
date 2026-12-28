@@ -69,7 +69,7 @@ function endScene(){
  if(opening&&!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
  ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true;
  if(!opening)g.shield=Math.max(g.shield,1.15);
- notify(opening?'操控小羊羊 · 追上蒋介石':'现在操控 · '+recordings[nowPlaying][3],1.2);
+ notify(opening?'操控'+(g.castName||'小羊羊')+' · 追上蒋介石':'现在操控 · '+(g.portrait===1&&g.castName||recordings[nowPlaying][3]),1.2);
  last=performance.now()
 }
 $('skipShot').onclick=endScene;
@@ -119,7 +119,7 @@ function syncScore(reset=false){
  if(reset){nowPlaying=-1;misses=0;playingScore=false;nextRecording()}
  if(!reset&&desired===playingScore)return;
  playingScore=desired;
- if(desired&&!g?.chaseLead?.ended)scoreTrack.play().catch(()=>{});
+ if(desired&&(reset||!g?.chaseLead?.ended))scoreTrack.play().catch(()=>{});
  else scoreTrack.pause()
 }
 document.addEventListener('visibilitychange',()=>syncScore());
@@ -388,7 +388,7 @@ function controls(){
  document.querySelector('[data-dir=d] span').textContent=side?'右跑':'右移';
  $('deskhelp').textContent=side?'按住 A / D 跑动　 W 连按二段跳　 S 下落 / 滑行　 长按 X / 空格 连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
-let selectedTrack=0,selectedRunner=4;
+let selectedTrack=0,selectedRunner=4,storyRunner;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
 const passives=['精准松钩时获得一段加速','高架跑速额外提升 8%','落地前可提前 0.32 秒按跳跃','蹬墙起跳更快，能更早预按','摆荡松手后惯性保持更久'];
 const ghostKey=track=>'yy.ghost.1.'+track;
@@ -423,7 +423,7 @@ function start(modeName='endless'){
  if(practice){
   g.runner=selectedRunner;g.skin=0;g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
- }else stationChange(true);
+ }else {g.cast=storyRunner;g.castName=squad[storyRunner];stationChange(true)}
  g.drops=[];extendRun();
  $('endStatus').hidden=false;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
@@ -549,6 +549,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 function home(){
+ storyRunner=undefined;
  if(g?.scene)endScene();
  wind(0);
  state='home';lobby();modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
@@ -651,7 +652,7 @@ $('pause').onclick=pause;
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
 function selectRace(){
- dialog('shop','选择跑者','横版竞速  /  960 米',true,[['松岭环线',()=>{selectedTrack=0;start('practice')},'teal'],['潮汐高架',()=>{selectedTrack=1;start('practice')},'red']]);
+ dialog('shop','娱乐模式','选择跑者  /  横版竞速',true,[]);
  const row=document.createElement('div'),info=document.createElement('p');
  row.className='squad';$('body').append(row,info);
  function choose(i){
@@ -665,8 +666,19 @@ function selectRace(){
   paintRunner(art.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:.86},72,232,204,0,0,0)
  });
  choose(selectedRunner);
- const help=document.createElement('div');help.className='raceHelp';help.textContent='选下方路线开跑 · 西塔按三次跳跃蹬墙 · 青色残影为个人最佳';$('body').append(help);
- Array.from($('actions').children).forEach((b,i)=>{const best=readBest(i);if(best)b.textContent+=' · '+best.time.toFixed(1)+'s'})
+
+ const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
+ function add(title,click,css,id){
+  const b=document.createElement('button');b.className=css;b.textContent=title;b.onclick=click;b.id=id;grid.append(b)
+ }
+ ;['松岭环线','潮汐高架'].forEach((name,i)=>{
+  const best=readBest(i);add(name+(best?' · '+best.time.toFixed(1)+'s':''),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
+ });
+ add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
+ const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
+ for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
+  add(title,()=>location.href='yungang/index.html?v=291#'+key,'soft','port-'+key)
+ }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};
