@@ -3,7 +3,10 @@
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
  const role=g.portrait||0;
- const performing=(g.scene||g.transfer)?.to===2;
+ const shot=g.scene||g.transfer;
+ // Keep both arms free for the grab and breakaway. Play the instrument during the hold.
+ const performing=role!==2||shot?.to!==2?0:!shot.capture?1:
+  eased((shot.age-.94)/.29)-eased((shot.age-2.39)/.28);
  if(role===2)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
  const id=yang?(g.runner??g.cast??(!g.skin?4:null)):null,team=id!=null;
@@ -143,7 +146,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   }
  }
  function arm(s){
-  if(armor&&performing)return;
+  c.save();c.globalAlpha*=1-performing;drawArm(s);c.restore()
+ }
+ function drawArm(s){
+  if(armor&&performing>=1)return;
   const far=s<0&&!back;
   const swing=lerp(wave*(1-(g.idle||0)),-.93,jump)*(-s);
   const a=lerp(-.36+swing*.94,-1.17+s*.25,slide);
@@ -378,7 +384,7 @@ function ensemble(c,X,Y,H,front,perform){
   if((z>=0)!==front)continue;
   const u=Math.cos(a)*105;
   const v=-73+z*41-u*.09-8*kick;
-  const k=(perform?.94:.76)*(1+.17*z+.07*kick);
+  const k=(.76+.18*perform)*(1+.17*z+.07*kick);
   c.save();c.translate(u,v);c.scale(k,k);c.rotate(.16*sway*(j?1:-1));
   const edge=j?'#11281a':'#211b20',fur=j?'#73c64d':'#a1927f';
   const limb=(x,y,x2,y2,r,col)=>{stroke(x,y,x2,y2,r+3,edge);stroke(x,y,x2,y2,r,col)};
@@ -410,6 +416,7 @@ function ensemble(c,X,Y,H,front,perform){
   c.restore()
  }
  if(front&&perform){
+  c.globalAlpha*=perform;
   c.translate(0,-61);c.rotate(-.055);
   const wood=c.createLinearGradient(0,-12,0,17);
   ['#f3b455','#76311c','#321719','#ecc479'].forEach((v,i)=>wood.addColorStop(i/3,v));

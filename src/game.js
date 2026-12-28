@@ -53,11 +53,18 @@ function nextRecording(){
  scoreTrack.src=audioRoot+recordings[nowPlaying][0]+'.mp3';
  if(playingScore)scoreTrack.play().catch(()=>{})
 }
+function pursuitTarget(role){
+ return role===1?0:role===0?2:null
+}
+function newLead(role){
+ const to=pursuitTarget(role);
+ return {p:0,age:0,to,name:recordings.find(track=>track[2]===to)[3]}
+}
 function stationChange(opening=false){
  const active=recordings[nowPlaying],old=g.portrait;
  if(!opening){g.hookHeld=false;g.idle=0;g.waitKey=0}
  g.portrait=active[2];g.previous=g.portrait;g.cut=0;
- const capture=!opening&&old===1&&g.portrait===0;
+ const capture=!opening&&pursuitTarget(old)===g.portrait;
  g.scene={opening,capture,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:capture?6:10,};
  g.chaseLead=null;
  ui.hud.classList.toggle('capture',capture);ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
@@ -75,9 +82,9 @@ function endScene(){
 $('skipShot').onclick=endScene;
 // The target enters during live play. Only the close-up suspends input.
 function pursuitTick(dt){
- if(g.wall||g.practice||g.portrait!==1||g.scene)return;
+ if(g.wall||g.practice||pursuitTarget(g.portrait)==null||g.scene)return;
  const remaining=scoreTrack.duration-scoreTrack.currentTime;
- if(!g.chaseLead&&remaining<=12)g.chaseLead={p:0,age:0};
+ if(!g.chaseLead&&remaining<=12)g.chaseLead=newLead(g.portrait);
  const a=g.chaseLead;if(!a)return;
  a.age+=dt;
  const target=a.manual||a.ended?1:clamp(0,1-remaining/12,1);
@@ -86,7 +93,7 @@ function pursuitTick(dt){
  const limit=a.manual||moving?1:.46;
  a.p=Math.max(a.p,Math.min(target,limit,a.p+dt/(a.manual?5:8)));
  if(a.ended&&!moving&&!g.hook&&!a.prompted&&a.p<1){
-  a.prompted=true;notify(way(lapAt(g.m))>0?'按住 D 追上蒋介石 →':'← 按住 A 追上蒋介石',2)
+  a.prompted=true;notify(way(lapAt(g.m))>0?'按住 D 追上'+a.name+' →':'← 按住 A 追上'+a.name,2)
  }
  if(a.p>=.9999&&(a.ended||a.manual)){g.hookHeld=false;if(g.hook)detach()}
  if(a.p>=.9999&&(a.ended||a.manual)&&!g.hook&&(g.onDeck||g.lift<.02)&&g.duck<.05){
@@ -96,8 +103,8 @@ function pursuitTick(dt){
 function relay(manual=false){
  if(g?.practice){if(!scoreTrack.error&&state==='playing')scoreTrack.play().catch(()=>{});return}
  if(!g||state!=='playing')return;
- if(g.portrait===1&&!g.scene&&!scoreTrack.error){
-  const a=g.chaseLead??={p:0,age:0};
+ if(pursuitTarget(g.portrait)!=null&&!g.scene&&!scoreTrack.error){
+  const a=g.chaseLead??=newLead(g.portrait);
   if(manual===true)a.manual=true;else a.ended=true;
   return
  }
@@ -677,7 +684,7 @@ function selectRace(){
  add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
  const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
  for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
-  add(title,()=>location.href='yungang/index.html?v=292#'+key,'soft','port-'+key)
+  add(title,()=>location.href='yungang/index.html?v=293#'+key,'soft','port-'+key)
  }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());

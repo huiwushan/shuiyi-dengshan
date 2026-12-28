@@ -523,16 +523,16 @@ class MountainView{
   c.restore()
  }
  leader(g,x,y,h,back,next=g.leadSpot){
-  const c=this.c,{p,age}=g.chaseLead;
+  const c=this.c,{p,to,name}=g.chaseLead;
   if(!next)return;
   const H=h*next.k,alpha=eased(p/.22),X=next.x,Y=next.y;
   c.save();c.globalAlpha*=alpha;
   this.oval(X,Y,.28*H,.045*H,'#10152369');
-  paintRunner(c,{...g,portrait:0,skin:g.skin,turn:0,step:g.step+1.4,flow:0,hook:null,action:'',idle:g.idle||0,glance:eased((p-.67)/.09)-eased((p-.84)/.08)},X,Y,H,back,0,0);
+  paintRunner(c,{...g,portrait:to,skin:g.skin,turn:0,step:g.step+1.4,flow:0,hook:null,action:'',idle:g.idle||0,glance:eased((p-.67)/.09)-eased((p-.84)/.08)},X,Y,H,back,0,0);
   c.globalAlpha*=1-eased((p-.64)/.24);
   c.translate(X,Y-H*1.18);c.scale(way(lapAt(g.m))*(g.facing||1)<0&&back===0?-1:1,1);
   c.fillStyle='#142637ed';c.beginPath();c.roundRect(-30,-17,60,22,8);c.fill();
-  c.font='bold 13px sans-serif';c.textAlign='center';c.fillStyle='#ffe19c';c.fillText('蒋介石',0,-1);
+  c.font='bold 13px sans-serif';c.textAlign='center';c.fillStyle='#ffe19c';c.fillText(name,0,-1);
   this.poly([[-5,6],[5,6],[0,11]],'#ffe19c');c.restore()
  }
  captureActors(g,x,y,h,back){
@@ -561,11 +561,11 @@ class MountainView{
    c.restore()
   };
   role(B,foot-H*.053*snap,H*(1-.1235*back*(1-side)*(1-follow)),{
-   portrait:0,shoulder,step:g.step+1.4*(1-r(.5,1.36)),idle:.94*brace,
+   portrait:g.transfer.to,shoulder,step:g.step+1.4*(1-r(.5,1.36)),idle:.94*brace,
    glance:r(.92,1.24)-r(2.73,3.07),nod:.14*pull-.24*twist+.2*snap,
    twist:-.19*pull-.32*twist+.34*snap,sweepArm:r(2.22,3.12)-r(3.16,3.65)
   },1);
-  role(A,ground,H,{portrait:1,reach:grip,grabPoint:shoulder.point,
+  role(A,ground,H,{portrait:g.transfer.from,reach:grip,grabPoint:shoulder.point,
    step:g.step+1.1*stagger,idle:.89*brace,twist:.09*grip-.12*pull+.33*stagger,
    nod:.16*stagger-.12*pull},1-r(4.18,5.42));
   if(!reduceMotion.matches&&t>3.13&&t<4.1){
