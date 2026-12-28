@@ -82,7 +82,7 @@ function endScene(){
 $('skipShot').onclick=endScene;
 // The target enters during live play. Only the close-up suspends input.
 function pursuitTick(dt){
- if(g.wall||g.practice||pursuitTarget(g.portrait)==null||g.scene)return;
+ if(g.teamRun||g.wall||g.practice||pursuitTarget(g.portrait)==null||g.scene)return;
  const remaining=scoreTrack.duration-scoreTrack.currentTime;
  if(!g.chaseLead&&remaining<=12)g.chaseLead=newLead(g.portrait);
  const a=g.chaseLead;if(!a)return;
@@ -101,6 +101,11 @@ function pursuitTick(dt){
  }
 }
 function relay(manual=false){
+ if(g?.teamRun){
+  if(state==='playing'&&!scoreTrack.error&&g.pending==null&&!g.bump)requestTag((g.runner+1)%5);
+  if(state==='playing'&&misses<recordings.length)nextRecording();
+  return
+ }
  if(g?.practice){if(!scoreTrack.error&&state==='playing')scoreTrack.play().catch(()=>{});return}
  if(!g||state!=='playing')return;
  if(pursuitTarget(g.portrait)!=null&&!g.scene&&!scoreTrack.error){
@@ -409,7 +414,7 @@ function readBest(track){
 function traceRace(){
  if(g.online||!g.practice||!g.started||state!=='playing')return;
  if(g.frames.length>=18000||g.frames.length>g.time*15)return;
- g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null])
+ g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner])
 }
 function raceRecord(time){
  const was=g.best;
@@ -420,6 +425,47 @@ function raceRecord(time){
   return was?'刷新纪录 · 快了 '+(was.time-time).toFixed(2)+' 秒':'首圈已保存 · 再跑可追逐自己的残影'
  }catch{return '本机存储不可用，未保存回放'}
 }
+
+const teamBar=$('teamBar');
+function updateTeam(){
+ const visible=(g.practice||g.teamRun)&&!g.online;
+ teamBar.hidden=!visible;
+ if(!visible)return;
+ if(!teamBar.childElementCount){
+  squad.forEach((name,i)=>{
+   const b=document.createElement('button'),pic=document.createElement('canvas');
+   b.style.setProperty('--h',['#93332a','#497222','#556896','#693c98','#145498'][i]);
+   b.title=name;b.setAttribute('aria-label','换成'+name);b.onclick=()=>requestTag(i);
+   pic.width=pic.height=88;paintRunner(pic.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:1},32,177,157,0,0,0);
+   const key=document.createElement('b');key.textContent=i+1;b.append(pic,key);teamBar.append(b)
+  });
+  const hint=document.createElement('span');hint.textContent='Q 换人';teamBar.append(hint)
+ }
+ squad.forEach((_,i)=>{const b=teamBar.children[i];b.setAttribute('aria-pressed',i===g.runner);b.classList.toggle('waiting',i===g.pending)})
+}
+function requestTag(i){
+ if(state!=='playing'||!g||g.online||!(g.teamRun||g.practice)||g.bump||!squad[i])return;
+ g.pending=i===g.runner?null:i;
+ if(g.pending!=null&&!canTag())notify('落地接力 · '+squad[i],1);
+ updateTeam()
+}
+function canTag(){
+ return !g.wall&&!g.hook&&!g.action&&!g.recoil&&g.duck<.03&&(g.onDeck||g.lift<.015)&&(g.cam===0||g.cam===1)
+}
+function tagTick(dt){
+ if(g.pending!=null&&!g.bump&&canTag()){
+  g.bump={from:g.runner,to:g.pending,age:0};g.pending=null;
+  $('notice').style.opacity=0;noticeT=0;wind(0);updateTeam()
+ }
+ const b=g.bump;if(!b)return false;
+ b.age+=dt*(reduceMotion.matches?2.4:1);
+ if(b.age>=.76&&!b.hit){
+  b.hit=true;g.runner=b.to;updateTeam();
+  sound(135,.12,'triangle',.055,52);sound(640,.16,'sine',.036,1080,.04)
+ }
+ if(b.age>=1.72){g.bump=null;notify(squad[g.runner]+' · '+passives[g.runner],1.3)}
+ return true
+}
 function start(modeName='endless'){
  const practice=modeName==='practice';
  const mode='endless';
@@ -427,11 +473,13 @@ function start(modeName='endless'){
  g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:34,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
- if(practice){
-  g.runner=selectedRunner;g.skin=0;g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;
+ g.teamRun=modeName==='team';
+ if(practice||g.teamRun){
+  g.runner=selectedRunner;g.skin=0;
+  if(practice){g.frames=[];g.best=readBest(selectedTrack);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
  }else {g.cast=storyRunner;g.castName=squad[storyRunner];stationChange(true)}
- g.drops=[];extendRun();
+ updateTeam();g.drops=[];extendRun();
  $('endStatus').hidden=false;
  ui.hud.classList.add('marathon');ui.panel.hidden=true;ui.home.hidden=true;ui.hud.hidden=false;ui.canvas.hidden=false;
  controls();
@@ -458,7 +506,7 @@ function refresh(){
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
 }
 function action(k){
- if(g?.scene||g?.online&&performance.now()<g.goAt)return;
+ if(g?.bump||g?.scene||g?.online&&performance.now()<g.goAt)return;
  if(state!=='playing')return;
  if(g.wall){if(k==='w')kickWall();return}
  if(k==='a'||k==='d'){
@@ -546,6 +594,7 @@ function frame(now){
   view.chase(g);
   if(g.scene.age>=g.scene.duration)endScene()
  }else if(state==='playing'){
+  if(tagTick(dt)){view.draw(g,clock);syncScore();requestAnimationFrame(frame);return}
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
@@ -581,9 +630,9 @@ function pause(){
  held.clear();
  if(state!=='playing')return;
  g.hookHeld=false;detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.practice?'practice':g.mode),'teal'],['继续',resume,'red']]);
+ dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'长按跑动，松开停下<br>金色跳板自动起跳，按 S 滑过或快落<br>长按 X、空格或钩索自动接钩，松手飞出':'切换山道')+'</p>'
- if(g.practice)return;
+ if(g.practice||g.teamRun){$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
  const skip=document.createElement('button');
  skip.className='teal';skip.textContent='切换追逐角色  ▷';
  skip.style.cssText='margin:6px auto;padding:9px 20px';
@@ -599,7 +648,7 @@ function finish(){
  const table=scores[mode];table.push(entry);table.sort(compare);table.splice(10);balance();
  const rank=table.indexOf(entry)+1;
  save();
- dialog('result','本次征程',MODES[mode]+' · '+'山道挑战',false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(mode),'red']]);
+ dialog('result','本次征程',MODES[mode]+' · '+'山道挑战',false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(g.teamRun?'team':mode),'red']]);
  drawResult(entry,rank);
 }
 function drawResult(entry,rank){
@@ -681,10 +730,11 @@ function selectRace(){
  ;['松岭环线','潮汐高架'].forEach((name,i)=>{
   const best=readBest(i);add(name+(best?' · '+best.time.toFixed(1)+'s':''),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
  });
+ add('五人接力 · 无尽  /  碰拳换人',()=>start('team'),'red','tagRun');
  add('追逐剧情 · 仅替换主角外观',()=>{storyRunner=selectedRunner;start()},'red','castRun');
  const label=document.createElement('div');label.className='raceHelp';label.textContent='云港专区  ·  自动跑  /  固定角色';grid.append(label);
  for(const [key,title] of Object.entries({endless:'云港无尽',circuit:'环线挑战',dream:'梦境冒险',daily:'每日挑战',practice:'练一圈',lapGuide:'环线手册',passport:'成就册'})){
-  add(title,()=>location.href='yungang/index.html?v=293#'+key,'soft','port-'+key)
+  add(title,()=>location.href='yungang/index.html?v=294#'+key,'soft','port-'+key)
  }
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
@@ -696,6 +746,9 @@ window.addEventListener('keydown',e=>{
 
  if(e.code==='Space'&&state==='playing'){e.preventDefault();if(g.scene){if(!e.repeat)endScene();return}}
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(state==='playing'&&(g.teamRun||g.practice)&&!g.online&&!e.metaKey&&!e.ctrlKey&&(e.code==='KeyQ'||/^(Digit|Numpad)[1-5]$/.test(e.code))){
+  e.preventDefault();requestTag(e.code==='KeyQ'?((g.pending??g.runner)+1)%5:Number(e.code.slice(-1))-1);return
+ }
  if(e.code==='Escape'||e.code==='KeyP'){
   if(state==='playing')pause();else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
  }

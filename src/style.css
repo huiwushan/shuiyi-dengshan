@@ -280,3 +280,15 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 .squad button[aria-pressed=true]{background:linear-gradient(150deg,var(--hue),#151b30);border-color:#ffbf46;box-shadow:0 0 0 2px #983d10}
 .squad button[aria-pressed=true] canvas{background:radial-gradient(ellipse,#ffffff42,transparent 70%)}
 .squad button span{background:#0711225c}
+
+#teamBar{position:absolute;top:max(78px,12vh);left:2%;display:flex;align-items:center;gap:3px;z-index:9;background:#051827bb;padding:4px;border-radius:24px;pointer-events:auto}
+#teamBar[hidden]{display:none}
+#teamBar button{position:relative;width:40px;height:40px;padding:0;background:var(--h);border-radius:50%;border:2px solid #c4e3ff70;box-shadow:none;overflow:hidden;touch-action:manipulation}
+#teamBar canvas{width:100%;height:100%}
+#teamBar button[aria-pressed=true]{border-color:#ffdf83;box-shadow:0 0 8px #ffce63}
+#teamBar button.waiting{border-color:#65ffe6;border-style:dashed}
+#teamBar b{position:absolute;left:0;bottom:0;font:700 11px sans-serif;color:white;background:#112134;min-width:13px}
+#teamBar span{color:white;font:bold 12px sans-serif;margin:0 6px}
+#tagRun{grid-column:1/-1}
+@media(max-width:760px),(max-height:570px){#teamBar{top:68px;left:8px}#teamBar button{width:34px;height:34px}#teamBar span{display:none}#hud:has(#teamBar:not([hidden])) #boost{top:118px}#hud:has(#teamBar:not([hidden])) #notice{top:32%}}
+@media(max-height:480px){#teamBar{top:53px}#teamBar button{width:30px;height:30px}}

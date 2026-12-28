@@ -190,7 +190,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    oval(...fist,7.3,7.3,'#8b4928');oval(fist[0]+1,fist[1]-1,6,6,'#e8a164');
    bone(el,[lerp(el[0],fist[0],.82),lerp(el[1],fist[1],.82)],8,6.7,yang&&!team?'#d49367':far?pal[0]:pal[1],yang&&!team?'#ffcd95':pal[2]);
    if(team){
-    oval(...fist,7,7,'#151a2c');
+    oval(...fist,7,7,'#151a2c');if(g.bump&&s===1){oval(...fist,7.6,7.6,pal[2]);oval(fist[0]-1,fist[1]+1,6,5,pal[0]);line([[fist[0]-3,fist[1]-4],[fist[0]+4,fist[1]-4]],accent,1.8)}
     oval(...el,6.8,6.8,pal[0]);line([el,[lerp(el[0],fist[0],.72),lerp(el[1],fist[1],.72)]],accent,2.4);
     if(s===1&&id===0)halo(...fist,15,'#ff460a')
    }
@@ -276,7 +276,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  path([[-11,-62],[11,-62],[12,-53],[-10,-52]],'#252b1c');
  if(team&&(id===2||id===3)&&H>35&&!slide){
-  c.save();c.rotate(-tilt*cos);c.translate(back?0:37,back?-26:-24+3*wave);
+  c.save();if(g.bump)c.globalAlpha*=1-eased((g.reach||0)*1.8);c.rotate(-tilt*cos);c.translate(back?0:37,back?-26:-24+3*wave);
   halo(0,0,26,id===2?'#889bff':'#178aff');
   if(id===2){
    for(let j=-1;j<=1;j++){

@@ -286,7 +286,7 @@ class MountainView{
     c.save();c.translate(X,Y-size*lift);
     const dir=a[5]?(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
     c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
-    paintRunner(c,{...g,runner:g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
+    paintRunner(c,{...g,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
     c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
     this.poly([[-5,-size-12],[5,-size-12],[0,-size-6]],'#8efffa');c.restore()
    }
@@ -303,7 +303,7 @@ class MountainView{
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
   if(dir===1)this.slipstream(g,px,floor,size,scale);
-  const lock=g.transfer?.capture?eased(g.transfer.age/.94)-eased((g.transfer.age-4.16)/1.84):0;
+  const lock=g.bump?eased(g.bump.age/.5)-eased((g.bump.age-1.2)/.52):g.transfer?.capture?eased(g.transfer.age/.94)-eased((g.transfer.age-4.16)/1.84):0;
   let pitch=0;
   if(!g.lift&&!g.hook){
    const a=at(s-.2),b=at(s+.2);
@@ -486,7 +486,34 @@ class MountainView{
   c.drawImage(this.hazards,...def.crop,-width*.5,-height,width,height);
   c.restore()
  }
+ bumpActors(g,x,y,h,back){
+  const c=this.c,{age:t,from,to}=g.bump,r=(a,b)=>eased((t-a)/(b-a));
+  const close=r(0,.61)-r(1.03,1.72),reach=r(.38,.76)-r(.88,1.19);
+  const retreat=r(.86,1.48),take=r(.98,1.72),turn=r(.98,1.34);
+  const H=h+(Math.min(this.w*.32,this.h*.34)-h)*close*(reduceMotion.matches?.32:1);
+  const screen=c.getTransform().inverse().transformPoint({x:this.c.canvas.width/2,y:this.c.canvas.height*.7});
+  const mid=x+(screen.x-x)*close,feet=y-h*g.lift*(1-.24*back);
+  const Y=feet+(screen.y-feet)*close,dx=H*(.42-.055*reach);
+  const contact=sign=>c.getTransform().transformPoint({x:mid+sign*H*.041,y:Y-H*.76});
+  const actor=(id,X,dir,yaw,alpha,step)=>{
+   if(alpha<=0)return;
+   c.save();c.globalAlpha*=alpha;c.translate(X,Y);c.scale(dir,1);
+   this.oval(0,0,H*.29,H*.04,'#06142262');
+   paintRunner(c,{...g,runner:id,reach,grabPoint:contact(id===from?-1:1),step,turn:0,flow:0,land:0,idle:Math.max(g.idle||0,close*.83),hook:null,action:'',twist:-.08*reach},0,0,H,yaw,0,0);
+   c.restore()
+  };
+  actor(from,mid-dx*close-H*.74*retreat,1,back*(1-close),1-r(1.03,1.48),g.step+5*r(0,.6));
+  const yaw=turn<.5?turn*2:1-(1-back)*(turn*2-1);
+  actor(to,mid+dx*(1-take)+H*.93*(1-r(0,.63)),turn<.5?-1:1,yaw,r(.02,.32),g.step-7*(1-r(0,.63))-5*(1-take));
+  if(t>=.76&&t<1.15){
+   const u=(t-.76)/.39;c.save();c.translate(mid,Y-H*.76);c.globalAlpha*=1-u;
+   this.oval(0,0,H*.065,H*.065,'#fffbd8');
+   c.strokeStyle='#ffdc77';c.lineWidth=H*.014;c.beginPath();c.arc(0,0,H*(.05+.23*u),0,Math.PI*2);c.stroke();
+   for(let i=0;i<10;i++){c.rotate(Math.PI/5);this.line(0,H*(.08+.25*u),0,H*(.17+.32*u),'#fff3bd',H*.016)}c.restore()
+  }
+ }
  hero(g,x,y,h,back){
+  if(g.bump)return this.bumpActors(g,x,y,h,back);
   if(g.transfer?.capture)return this.captureActors(g,x,y,h,back);
   if(g.transfer)return this.relayActors(g,x,y,h,back);
   if(g.chaseLead&&back===0)this.leader(g,x,y,h,0);
