@@ -67,6 +67,9 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   if(g.kneel){
    a=lerp(a,s===1?1.35:.46,g.kneel);b=lerp(b,s===1?-.18:-1.54,g.kneel)
   }
+  if(g.tumble){
+   a=lerp(a,s===1?.88:.28,g.tumble);b=lerp(b,s===1?-.5:-.26,g.tumble)
+  }
   if(g.stomp&&s===1){a=lerp(a,.61,g.stomp);b=lerp(b,-.43,g.stomp)}
   if(g.wall){
    const u=g.wall.moving?g.wall.u:0,kick=Math.sin(Math.PI*u);
@@ -186,6 +189,16 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const flex=Math.sqrt(Math.max(0,31**2-(dist/2)**2)),k=g.reach;
    el[0]=lerp(el[0],sh[0]+dx/2-dy/dist*flex,k);el[1]=lerp(el[1],sh[1]+dy/2+dx/dist*flex,k);
    fist[0]=lerp(fist[0],p.x,k);fist[1]=lerp(fist[1],p.y,k)
+  }
+  if(g.shove&&s<0){
+   const k=g.shove;
+   el[0]=lerp(el[0],23,k);el[1]=lerp(el[1],-31,k);
+   fist[0]=lerp(fist[0],51,k);fist[1]=lerp(fist[1],-43,k)
+  }
+  if(g.tumble){
+   const k=g.tumble;
+   el[0]=lerp(el[0],s>0?31:-9,k);el[1]=lerp(el[1],-24,k);
+   fist[0]=lerp(fist[0],s>0?49:-14,k);fist[1]=lerp(fist[1],-3,k)
   }
   if(g.sweepArm&&s===1){
    const k=g.sweepArm;

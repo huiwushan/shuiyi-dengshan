@@ -3,7 +3,7 @@
 // A pose is a sample of the 100 Hz movement clock. Drawing (including
 // drawing a paused frame twice) never advances a joint or changes physics.
 const Stride=(()=>{
- const track={lapAt:m=>lapAt(m),point:m=>coursePoint(m),below:p=>bridge(p.m),platform:m=>bridge(LEG+30+m),cutX:()=>0};
+ const track={lapAt:m=>lapAt(m),point:m=>coursePoint(m),below:p=>bridge(p.m),platform:m=>bridge(loopMetres(m)),cutX:()=>0};
  const tau=2*Math.PI;
  const mix=(a,b,t)=>a+(b-a)*t;
  const limit=(a,x,b)=>Math.max(a,Math.min(b,x));

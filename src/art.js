@@ -144,11 +144,11 @@ class MountainView{
   for(const i of [0,240,720])this.oval(...point(i),3,3,'white');
   this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
   c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
-  c.fillText(Math.floor(d)+' / 960 m',0,23);c.restore()
+  c.fillText(Math.floor(d*STRETCH)+' / 1440 m',0,23);c.restore()
  }
  circuit(g,t){
-  const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s;
-  const pos=coursePoint(s),scale=w/(w<h?36:55),size=Math.min(h*.116,w*.151);
+  const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s*STRETCH;
+  const pos=coursePoint(s),scale=STRETCH*w/(w<h?36:55),size=Math.min(h*.116,w*.151);
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
   const towerCam=eased((s-683)/22)-eased((s-744)/20);
@@ -192,11 +192,11 @@ class MountainView{
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
   for(let m=0;m<LAP;m++){
    if(m>=708&&m<744)continue;
-   if(g.event?.kind===4&&m>=260&&m<lapAt(g.event.start)+g.event.front)continue;
+   if(g.event?.kind===4&&m>=260&&m<lapAt(g.event.start)+g.event.front/STRETCH)continue;
    const [x,y]=at(m),[X,Y]=at(m+1);
    if(x< -scale*2||x>w+scale*2||y< -size*2||y>h+size*3)continue;
    const sign=m>=240&&m<720?-1:1;
-   const beam=bridge(base+m),nextBeam=bridge(base+m+1)||beam;
+   const beam=bridge(base+m*STRETCH),nextBeam=bridge(base+(m+1)*STRETCH)||beam;
    this.poly([[x-sign,y],[X+sign,Y],[X+sign,Y+size*1.47],[x-sign,y+size*1.47]],steel);
    this.line(x,y,X,Y,'#182631',10);
    this.line(x,y,X,Y,m>=240&&m<720?'#6aebed':'#ffcd72',4);
@@ -278,7 +278,7 @@ class MountainView{
   }
   for(const item of g.drops){
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
-   const [x,y]=at(item.m-base);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
+   const [x,y]=at((item.m-base)/STRETCH);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
   if(g.online)for(const p of g.others||[]){
    if(Math.abs(p.d-s)>52)continue;
@@ -313,7 +313,8 @@ class MountainView{
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
    c.save();c.font='bold 15px sans-serif';c.textAlign='center';
    c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
-   c.fillStyle='#ffeeae';c.fillText('蹬墙 '+(g.wall.n+1)+'/'+g.tower+'  '+(g.wall.n%2?'← A':'D →')+' + 跳跃',w*.5,h*.24+2);c.restore();return
+   const next=Math.min(g.tower-1,g.wall.n+Number(g.wall.moving));
+   c.fillStyle='#ffeeae';c.fillText('按住跳跃  '+(next%2?'← A':'D →')+'  '+(next+1)+'/'+g.tower,w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
@@ -677,8 +678,8 @@ class MountainView{
   const snap=r(2.97,3.46)-r(3.46,3.98),flee=r(3.17,4.62),follow=r(3.37,5.95);
   const stagger=r(3.12,3.65)-r(3.77,4.46),yaw=back*(1-side);
   const ground=y-h*g.lift*(1-.24*back);
-  const H=h+(Math.min(this.h*.40,this.w*.39)/g.lens-h)*close*(reduceMotion.matches?.4:1);
-  const pivot=x+(this.w*.5-x)*close*.85*back;
+  const H=h+(Math.min(this.h*.40,this.w*.32)/g.lens-h)*close*(reduceMotion.matches?.4:1);
+  const pivot=x+(this.w*.5-x)*close*back;
   const gap=H*(.61-.22*r(0,.84)-.06*pull+.05*twist+.98*flee);
   const startX=(.56*Math.min(this.h*.265,this.w*.213)*11/12.55);
   const offset=(startX-h*.61)*back*(1-side)*(1-follow);
@@ -694,6 +695,43 @@ class MountainView{
    paintRunner(c,{...props,...data},X,Y,size,yaw,0,0);
    c.restore()
   };
+  if(g.transfer.from===1&&g.transfer.to===0){
+   // Shoulder lock, counter-turn, palm strike, hip impact and slide.
+   const turn=r(1.68,2.32)-r(3.42,3.94),push=r(2.48,3.06)-r(3.18,3.48);
+   const release=r(2.92,3.13),recoil=r(3,3.68),fall=r(3.18,3.95);
+   const slide=r(3.86,4.45),bounce=Math.sin(Math.PI*r(3.95,4.22));
+   const run=r(3.87,5.95),separate=r(3.86,4.98);
+   const pan=H*.32*r(3.02,3.71)*(1-run)*back;
+   const lead=base+pan+offset+H*(.61-.20*r(0,.85)-.04*pull+.11*turn-.01*push+.40*separate)*(1-run);
+   const trail=base+pan-H*(.18*recoil+.08*slide+1.25*run);
+   const chest={},lock=grip*(1-release),palm=r(2.36,2.77)-r(3.05,3.2);
+   const fugitive=()=>{
+    c.save();
+    const face=turn<.5?1:-1;
+    c.translate(lead,0);c.scale(face*(1-.65*Math.sin(turn*Math.PI)),1);c.translate(-lead,0);
+    role(lead,foot,H*(1-.1235*back*(1-side)*(1-follow)),{
+     portrait:0,shoulder,step:g.step+1.4*(1-r(.5,1.36)),idle:r(.58,1.2)-r(3.56,4.03),
+     glance:r(.99,1.38)-r(1.75,2),nod:.21*pull-.19*push,
+     twist:-.25*pull-.32*turn+.36*push,reach:palm,grabPoint:chest.point,shove:push
+    },1);c.restore()
+   };
+   if(t<2.34)fugitive();
+   c.save();c.globalAlpha*=1-r(4.61,5.55);
+   this.oval(trail-H*.45*fall,ground,H*(.29+.31*fall),H*.035,'#06132680');
+   c.translate(trail,ground-H*(.145*fall+.10*Math.sin(Math.PI*fall)+.045*bounce));
+   c.rotate(-1.65*fall+.14*bounce+.24*r(4.39,4.88));
+   paintRunner(c,{...props,portrait:1,runner:g.cast,shoulder:chest,reach:lock,grabPoint:shoulder.point,
+    step:g.step,idle:r(.68,1.21),twist:.13*lock-.12*pull-.45*(recoil-fall),nod:-.25*recoil+.32*fall,
+    tumble:recoil,kneel:.27*fall,brace:r(4.2,4.75)},0,0,H,yaw,0,0);c.restore();
+   if(t>=2.34)fugitive();
+   if(t>3.91&&t<4.82&&!reduceMotion.matches){
+    const u=(t-3.91)/.91;c.save();c.globalAlpha*=Math.sin(Math.PI*u);
+    for(let i=0;i<26;i++){
+     this.oval(trail+H*((rnd(i)-.65)*1.32*(.46+u)),ground-H*(.03+.19*rnd(i+31)*4*u*(1-u)),H*.045*(1-u),H*.018,'#ffe4c1')
+    }c.restore()
+   }
+   return
+  }
   role(B,foot-H*.053*snap,H*(1-.1235*back*(1-side)*(1-follow)),{
    portrait:g.transfer.to,shoulder,step:g.step+1.4*(1-r(.5,1.36)),idle:.94*brace,
    glance:r(.92,1.24)-r(2.73,3.07),nod:.14*pull-.24*twist+.2*snap,
@@ -1115,7 +1153,7 @@ class MountainView{
    }])
   }
   for(const row of g.rows){
-   const d=row.m-g.m;if(d< -14||d>60)continue;
+   const d=row.m-g.m;if(g.transfer?.capture&&Math.abs(d)<9)continue;if(d< -14||d>60)continue;
    for(let i=0;i<3;i++){
     const type=row.slots[i],def=HAZARDS[type];if(!def)continue;
     const a=project(d,i-1),{x,y,u,z,k}=a,high=size*k;

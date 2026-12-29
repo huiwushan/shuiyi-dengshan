@@ -120,7 +120,7 @@ function showTricks(){
  for(const [i,k] of ['a','d'].entries()){
   const btn=document.querySelector('[data-dir='+k+']');
   btn.lastElementChild.textContent=wall?['向左','向右'][i]:side?['减速','加速'][i]:['左移','右移'][i];
-  btn.classList.toggle('wallKey',!!wall&&!wall.moving&&i===1-wall.n%2)
+  btn.classList.toggle('wallKey',!!wall&&i===1-(wall.n+Number(wall.moving))%2)
  }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';

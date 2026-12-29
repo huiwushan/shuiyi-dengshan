@@ -14,7 +14,7 @@ function daylight(m){
  return {night:eased((.32-light)/.91),warm:Math.pow(1-light*light,3),
   label:light>.4?'白天':light<-.4?'黑夜':phase<400?'黄昏':'黎明'}
 }
-function rollingSpeed(m){return Math.min(18,8+m/100)}
+function rollingSpeed(m){return Math.min(18,Math.sqrt(64+.8*Math.max(0,m)))}
 const DUCK=1.02;
 const key='dengfeng.records.v1';
 let stored=true,scores={nick:'登山客',gold:0,skins:[0],worn:0,mix:[],endless:[],side:[],back:[],sound:true};
@@ -212,8 +212,10 @@ function stamp(bit,label){
 }
 function medal(i){try{return localStorage.getItem('yy.star.'+i)?' ★':''}catch{return ''}}
 
-const LEG=240,LAP=960,PERIOD=LEG+LAP+60;
-function lapAt(m){return m%PERIOD-LEG-30}
+// Geometry is authored on a 960-unit loop. Physics and scoring use metres.
+const STRETCH=1.5,LEG=360,LAP=960,PERIOD=LEG+LAP*STRETCH+60;
+function loopMetres(d){return LEG+30+d*STRETCH}
+function lapAt(m){return (m%PERIOD-LEG-30)/STRETCH}
 // Heights at successive route markers, in runner heights.
 const skylineProfile=[[0,0],[24,0],[50,-1.48],[72,-1.48],[108,1.25],[133,1.25],[153,.18],[169,.18],[195,-.9],[216,0]];
 const subwayProfile=[[264,0],[289,0],[323,1.75],[360,1.75],[398,-.65],[424,-.65],[443,.46],[460,.46],[492,-1.28],[518,-1.28],[549,.96],[580,.96],[603,-.25],[632,-.25],[666,1.3],[696,0]];
@@ -256,34 +258,39 @@ function bridge(m){
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
 function pads(){return g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
-const held=new Map();
+const held=new Map(),jumpKeys=new Set();
+function clearKeys(){held.clear();jumpKeys.clear()}
 function steer(id,k){
+ if(state==='playing'&&k==='w')jumpKeys.add(id);
  if(state==='playing'&&(k==='a'||k==='d'))held.set(id,k==='a'?-1:1)
 }
-function releaseDir(id){if(held.delete(id)&&g)g.waitKey=0}
+function releaseDir(id){jumpKeys.delete(id);if(held.delete(id)&&g)g.waitKey=0}
 window.addEventListener('keyup',e=>releaseDir(e.code));
-window.addEventListener('blur',()=>held.clear());
+window.addEventListener('blur',()=>clearKeys());
 function way(d){return d>=240&&d<720?-1:1}
 function kickWall(){
- const a=g.wall;if(!a||a.moving)return;
+ const a=g.wall;if(!a)return;
+ if(a.moving){a.pending=g.time+.32;return}
  const dir=a.n%2?-1:1;
  if(Array.from(held.values()).at(-1)!==dir){
-  a.pending=g.time+(g.runner===3?.24:.12);return
+  a.pending=g.time+(g.runner===3?.36:.26);return
  }
  a.pending=0;a.moving=true;a.u=0;g.hop=.28;
  sound(360+a.n*90,.14,'triangle',.045,800)
 }
 function climb(dt){
  const a=g.wall;
+ const chain=()=>{if(!a.moving&&(jumpKeys.size||a.pending>g.time)&&Array.from(held.values()).at(-1)===(a.n%2?-1:1))kickWall()};
+ chain();
  if(a.moving){
-  const du=Math.min(dt/(g.runner===3?.39:.48),1-a.u);
-  a.u+=du;g.m=LEG+30+Math.floor(g.m/PERIOD)*PERIOD+708+36*(a.n+a.u)/g.tower;g.speed=36*du/(dt*g.tower);g.step+=dt*8;
+  const du=Math.min(dt/(g.runner===3?.285:.34),1-a.u);
+  a.u+=du;g.m=LEG+30+Math.floor(g.m/PERIOD)*PERIOD+STRETCH*(708+36*(a.n+a.u)/g.tower);g.speed=36*STRETCH*du/(dt*g.tower);g.step+=dt*8;
   if(a.u>=1){
    a.n++;earnHeat(8);stamp(4,"蹬墙");a.u=0;a.moving=false;g.speed=0;
    if(a.n===g.tower){
     g.wall=null;Stride.init(g.motionPose);g.motionPose.prior={};g.pose=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
-    g.waitKey=0;notify('出塔 · 自动起跑',1.2)
-   }
+    g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);notify('出塔 · 自动起跑',1.2)
+   }else chain()
   }
  }
  g.hop=Math.max(0,g.hop-dt);collect(dt);flight(dt)
@@ -313,9 +320,9 @@ function circuitStep(dt){
   const time=g.time-g.lapStart;
   g.lapStart=null;
   if(g.practice){
-   state='trained';held.clear();g.hookHeld=false;
+   state='trained';clearKeys();g.hookHeld=false;
    if(g.online){window.doneRace();return}
-   dialog('trained','完成一圈',courses[g.track]+' · 960 米 · '+g.tower+' 跳',false,[['换赛道',selectRace,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
+   dialog('trained','完成一圈',courses[g.track]+' · 1440 米 · '+g.tower+' 跳',false,[['换赛道',selectRace,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
    $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币 · 完美闪避 '+g.perfects+' 次';
    return
   }
@@ -361,7 +368,7 @@ function extendRun(){
     g.drops.push({m:pos,l:0,kind:bridge(pos)&&j===2&&d%60===0?"bolt":"coin",bonus:true,high:true,level:air,sky:true});
     if(j%2===0)g.drops.push({m:pos,l:0,kind:'coin',level:.43,ground:true})
    }
-   g.prevM=m+16;g.nextM=d+20>=LAP?base+PERIOD+26:m+20;continue
+   g.prevM=m+16;g.nextM=d+20/STRETCH>=LAP?base+PERIOD+26:m+20;continue
   }
   const ramp=Math.min(1,m/1600);
   const pool=m<90?'RBHCT':m<200?'RLHBTGPCD':'RHLBTPFGCED';
@@ -380,7 +387,12 @@ function extendRun(){
     if(m>450&&rng()<.5)slots[free]=pick(HAZARDS[type].jump?'BPT':'RHLG')
    }
   }
-  g.rows.push({m,slots:slots.join('')});
+  // Paired rows share an escape lane. Full-width jumps and slides repeat
+  // the same action so a single input can clear both rows.
+  const gap=Math.max(Math.ceil(13+rng()*4),Math.ceil((Math.min(18,8+m/100))*1.06)+Math.floor(rng()*3));
+  const second=slots.slice();
+  if(!slots.includes('.'))second.fill(type);
+  g.rows.push({m,slots:slots.join('')},{m:m+gap*.5,slots:second.join('')});
   const safe=slots.indexOf('.');
   const target=back&&safe!==-1&&m>80?safe-1:0;
   for(let p=g.prevM+7;p<m-5;p+=5.9){
@@ -391,8 +403,6 @@ function extendRun(){
   }
 
   g.prevM=m;
-  // Increase density while allowing time to land or switch lanes at high speed.
-  const gap=Math.max(Math.ceil(13+rng()*4),Math.ceil(rollingSpeed(m)*1.06)+Math.floor(rng()*3));
   let next=m+gap;
   const turn=base+LEG;
   if(next>turn-42)next=turn+30;
@@ -436,7 +446,7 @@ function controls(){
  document.querySelector('[data-dir=d] span').textContent=side?'加速':'右移';
  $('deskhelp').textContent=side?'自动跑　A 减速 / D 加速　W 跳　S 快落　长按 X / 空格 持续连荡':'A / D  左右换道　 ·　 W  跳跃　 ·　 S  快落 / 滑行　 ·　 Esc  暂停';
 }
-let selectedTrack=0,selectedRunner=4,storyRunner;
+let selectedTrack=0,selectedRunner=4;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
 const skills=[
  ['三相','#ff7535',0,0],['青藤跃','#a5fe67',7,1.8],['雾隐','#d6e6ff',11,2.6],
@@ -467,7 +477,7 @@ function special(){
 }
 $('special').onclick=special;
 const passives=['三相控火 · E 随动作变化，满焰按 R','高架跑速 +8% · E 青藤跃','提前 0.32 秒预跳 · E 雾隐','快速蹬墙 · E 超频','松钩惯性延长 · E 逐风'];
-const ghostKey=(track,n)=>'yy.ghost.1.'+track+(n>3?'.tower'+n:'');
+const ghostKey=(track,n)=>'yy.ghost.1440.'+track+(n>3?'.tower'+n:'');
 function readBest(track,n=3){
  try{
   const b=JSON.parse(localStorage.getItem(ghostKey(track,n)));
@@ -601,7 +611,7 @@ function tagTick(dt){
 function start(modeName='endless',drill=0){
  const practice=modeName==='practice';
  const mode='endless';
- held.clear();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
+ clearKeys();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
  g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
@@ -612,7 +622,7 @@ function start(modeName='endless',drill=0){
   g.runner=selectedRunner;g.skin=0;
   if(practice){g.started=true;g.frames=[];g.best=readBest(selectedTrack,g.tower);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
- }else {g.cast=storyRunner;g.castName=squad[storyRunner];stationChange(true)}
+ }else {g.cast=g.skin&&selectedRunner===4?undefined:selectedRunner;g.castName=squad[selectedRunner];stationChange(true)}
  if(drill)Crisis.setup(drill);
  g.motionPose={speed:g.speed,impact:.5,rem:0,prior:{}};Stride.init(g.motionPose);
  g.draft=0;g.perfects=0;g.testGate=0;
@@ -633,15 +643,15 @@ function refresh(){
  $('runCoins').textContent=g.coins;$('runGold').style.transform='scale('+(1+g.coinGlow*.55)+')';
  $('boost').hidden=g.boost<=0;
  if(g.boost>0)$('seconds').textContent=g.boost.toFixed(1)+' 秒';
- $('meters').textContent=Math.floor(g.drill?g.m-g.origin:g.practice?lapAt(g.m):g.m);$('timer').textContent=format(g.time+g.penalty);
+ $('meters').textContent=Math.floor(g.drill?g.m-g.origin:g.practice?lapAt(g.m)*STRETCH:g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
  $('endStatus').textContent=(g.cam<.5?courses[g.track]+' '+[1,2,4].map(n=>g.seals&n?'★':'☆').join(''):daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
  if(g.drill){
-  const progress={2:g.time/9,3:(g.m-g.origin)/60,4:(g.m-g.origin)/171,5:g.m/200,7:1-(g.event?.gap??0)/62};
+  const progress={2:g.time/9,3:(g.m-g.origin)/(60*STRETCH),4:(g.m-g.origin)/(157+14*STRETCH),5:g.m/200,7:1-(g.event?.gap??0)/62};
   $('progress').style.width=(100*clamp(0,progress[g.drill],1))+'%';
   $('endStatus').textContent='特训 · '+Math.abs(g.speed).toFixed(1)+' 米/秒'}else if(g.online){$('endStatus').textContent=g.networkLabel||'等待起跑'}else if(g.best){
   const frame=g.best.frames[Math.min(g.best.frames.length-1,Math.floor(g.time*15))];
-  const diff=lapAt(g.m)-frame[0];
+  const diff=(lapAt(g.m)-frame[0])*STRETCH;
   $('endStatus').textContent=[1,2,4].map(n=>g.seals&n?'★':'☆').join('')+' '+g.best.time.toFixed(1)+'s · '+(diff>=0?'领先':'落后')+Math.abs(diff).toFixed(1)+'m'
  }
  $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:'自动跑';
@@ -651,7 +661,7 @@ function refresh(){
 function action(k){
  if(g?.bump||g?.scene||g?.online&&performance.now()<g.goAt)return;
  if(state!=='playing')return;
- if(g.wall){if(k==='w'||((k==='a'||k==='d')&&g.wall.pending>g.time))kickWall();return}
+ if(g.wall){if(k==='w'||((k==='a'||k==='d')&&(g.wall.pending>g.time||jumpKeys.size)))kickWall();return}
  if(k==='a'||k==='d'){
   const delta=k==='a'?-1:1;
   if(g.cam<.5){return}
@@ -703,12 +713,12 @@ function simulate(dt){
  }
  g.m+=dt*g.speed;
  if(before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
-  g.m+=708-lapAt(g.m);g.onDeck=false;g.action='';g.hookHeld=false;resetMotion();
+  g.m+=(708-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';g.hookHeld=false;resetMotion();
   g.wall={n:0,moving:false,u:0};$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
   noticeT=0;$('notice').style.opacity=0;
   return
  }
- if(before>=744&&before<750&&lapAt(g.m)<744){g.m+=744-lapAt(g.m);g.speed=g.drive=g.carry=0;g.hook=null}
+ if(before>=744&&before<750&&lapAt(g.m)<744){g.m+=(744-lapAt(g.m))*STRETCH;g.speed=g.drive=g.carry=0;g.hook=null}
  if(before<240&&lapAt(g.m)>=240&&before>200)notify('自动转弯 · 继续摆荡',.9);
  extendRun();
  collect(dt);
@@ -765,7 +775,8 @@ function frame(now){
     const t=g.scene.age;
     g.step+=dt*(10.5-9.6*eased((t-.48)/.75)+12*eased((t-2.8)/.75)-2.4*eased((t-4.4)/1.6));
     if(t>=.84&&!g.scene.grab){g.scene.grab=true;sound(155,.11,'triangle',.047,62)}
-    if(t>=3.16&&!g.scene.snap){g.scene.snap=true;sound(215,.14,'triangle',.05,58);sound(92,.18,'sine',.038,38,.06)}
+    if(g.scene.from===1&&t>=3.95&&!g.scene.impact){g.scene.impact=true;sound(98,.22,'triangle',.075,32)}
+    if(t>=3.06&&!g.scene.snap){g.scene.snap=true;sound(215,.14,'triangle',.05,58);sound(92,.18,'sine',.038,38,.06)}
    }else g.step+=dt*(11-7*Math.exp(-((g.scene.age-5.5)**2)));
    if(g.hook)detach();
    if(g.action||g.lift||g.duck){motion(dt);if(g.onDeck&&!g.action)g.lift=bridge(g.m)}
@@ -785,7 +796,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 function home(){
- storyRunner=undefined;
+
  if(g?.scene)endScene();
  wind(0);
  state='home';lobby();modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
@@ -801,13 +812,13 @@ function dialog(type,title,label,canClose,buttons){
 function crash(type){
  g.life=0;g.hits++;g.stun=0;swipe=null;$('notice').style.opacity=0;
  sound(140,.35,'triangle',.16,38);sound(76,.3,'sine',.18,31);
- held.clear();finish();syncScore()
+ clearKeys();finish();syncScore()
 }
 function backgroundPause(){wind(0);pause()}
 
 function pause(){
- if(g?.online){held.clear();g.hookHeld=false;detach();return}
- held.clear();
+ if(g?.online){clearKeys();g.hookHeld=false;detach();return}
+ clearKeys();
  if(state!=='playing')return;
  g.hookHeld=false;detach();state='paused';swipe=null;
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
@@ -915,16 +926,13 @@ function selectRace(){
  choose(selectedRunner);
 
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- function add(title,click,css,id){
-  const b=document.createElement('button');b.className=css;b.textContent=title;b.onclick=click;b.id=id;grid.append(b)
- }
- ;courses.forEach((name,i)=>{
-  add(name+medal(i),()=>{selectedTrack=i;start('practice')},'teal','track'+i)
- });
- add('危机特训 · 五项挑战',Crisis.menu,'teal','drillRun');
- add('五人接力 · 随机全队生存',()=>start('team'),'red','tagRun');
- add('追逐剧情 · 所选角色出发',()=>{storyRunner=selectedRunner;start()},'red','castRun');
- const help=document.createElement('div');help.className='raceHelp';help.textContent='横版自动跑 · 长按钩索持续连荡。西塔按住对面方向再跳。橙跳蓝滑，闪白时操作可提速。精准松钩、登上高架、主动蹬墙各得一章。';grid.append(help)
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>按住跳跃，左右交替连续蹬墙。选角也适用于经典追逐。</div>';
+ const change=delta=>{
+  selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
+  grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
+ };
+ grid.querySelectorAll('.trackSwitch button').forEach((b,i)=>b.onclick=()=>change(i?1:-1));change(0);
+ $('soloRun').onclick=()=>start('practice');$('tagRun').onclick=()=>start('team')
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};
