@@ -71,7 +71,7 @@ const Crisis=(()=>{
  }
  function lose(kind){
   g.loss=names[kind];g.failure=kind;g.event=null;panel.hidden=true;
-  g.life=0;held.clear();g.hookHeld=false;wind(0);state='defeat';g.defeatAge=0;
+  g.life=0;clearKeys();g.hookHeld=false;wind(0);state='defeat';g.defeatAge=0;
   sound(kind===7?310:145,.52,'triangle',.085,36);syncScore()
  }
  function rescue(){
@@ -139,7 +139,7 @@ const Crisis=(()=>{
    main='全队生存 · '+(5-g.dead.size)+' / 5';sub=g.drill?'还剩 '+Math.max(0,Math.ceil(200-g.m))+' 米 · 碰撞换人':'碰撞出局，队友接棒';ratio=1-g.dead.size/5
   }else if(e.kind===3){
    const left=Math.max(0,(g.wall.n+g.wall.u+.25-e.front)*1.36);
-   main='高塔崩塌 · 余量 '+left.toFixed(1)+' 秒';sub='按住跳跃，左右交替';ratio=left/2.1
+   main='高塔崩塌 · 余量 '+left.toFixed(1)+' 秒';sub='每跳重按 WD、WA，可预按';ratio=left/2.1
   }else if(e.kind===4){
    const m=g.m-e.start;
    main='世界解体 · 出口 '+Math.ceil(e.distance-m)+' 米';sub='长按钩索逃离 · 领先 '+Math.ceil(m-e.front)+' 米';ratio=(m-e.front)/25

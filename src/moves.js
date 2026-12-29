@@ -37,8 +37,10 @@ function detach(manual=false){
  g.hook=null;
  const perfect=manual&&r.angle>.21&&r.angle<.76;
  if(perfect)stamp(1,'精准松钩');
- g.hookDelay=g.power?.id===3?.045:perfect?.14:manual?.28:.36;
+ const linking=!manual&&g.hookHeld&&g.cam===0;
+ g.hookDelay=g.power?.id===3?.035:perfect?.055:manual?.11:.09;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
+ if(linking)g.vy=Math.min(g.vy,1.05);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
  if(perfect){
   g.carry=r.sign*Math.min(36,Math.abs(g.carry)*1.23+2);
@@ -57,7 +59,7 @@ function advance(dt,pace){
  }
  // Retract the initial slack, then constrain the runner to the fixed anchor.
  if(g.power?.id===3)r.v=Math.max(8,r.v);r.age+=dt;
- const u=Math.min(1,r.age/.43);
+ const u=Math.min(1,r.age/.36);
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
  r.reel=(r.length-radius)/dt;
  pace=Math.abs(pace);
@@ -67,7 +69,7 @@ function advance(dt,pace){
  const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
  g.speed=r.sign*Math.max(0,r.sign*(next-g.m)/dt);
  g.lift=Math.max(0,PIVOT-radius*Math.cos(r.angle));
- if(r.angle>=1.01||g.lift>=MAX_LIFT||g.cam>.001)detach()
+ if(r.angle>=(g.hookHeld?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
 function motion(dt){
  g.hop=Math.max(0,g.hop-dt);g.land=Math.max(0,g.land-dt);g.bonusFlash=Math.max(0,g.bonusFlash-dt);
@@ -128,7 +130,7 @@ function showTricks(){
  b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
- document.querySelector('[data-dir=w] span').textContent=g.wall?'蹬墙':g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
+ document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'蹬墙'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'
 }
 

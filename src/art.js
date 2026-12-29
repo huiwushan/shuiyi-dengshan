@@ -309,12 +309,17 @@ class MountainView{
     this.oval(px,floor-size*.48,size*.69,size*.69,'#69fff437');c.strokeStyle='#aafffb';c.lineWidth=2;c.stroke()
    }
    const face=g.wall.n%2?-1:1;
-   if(face<0){c.translate(px*2,0);c.scale(-1,1)}
+   // Turn the hips just before contact so a buffered launch has no facing snap.
+   const turnIn=eased((g.wall.u-.76)/.24);
+   c.translate(px,floor);c.scale(face*(turnIn<.5?1:-1)*(1-.29*Math.sin(Math.PI*turnIn)),1);
+   c.rotate(-.1*Math.sin(Math.PI*g.wall.u));c.translate(-px,-floor);
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
    c.save();c.font='bold 15px sans-serif';c.textAlign='center';
    c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
    const next=Math.min(g.tower-1,g.wall.n+Number(g.wall.moving));
-   c.fillStyle='#ffeeae';c.fillText('按住跳跃  '+(next%2?'← A':'D →')+'  '+(next+1)+'/'+g.tower,w*.5,h*.24+2);c.restore();return
+   const ready=g.wall.queued,exit=g.wall.moving&&g.wall.n+1===g.tower;
+   c.fillStyle=ready?'#80ffcf':'#ffeeae';
+   c.fillText(exit?'即将出塔':(ready?'已预按  ':g.wall.moving?'提前按  ':'蹬墙  ')+(next%2?'W + A ←':'W + D →')+'  '+(next+1)+'/'+g.tower,w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);

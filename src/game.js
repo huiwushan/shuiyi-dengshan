@@ -258,39 +258,44 @@ function bridge(m){
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
 function pads(){return g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
-const held=new Map(),jumpKeys=new Set();
-function clearKeys(){held.clear();jumpKeys.clear()}
+const held=new Map();
+function clearKeys(){held.clear();if(g?.wall){g.wall.queued=0;g.wall.pending=0}}
 function steer(id,k){
- if(state==='playing'&&k==='w')jumpKeys.add(id);
  if(state==='playing'&&(k==='a'||k==='d'))held.set(id,k==='a'?-1:1)
 }
-function releaseDir(id){jumpKeys.delete(id);if(held.delete(id)&&g)g.waitKey=0}
+function releaseDir(id){if(held.delete(id)&&g)g.waitKey=0}
 window.addEventListener('keyup',e=>releaseDir(e.code));
 window.addEventListener('blur',()=>clearKeys());
 function way(d){return d>=240&&d<720?-1:1}
+// Each jump press can arm exactly one take-off. A completed chord survives key-up.
+function wallInput(k){
+ const a=g.wall,step=a.n+Number(a.moving);
+ if(a.queued||step>=g.tower)return;
+ const dir=step%2?-1:1;
+ if(k==='w')a.pending=g.time+.16;
+ if(!(a.pending>g.time)||Array.from(held.values()).at(-1)!==dir)return;
+ a.pending=0;a.queued=dir;
+ if(!a.moving)kickWall()
+}
 function kickWall(){
- const a=g.wall;if(!a)return;
- if(a.moving){a.pending=g.time+.32;return}
- const dir=a.n%2?-1:1;
- if(Array.from(held.values()).at(-1)!==dir){
-  a.pending=g.time+(g.runner===3?.36:.26);return
- }
- a.pending=0;a.moving=true;a.u=0;g.hop=.28;
+ const a=g.wall;
+ if(a.queued!==(a.n%2?-1:1))return;
+ a.queued=0;a.pending=0;a.moving=true;a.u=0;a.phase=0;g.hop=.28;
  sound(360+a.n*90,.14,'triangle',.045,800)
 }
 function climb(dt){
  const a=g.wall;
- const chain=()=>{if(!a.moving&&(jumpKeys.size||a.pending>g.time)&&Array.from(held.values()).at(-1)===(a.n%2?-1:1))kickWall()};
- chain();
  if(a.moving){
-  const du=Math.min(dt/(g.runner===3?.285:.34),1-a.u);
+  const duration=g.runner===3?.415:.48;
+  a.phase=Math.min(1,a.phase+dt/duration);
+  const du=a.phase*(1+.48*a.phase*(1-a.phase))-a.u;
   a.u+=du;g.m=LEG+30+Math.floor(g.m/PERIOD)*PERIOD+STRETCH*(708+36*(a.n+a.u)/g.tower);g.speed=36*STRETCH*du/(dt*g.tower);g.step+=dt*8;
   if(a.u>=1){
    a.n++;earnHeat(8);stamp(4,"蹬墙");a.u=0;a.moving=false;g.speed=0;
    if(a.n===g.tower){
     g.wall=null;Stride.init(g.motionPose);g.motionPose.prior={};g.pose=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
     g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);notify('出塔 · 自动起跑',1.2)
-   }else chain()
+   }else kickWall()
   }
  }
  g.hop=Math.max(0,g.hop-dt);collect(dt);flight(dt)
@@ -389,7 +394,7 @@ function extendRun(){
   }
   // Paired rows share an escape lane. Full-width jumps and slides repeat
   // the same action so a single input can clear both rows.
-  const gap=Math.max(Math.ceil(13+rng()*4),Math.ceil((Math.min(18,8+m/100))*1.06)+Math.floor(rng()*3));
+  const gap=Math.max(Math.ceil(13+rng()*4),Math.ceil(Math.min(18,8+m/100)*1.06)+Math.floor(rng()*3))/.9;
   const second=slots.slice();
   if(!slots.includes('.'))second.fill(type);
   g.rows.push({m,slots:slots.join('')},{m:m+gap*.5,slots:second.join('')});
@@ -661,7 +666,7 @@ function refresh(){
 function action(k){
  if(g?.bump||g?.scene||g?.online&&performance.now()<g.goAt)return;
  if(state!=='playing')return;
- if(g.wall){if(k==='w'||((k==='a'||k==='d')&&(g.wall.pending>g.time||jumpKeys.size)))kickWall();return}
+ if(g.wall){if(k==='w'||k==='a'||k==='d')wallInput(k);return}
  if(k==='a'||k==='d'){
   const delta=k==='a'?-1:1;
   if(g.cam<.5){return}
@@ -737,7 +742,7 @@ function simulate(dt){
   const gate=gates[g.testGate];
   if(gate&&lapAt(g.m)>=gate.d){perfectTest(gate.jump,lapAt(g.m)-gate.d);g.testGate++}
  }
- if(g.hookHeld&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<1.92)&&g.vy<=0&&g.speed>1)attach();
+ if(g.hookHeld&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<2.26)&&g.vy<=.7&&g.speed>1)attach();
  const r=g.rows[g.row];
  if(g.cam<.5)return;
  if(r&&g.m>=r.m-1.2){
@@ -926,7 +931,7 @@ function selectRace(){
  choose(selectedRunner);
 
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>按住跳跃，左右交替连续蹬墙。选角也适用于经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD、WA，可在空中提前按。选角也适用于经典追逐。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length

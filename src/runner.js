@@ -72,9 +72,9 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   }
   if(g.stomp&&s===1){a=lerp(a,.61,g.stomp);b=lerp(b,-.43,g.stomp)}
   if(g.wall){
-   const u=g.wall.moving?g.wall.u:0,kick=Math.sin(Math.PI*u);
-   a=lerp(s<0?-38:73,s<0?-8:55,kick)*rad;
-   b=lerp(s<0?-86:12,s<0?-58:-38,kick)*rad
+   const u=g.wall.moving?g.wall.u:0,kick=Math.sin(Math.PI*u),tuck=Math.sin(Math.PI*eased((u-.58)/.42));
+   a=lerp(s<0?-38:73,s<0?-8:55,kick)*rad+.32*tuck;
+   b=lerp(s<0?-86:12,s<0?-58:-38,kick)*rad-.33*tuck
   }
   return {s,a,b,k:41*Math.sin(a),z:41*Math.cos(a),f:41*Math.sin(a)+40*Math.sin(b),h:41*Math.cos(a)+40*Math.cos(b)}
  });
