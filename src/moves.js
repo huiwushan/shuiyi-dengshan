@@ -37,7 +37,7 @@ function detach(manual=false){
  g.hook=null;
  const perfect=manual&&r.angle>.21&&r.angle<.76;
  if(perfect)stamp(1,'精准松钩');
- g.hookDelay=perfect?.14:manual?.28:.36;
+ g.hookDelay=g.power?.id===3?.045:perfect?.14:manual?.28:.36;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
  if(perfect){
@@ -56,7 +56,7 @@ function advance(dt,pace){
   return
  }
  // Retract the initial slack, then constrain the runner to the fixed anchor.
- r.age+=dt;
+ if(g.power?.id===3)r.v=Math.max(8,r.v);r.age+=dt;
  const u=Math.min(1,r.age/.43);
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
  r.reel=(r.length-radius)/dt;

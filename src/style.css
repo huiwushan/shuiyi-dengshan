@@ -311,3 +311,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 @media(min-width:761px) and (min-height:571px){#teamBar{top:max(101px,13vh)}}
 
 #touchpad button.wallKey{background:#99410b;box-shadow:0 0 0 3px #ffe889}
+
+#special{position:absolute;right:3%;bottom:max(14vh,calc(4% + 73px));z-index:8;background:linear-gradient(145deg,#17304a,#251f46);border:2px solid var(--spark);border-radius:22px;color:#fff;min-height:44px;padding:8px 15px;font-weight:800;box-shadow:0 3px 12px #05132080}
+#special.cool{opacity:.77}
+#hud.cutscene #special,#hud.cutscene #flame,#special[hidden]{display:none}

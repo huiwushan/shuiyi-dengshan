@@ -7,7 +7,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  // Keep both arms free for the grab and breakaway. Play the instrument during the hold.
  const performing=role!==2||shot?.to!==2?0:!shot.capture?1:
   eased((shot.age-.94)/.29)-eased((shot.age-2.39)/.28);
- if(role===2)ensemble(c,X,Y,H,false,performing);
+ if(role===2&&!g.solo)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
  const id=yang?(g.runner??g.cast??(!g.skin?4:null)):null,team=id!=null;
  const pal=team?[
@@ -64,6 +64,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   }
   const landing=Math.sin(Math.PI*clamp(0,(g.land||0)/.17,1));
   a+=landing*.24;b-=landing*.34;
+  if(g.kneel){
+   a=lerp(a,s===1?1.35:.46,g.kneel);b=lerp(b,s===1?-.18:-1.54,g.kneel)
+  }
+  if(g.stomp&&s===1){a=lerp(a,.61,g.stomp);b=lerp(b,-.43,g.stomp)}
   if(g.wall){
    const u=g.wall.moving?g.wall.u:0,kick=Math.sin(Math.PI*u);
    a=lerp(s<0?-38:73,s<0?-8:55,kick)*rad;
@@ -162,6 +166,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   const sh=[s*22*sin-cos+(drive?drive.shoulder*cos:0),-46];
   const el=[s*(30+6*swing)*sin+Math.sin(a)*29*cos,lerp(sh[1]+Math.cos(a)*29,-20-swing*8,yaw)];
   const fist=[s*(36+swing*7)*sin+(Math.sin(a)*29+Math.sin(b)*25)*cos,el[1]+lerp(Math.cos(b)*25,-9-swing*5,yaw)];
+  if(g.brace){
+   el[0]=lerp(el[0],s===1?-14:21,g.brace);el[1]=lerp(el[1],-19,g.brace);
+   fist[0]=lerp(fist[0],s===1?-31:36,g.brace);fist[1]=lerp(fist[1],1,g.brace)
+  }
   if(g.reach&&!far){
    el[0]=lerp(el[0],30,g.reach);el[1]=lerp(el[1],-39,g.reach);
    fist[0]=lerp(fist[0],61,g.reach);fist[1]=lerp(fist[1],-48,g.reach)
@@ -287,7 +295,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  }
  }
  path([[-11,-62],[11,-62],[12,-53],[-10,-52]],'#252b1c');
- if(team&&(id===2||id===3)&&H>35&&!slide){
+ if(team&&(id===2||id===3)&&H>35&&!slide&&!g.transfer?.stone){
   c.save();if(g.bump)c.globalAlpha*=1-eased((g.reach||0)*1.8);c.rotate(-tilt*cos);c.translate(back?0:37,back?-26:-24+3*wave);
   halo(0,0,26,id===2?'#889bff':'#178aff');
   if(id===2){
@@ -373,7 +381,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   if(yaw>0){const d=-6+22*sin*sin;path([[-14,6],[-15,-5],[-11,-13],[d-4,-11],[d,-6],[d,6],[d-4,12],[-9,11]],'#342920',null);oval(d,3,3.4,4.5,'#d7834d');oval(d,3,1.55,2.5,'#ad5930')}
  }
  c.restore();c.restore();c.restore();
- if(armor)ensemble(c,X,Y,H,true,performing)
+ if(armor&&!g.solo)ensemble(c,X,Y,H,true,performing)
 }
 
 // Choreography samples the uploaded clip clock, including pause and resume.
