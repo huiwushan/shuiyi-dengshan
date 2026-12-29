@@ -131,11 +131,16 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    c.rotate((pose?L.boot:Math.max(0,-b-.26)-slide*.96)*cos);c.scale(.53+.47*cos,1);
    path([[-6,-4],[5,-5],[9,-1],[18,2],[20,6],[16,9],[-6,9]],grad(-5,22,'#271b16','#60402a','#301f16'));
    path([[-6,7],[19,5],[18,9],[-6,10]],'#151a17',null);
+   if(H>44){
+    line([[-5,3],[4,2],[10,3],[16,4]],yang?'#c5c8c080':'#edbc797c',1.3);
+    line([[-3,8],[6,8],[14,7]],'#b6a48680',1)
+   }
   }else{
    oval(0,0,7.4,9,'#281e18');
    const sole=Math.min(1,Math.max(.1,-b*.94));
    oval(0,4-5*sole,6.6,4+7.7*sole,'#171812');
    oval(0,3-6*sole,5,2+6*sole,'#3d3022');
+   if(H>44)line([[-3,3-6*sole],[3,3-6*sole]],'#ae947e90',1.2);
   }
   if(team)line(back?[[-5,2],[5,2]]:[[-5,5],[6,5],[16,3]],accent,2.4);
   c.restore()
