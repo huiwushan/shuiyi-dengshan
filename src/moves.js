@@ -36,12 +36,8 @@ function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
  const perfect=manual&&r.angle>.21&&r.angle<.76;
- if(perfect){g.autoSwings=0;stamp(1,'精准松钩')}
- else if(!manual&&g.hookHeld&&!r.flame)g.autoSwings++;
- g.hookDelay=perfect?.14:manual?.34:g.autoSwings>=3?.88:.48;
- if(g.hookHeld&&g.autoSwings>=3){
-  g.releaseHook=true;g.hookHeld=false;notify('三连荡 · 松开再按',1)
- }
+ if(perfect)stamp(1,'精准松钩');
+ g.hookDelay=perfect?.14:manual?.28:.36;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
  if(perfect){
@@ -89,7 +85,7 @@ function motion(dt){
  g.duck=clamp(0,g.duck+(down?16:-18)*dt,1)
 }
 function actVertical(k){
- if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.autoSwings=0;g.releaseHook=false;g.hookHeld=true;attach()}return}
+ if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.hookHeld=true;attach()}return}
  if(k==='s'){
   g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
@@ -115,15 +111,21 @@ function actVertical(k){
 function bindHook(){
  const b=$('hook');
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
- const release=()=>{if(g){g.hookHeld=false;g.releaseHook=false;g.autoSwings=0}detach(true)};
+ const release=()=>{if(g){g.hookHeld=false}detach(true)};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=release;
  window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')release()});
 }
 function showTricks(){
+ const side=g.cam<.5,wall=g.wall;
+ for(const [i,k] of ['a','d'].entries()){
+  const btn=document.querySelector('[data-dir='+k+']');
+  btn.lastElementChild.textContent=wall?['向左','向右'][i]:side?['减速','加速'][i]:['左移','右移'][i];
+  btn.classList.toggle('wallKey',!!wall&&!wall.moving&&i===1-wall.n%2)
+ }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';
  b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&g.hook.angle>.21&&g.hook.angle<.76);
- b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.releaseHook?'松开':g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
  document.querySelector('[data-dir=w] span').textContent=g.wall?'蹬墙':g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';

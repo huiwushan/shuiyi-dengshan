@@ -217,6 +217,15 @@ class MountainView{
     if(m%4===0)this.line(x,y-size*beam+6,x,y,'#39556899',4)
    }
   }
+  for(const gate of gates){
+   const d=gate.d-s;if(d<0||d>54)continue;
+   const [x,y]=at(gate.d);if(x<0||x>w||y<0||y>h)continue;
+   const secs=d/Math.max(g.speed,1),tight=secs-perfectWindow(gate.jump);
+   const col=tight>=0&&tight<=.105?'#fff':gate.jump?'#ff8a22':'#32ceff';
+   const gy=y-size*(gate.jump?.29:.91);
+   c.save();c.globalAlpha=.82;this.line(x,gy-size*.21,x,gy+size*.21,col,6);
+   if(d<29)this.sideCue(x,gy-size*.46,gate.jump,secs);c.restore()
+  }
   if(s>645&&s<806){
    const [L,B]=at(708),[R,T]=at(744);
    c.save();
@@ -277,7 +286,7 @@ class MountainView{
    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#fff5c5';c.shadowColor='#142233';c.shadowBlur=4;
    c.fillText('P'+p.id+' '+squad[p.r],0,-size-10);
    c.scale(way(p.d)*p.face,1);
-   paintRunner(c,{...g,runner:p.r,hook:null,step:p.step,wall:null,action:p.y?'w':'',flow:0,turn:0},0,0,size,0,p.y,p.duck);c.restore()
+   paintRunner(c,{...g,pose:null,socket:null,runner:p.r,hook:null,step:p.step,wall:null,action:p.y?'w':'',flow:0,turn:0},0,0,size,0,p.y,p.duck);c.restore()
   }
   if(g.best&&g.started&&g.time<g.best.time){
    const frames=g.best.frames,u=g.time*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
@@ -287,7 +296,7 @@ class MountainView{
     c.save();c.translate(X,Y-size*lift);
     const dir=a[5]?(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
     c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
-    paintRunner(c,{...g,fire:null,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
+    paintRunner(c,{...g,fire:null,pose:null,socket:null,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
     c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
     this.poly([[-5,-size-12],[5,-size-12],[0,-size-6]],'#8efffa');c.restore()
    }
@@ -299,7 +308,7 @@ class MountainView{
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
    c.save();c.font='bold 15px sans-serif';c.textAlign='center';
    c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
-   c.fillStyle='#ffeeae';c.fillText('蹬墙跳  '+g.wall.n+' / 3   ·   按 W 加快',w*.5,h*.24+2);c.restore();return
+   c.fillStyle='#ffeeae';c.fillText('蹬墙 '+(g.wall.n+1)+'/3  '+(g.wall.n%2?'← A':'D →')+' + 跳跃',w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
@@ -420,7 +429,12 @@ class MountainView{
    this.poly([[x,-edge],[x+unit*.16,-edge],[x+unit*.12,0],[x-unit*.04,0]],'#ffb728')
   }
   const r=g.hook;
-  if(r){
+  g.socket=null;
+  if(g.pose&&r&&!g.transfer&&!g.bump){
+   const X=px+(r.at-g.m)*scale;
+   g.socket=c.getTransform().transformPoint({x:X,y:0});
+   this.oval(X,0,7,7,r.flame?'#ff6728':'#95ffff')
+  }else if(r){
    const x=px+(r.at-g.m)*scale;
    const hx=px-r.sign*size*.28*Math.sin(r.angle),hy=size*(PIVOT-g.lift+.25*(1-Math.cos(r.angle)));
    const f=eased(r.age/.06),tx=hx+(x-hx)*f,ty=hy*(1-f);
@@ -454,6 +468,8 @@ class MountainView{
   const c=this.c,R=Math.max(15,Math.min(24,this.h*.032,this.w*.051)),s=HAZARDS[type].jump?1:-1;
   y=Math.max(this.h*.245,y);
   c.save();c.translate(clamp(R+3,x,this.w-R-3),y);
+  const windowTime=seconds-perfectWindow(s>0);
+  if(windowTime>=0&&windowTime<=.105){c.strokeStyle='white';c.lineWidth=4;c.beginPath();c.arc(0,0,R+5,0,Math.PI*2);c.stroke()}
   const ready=seconds<=.9;
   c.scale(R/16,R/16);if(!ready){c.scale(.84,.84);c.globalAlpha=.78}
   this.oval(0,1.6,18,18,'#0b1d22a1');this.oval(0,0,17,17,'#fff9da');
@@ -572,6 +588,13 @@ class MountainView{
     }
    }
    c.restore()
+  }
+  if(g.draft>0){
+   c.save();c.globalAlpha*=Math.min(1,g.draft*5);
+   for(let j=0;j<5;j++){
+    const u=(j-2)*h*.13,Y=y-h*air-h*.42+u;
+    this.line(x-h*.2*(1-back)+u*back,Y,x-h*(.7+.22*Math.cos(j*4))*(1-back)+u*back,Y+back*h*.51,'#76fff5',2.3)
+   }c.restore()
   }
   if(g.shield>0){
    c.save();c.globalAlpha*=Math.min(1,g.shield*2);

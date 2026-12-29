@@ -309,3 +309,5 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 .funGrid #track2{grid-column:1/-1;background:linear-gradient(115deg,#263569,#644181);color:white}.funGrid .raceHelp{line-height:1.55;color:#544634}
 
 @media(min-width:761px) and (min-height:571px){#teamBar{top:max(101px,13vh)}}
+
+#touchpad button.wallKey{background:#99410b;box-shadow:0 0 0 3px #ffe889}

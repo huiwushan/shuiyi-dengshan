@@ -47,7 +47,9 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[-r,d*.26],[-s,d*.92],[s*.2,d*.83],[-s*.48,d*.73],[0,d*.49]],'#1c1b1752',null);
   c.restore()
  }
- const legs=[-1,1].map((s,i)=>{
+ const pose=!g.wall&&!g.scene&&!g.transfer&&!g.bump&&g.pose;
+ if(pose)slide=pose.crouch;
+ const legs=pose?pose.legs:[-1,1].map((s,i)=>{
   const t=(phase+i*.5)%1;
   let a=gait([31,15,-12,-26,-7,27,59,51],t),b=gait([-5,-21,-31,-68,-104,-96,-48,3],t);
   const sprint=g.runBlend||0;
@@ -70,7 +72,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   return {s,a,b,k:41*Math.sin(a),z:41*Math.cos(a),f:41*Math.sin(a)+40*Math.sin(b),h:41*Math.cos(a)+40*Math.cos(b)}
  });
  let hip=-(Math.max(...legs.map(v=>v.h))+9+Math.max(0,-Math.cos(g.step*2-.5))*6);
- hip=lerp(hip,-78,jump);hip=lerp(hip,-18,slide);
+ hip=pose?pose.hip:lerp(lerp(hip,-78,jump),-18,slide);
  c.translate(0,hip);c.rotate(sin*(g.turn*.14+wave*.022));
 
  const accent=pal[4],t=g.step*.47+(g.idle||0),moving=1-(g.idle||0);
@@ -122,7 +124,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   }
   c.save();c.translate(...ankle);
   if(!back){
-   c.rotate((Math.max(0,-b-.26)-slide*.96)*cos);c.scale(.53+.47*cos,1);
+   c.rotate((pose?L.boot:Math.max(0,-b-.26)-slide*.96)*cos);c.scale(.53+.47*cos,1);
    path([[-6,-4],[5,-5],[9,-1],[18,2],[20,6],[16,9],[-6,9]],grad(-5,22,'#271b16','#60402a','#301f16'));
    path([[-6,7],[19,5],[18,9],[-6,10]],'#151a17',null);
   }else{
@@ -135,7 +137,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   c.restore()
  }
  if(!back){leg(legs[0]);leg(legs[1])}else{legs.slice().sort((a,b)=>b.f-a.f).forEach(leg)}
- const tilt=g.wall?-.19+.45*Math.sin(Math.PI*g.wall.u):g.hook?-.27*g.hook.angle:lerp(.19+jump*.08+(g.flow||0)*(.35-.25*g.lean||0),-1.04,slide);
+ const tilt=pose?pose.tilt:g.wall?-.19+.45*Math.sin(Math.PI*g.wall.u):g.hook?-.27*g.hook.angle:lerp(.19+jump*.08+(g.flow||0)*(.35-.25*g.lean||0),-1.04,slide);
  c.save();c.rotate(tilt*cos+(g.twist||0));
  if(g.shoulder)g.shoulder.point=c.getTransform().transformPoint({x:-10,y:-47});c.translate(0,slide*11*sin);
  if(team&&id<3){
@@ -153,10 +155,11 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  function drawArm(s){
   if(armor&&performing>=1)return;
   const far=s<0&&!back;
-  const swing=lerp(wave*(1-(g.idle||0)),-.93,jump)*(-s);
-  const a=lerp(-.36+swing*.94,-1.17+s*.25,slide);
-  const b=lerp(a+1.58,.65,slide);
-  const sh=[s*22*sin-cos,-46];
+  const drive=pose&&pose.arms[s>0?1:0];
+  const swing=drive?drive.swing:lerp(wave*(1-(g.idle||0)),-.93,jump)*(-s);
+  const a=drive?drive.a:lerp(-.36+swing*.94,-1.17+s*.25,slide);
+  const b=drive?drive.b:lerp(a+1.58,.65,slide);
+  const sh=[s*22*sin-cos+(drive?drive.shoulder*cos:0),-46];
   const el=[s*(30+6*swing)*sin+Math.sin(a)*29*cos,lerp(sh[1]+Math.cos(a)*29,-20-swing*8,yaw)];
   const fist=[s*(36+swing*7)*sin+(Math.sin(a)*29+Math.sin(b)*25)*cos,el[1]+lerp(Math.cos(b)*25,-9-swing*5,yaw)];
   if(g.reach&&!far){
@@ -180,7 +183,14 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const push=Math.sin(g.wall.u*Math.PI);
    el[0]=s*25;el[1]=-34-push*16;fist[0]=s*34;fist[1]=-56-push*19
   }
-  if(g.hook&&s===1){
+  if(pose&&s===1&&g.socket){
+   const tip=c.getTransform().inverse().transformPoint(g.socket);
+   const u=eased(g.motionPose.cord);
+   const end=[lerp(fist[0],tip.x,u),lerp(fist[1],tip.y,u)];
+   line([fist,end],g.hook?.flame?'#fe480c':'#102b49',10);
+   line([fist,end],g.hook?.flame?'#ffdc4a':'#8cffff',5);
+   line([fist,end],'#fff',2)
+  }else if(!pose&&g.hook&&s===1){
    const a=g.hook.angle;
    el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);
    fist[0]=-36*Math.sin(a);fist[1]=-46-46*Math.cos(a)
@@ -301,7 +311,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[-13,-59],[1,-56],[12,-57],[1,-54]],'#fff5bb80',null)
  }
  c.translate(sin*wave*1.7+2*cos,-73);
- c.rotate(-tilt*.86*cos+(g.nod||0));
+ c.rotate((-tilt*.86+(pose?pose.look:0))*cos+(g.nod||0));
  if(g.glance&&!back){
   c.translate(-5*g.glance,0);c.scale(g.glance>.5?-1:1,1);c.rotate(-.09*g.glance)
  }
