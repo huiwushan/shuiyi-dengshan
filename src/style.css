@@ -351,3 +351,11 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 .trackSwitch button{width:48px;color:white;background:#174c54}
 .funGrid .trackSwitch button{font-size:24px}
 .retryDrill{padding:8px 16px;border-radius:10px;margin-bottom:10px}
+
+.career{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;padding:13px;color:#fff6de;border-radius:13px;background:linear-gradient(145deg,#12364a,#115852);margin:10px 0 16px;font-size:13px}
+.career select{background:#fff2da;border:0;padding:7px 2px;border-radius:6px;width:100%;font-weight:bold}
+.career progress,.career small,.career div{grid-column:1/-1;width:100%}
+.career small{font-size:12px}.career progress{height:7px;accent-color:#ffcb60}
+.career div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff24;padding-top:6px}
+.career button{padding:6px 12px;border-radius:9px;font-size:13px;background:#ffcf79;color:#472d14}
+.career button:disabled{background:#d8e7e4;color:#36544c}

@@ -88,7 +88,7 @@ const Crisis=(()=>{
   if(state==='playing'&&g.drill===5&&g.m>=200){result(true);return}
   if(state!=='playing'||g.practice||g.online||g.survival)return;
   const d=lapAt(g.m);
-  if(g.eventPlan===3&&g.wall){
+  if(g.eventPlan===3&&g.wall&&!g.wall.zone){
    if(!g.event)begin(3);
    g.eventPlan=0
   }
@@ -97,6 +97,7 @@ const Crisis=(()=>{
    if(g.event?.kind===4)g.eventPlan=0
   }
   const e=g.event;if(!e)return;
+  if(g.wall?.zone)return;
   e.age+=dt;
   if(e.kind===3){
    if(!g.wall){win();return}
@@ -105,7 +106,7 @@ const Crisis=(()=>{
   }else if(e.kind===4){
    const moved=g.m-e.start;
    if(moved>=e.distance){win();return}
-   e.front=-18+Math.max(0,e.age-1.2)*e.v*1.38;
+   e.front=-18+Math.max(0,e.age-1.2)*e.v*(g.port?1.27:1.38);
    if(e.front>=moved)lose(4)
   }
  }

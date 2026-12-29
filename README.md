@@ -1,6 +1,8 @@
-# 阳阳快跑 · V3.7
+# 阳阳快跑 · V3.8
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=370) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=370#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=380) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=380#tracks)
+
+V3.8 恢复云港分段吊轨。长按钩索自动等待下一段横梁，在捷径入口前主动松钩切入高线。精准松钩可连击五次。空中碰拳保留挂点和速度。单圈完赛奖励 12 金币和一枚地图奖章，角色每跑 500 米升一级。商店使用本机游戏金币购买外观，不含真实支付。
 
 娱乐模式只保留单圈竞速和五人接力。经典追逐沿用选角，危机失败后可以单独重练。竖版每段 360 米，成对出现障碍，横版每跳重新按 W 配合 D 或 A，手机按方向和跳跃。飞行途中可预按下一跳，松开后触墙自动执行一次。固定路线便于重复练习，最快用时独立保存在本机，金币和里程均不计入正式成绩。
 

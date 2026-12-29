@@ -17,7 +17,7 @@ class MountainView{
   ctx.putImageData(pixels,0,0);this.grit=this.c.createPattern(grit,'repeat');
  }
  resize(){
-  const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3200000/(innerWidth*innerHeight)));
+  const d=Math.min(Math.max(1.5,window.devicePixelRatio||1),3,Math.sqrt(4200000/(innerWidth*innerHeight)));
   this.w=innerWidth;this.h=innerHeight;
   this.canvas.width=Math.round(innerWidth*d);this.canvas.height=Math.round(innerHeight*d);
   this.c.setTransform(d,0,0,d,0,0);this.c.lineJoin='round';this.c.lineCap='round'
@@ -152,7 +152,10 @@ class MountainView{
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
   const towerCam=eased((s-683)/22)-eased((s-744)/20);
-  const px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
+  const zone=Routes.lifts().find(z=>s>z.a-17&&s<z.b+17);
+  const focus=zone?eased((s-zone.a+17)/17)-eased((s-zone.b)/17):0;
+  let px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
+  if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*6)*scale-px)*focus;
   const inTower=eased((s-683)/22)-eased((s-744)/20);
   const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
@@ -190,8 +193,9 @@ class MountainView{
    c.fillText(way(m)>0?name+'  →':'←  '+name,0,6);c.restore()
   }
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
+  Routes.scenery(this,at,s,size);
   for(let m=0;m<LAP;m++){
-   if(m>=708&&m<744)continue;
+   if(m>=708&&m<744||Routes.lifts().some(z=>m>=z.a&&m<z.b))continue;
    if(g.event?.kind===4&&m>=260&&m<lapAt(g.event.start)+g.event.front/STRETCH)continue;
    const [x,y]=at(m),[X,Y]=at(m+1);
    if(x< -scale*2||x>w+scale*2||y< -size*2||y>h+size*3)continue;
@@ -201,7 +205,11 @@ class MountainView{
    this.line(x,y,X,Y,'#182631',10);
    this.line(x,y,X,Y,m>=240&&m<720?'#6aebed':'#ffcd72',4);
    this.line(x,y+10,X,Y+10,'#688494',2);
-   if(m%4===0){
+   if(g.port&&Routes.deck(m)>0){
+    const bottom=y+size*1.26;
+    this.poly([[x-sign,y+12],[X+sign,Y+12],[X+sign,Y+size*1.26],[x-sign,bottom]],Math.floor(m/7)%2?'#a24c32':'#226385');
+    this.line(x,y+16,x,bottom-3,'#132d4199',3);this.line(x+sign*2,y+16,x+sign*2,bottom-3,'#ffecd444',2)
+   }else if(m%4===0){
     this.line(x,y+13,x,y+size*1.45,'#070f1b',5);
     this.line(x,y+15,x+sign*scale*3.6,y+size,'#72869155',5)
    }
@@ -221,7 +229,7 @@ class MountainView{
   for(const gate of gates){
    const d=gate.d-s;if(d<0||d>54)continue;
    const [x,y]=at(gate.d);if(x<0||x>w||y<0||y>h)continue;
-   const secs=d/Math.max(g.speed,1),tight=secs-perfectWindow(gate.jump);
+   const secs=d*STRETCH/Math.max(g.speed,1),tight=secs-perfectWindow(gate.jump);
    const col=tight>=0&&tight<=.105?'#fff':gate.jump?'#ff8a22':'#32ceff';
    const gy=y-size*(gate.jump?.29:.91);
    c.save();c.globalAlpha=.82;this.line(x,gy-size*.21,x,gy+size*.21,col,6);
@@ -295,7 +303,7 @@ class MountainView{
    const d=read(0),[X,Y]=at(d),lift=read(1);
    if(Math.abs(d-s)<60){
     c.save();c.translate(X,Y-size*lift);
-    const dir=a[5]?(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
+    const dir=a[5]?(Routes.lifts().find(z=>d>=z.a&&d<z.b)?.dir||1)*(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
     c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
     paintRunner(c,{...g,fire:null,pose:null,socket:null,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
     c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
@@ -308,7 +316,7 @@ class MountainView{
    if(g.shield>0||g.power?.guard){
     this.oval(px,floor-size*.48,size*.69,size*.69,'#69fff437');c.strokeStyle='#aafffb';c.lineWidth=2;c.stroke()
    }
-   const face=g.wall.n%2?-1:1;
+   const face=wallDirection(g.wall.n);
    // Turn the hips just before contact so a buffered launch has no facing snap.
    const turnIn=eased((g.wall.u-.76)/.24);
    c.translate(px,floor);c.scale(face*(turnIn<.5?1:-1)*(1-.29*Math.sin(Math.PI*turnIn)),1);
@@ -316,13 +324,13 @@ class MountainView{
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
    c.save();c.font='bold 15px sans-serif';c.textAlign='center';
    c.fillStyle='#071d30eb';c.beginPath();c.roundRect(w*.5-117,h*.24-21,234,36,12);c.fill();
-   const next=Math.min(g.tower-1,g.wall.n+Number(g.wall.moving));
-   const ready=g.wall.queued,exit=g.wall.moving&&g.wall.n+1===g.tower;
+   const next=Math.min(wallCount()-1,g.wall.n+Number(g.wall.moving));
+   const ready=g.wall.queued,exit=g.wall.moving&&g.wall.n+1===wallCount();
    c.fillStyle=ready?'#80ffcf':'#ffeeae';
-   c.fillText(exit?'即将出塔':(ready?'已预按  ':g.wall.moving?'提前按  ':'蹬墙  ')+(next%2?'W + A ←':'W + D →')+'  '+(next+1)+'/'+g.tower,w*.5,h*.24+2);c.restore();return
+   c.fillText(exit?'即将出塔':(ready?'已预按  ':g.wall.moving?'提前按  ':'蹬墙  ')+(wallDirection(next)<0?'W + A ←':'W + D →')+'  '+(next+1)+'/'+wallCount(),w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
-  if(s<685||s>760||g.hook)this.ceiling(g,px,floor,size,scale);
+  this.ceiling(g,px,floor,size,scale);
   if(dir===1)this.slipstream(g,px,floor,size,scale);
   const lock=g.bump?eased(g.bump.age/.5)-eased((g.bump.age-1.2)/.52):g.transfer?.capture?eased(g.transfer.age/.94)-eased((g.transfer.age-4.16)/1.84):0;
   let pitch=0;
@@ -422,44 +430,7 @@ class MountainView{
   c.restore()
  }
  ceiling(g,px,ground,size,scale){
-  if(g.cam>.21)return;
-  const c=this.c,W=this.w,y=ground-size*(PIVOT+1.02),unit=scale*3.6;
-  const depth=Math.min(size*.39,this.h*.068),edge=clamp(4,size*.06,10);
-  c.save();c.globalAlpha=1-eased(g.cam/.21);
-  c.translate(0,y);
-  const brick=this.gradient(-depth,0,'#435277','#2a4267','#142e4d');
-  c.fillStyle=brick;c.fillRect(0,-depth,W,depth);
-  for(let x=px-(g.m*scale)%unit-unit*12;x<W*2+unit;x+=unit){
-   this.poly([[x,-depth],[x+unit*.98,-depth],[x+unit*.91,-edge],[x+unit*.06,-edge]],brick);
-   this.line(x,-depth,x+unit*.06,-edge,'#132743',2);
-   this.line(x,-depth,x+unit,-depth,'#90b0bd',3);
-   this.line(x+unit*.11,-depth*.76,x+unit*.53,-depth*.76,'#71829a',2);
-   for(const k of [.14,.87])this.oval(x+unit*k,-depth*.48,2,2,'#adc0d5');
-   c.fillStyle='#d5faff';c.fillRect(x,-edge,unit+1,edge);
-   c.fillStyle='#47ccdc';c.fillRect(x,0,unit+1,2);
-   this.poly([[x,-edge],[x+unit*.16,-edge],[x+unit*.12,0],[x-unit*.04,0]],'#ffb728')
-  }
-  const r=g.hook;
-  g.socket=null;
-  if(g.pose&&r&&!g.transfer&&!g.bump){
-   const X=px+(r.at-g.m)*scale;
-   g.socket=c.getTransform().transformPoint({x:X,y:0});
-   this.oval(X,0,7,7,r.flame?'#ff6728':'#95ffff')
-  }else if(r){
-   const x=px+(r.at-g.m)*scale;
-   const hx=px-r.sign*size*.28*Math.sin(r.angle),hy=size*(PIVOT-g.lift+.25*(1-Math.cos(r.angle)));
-   const f=eased(r.age/.06),tx=hx+(x-hx)*f,ty=hy*(1-f);
-   c.lineCap='round';
-   if(r.flame)this.line(hx,hy,tx,ty,'#ff41189c',12);
-   this.line(hx,hy,tx,ty,r.flame?'#ff7b0a':'#17304c',5);
-   this.line(hx,hy,tx,ty,'#fff7b6',2.6);
-   this.oval(tx,ty,9,9,'#263853');this.oval(tx,ty,6,6,'#ffc42c');this.oval(tx,ty,2.7,2.7,'#ffffee');
-   for(let i=0;i<6&&r.age<.22;i++){
-    let d=(r.age-.05)*size*1.7;
-    this.oval(x+Math.cos(i*.61)*d,Math.sin(i*.61)*d,2,2,'#ffed97')
-   }
-  }
-  c.restore()
+  Routes.roof(this,px,ground,size,scale)
  }
  sideCue(x,y,jump,seconds){
   const c=this.c,ready=seconds<.92,fs=clamp(14,this.w*.029,19);
@@ -475,7 +446,7 @@ class MountainView{
   c.restore()
  }
  marker(x,y,type,seconds,hit){
-  if(seconds>.93||seconds<.015)return;
+  if(seconds>1.12||seconds<.015)return;
   const c=this.c,R=Math.max(15,Math.min(24,this.h*.032,this.w*.051)),s=HAZARDS[type].jump?1:-1;
   y=Math.max(this.h*.245,y);
   c.save();c.translate(clamp(R+3,x,this.w-R-3),y);
@@ -490,6 +461,51 @@ class MountainView{
    c.lineWidth=2.3;c.strokeStyle='#ffe192';c.beginPath();c.arc(0,0,19,-Math.PI/2,Math.PI*2*(seconds/.9)-Math.PI/2);c.stroke()
   }
   c.restore()
+ }
+ // Build near-field materials once. Geometry and impact bounds stay in CSS pixels.
+ detail(type,def){
+  const cache=this.nearTextures??=new Map();
+  if(cache.has(type))return cache.get(type);
+  if(cache.size>=5)cache.delete(cache.keys().next().value);
+  const tex=document.createElement('canvas'),[,,w,h]=def.crop;
+  tex.width=w*2;tex.height=h*2;
+  const c=tex.getContext('2d');c.imageSmoothingQuality='high';
+  c.drawImage(this.hazards,...def.crop,0,0,tex.width,tex.height);
+  c.scale(tex.width,tex.height);c.globalCompositeOperation='source-atop';
+  function line(x,y,X,Y,color,thick=.004){
+   c.strokeStyle=color;c.lineWidth=thick;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+  }
+  function bolt(x,y){
+   for(const [r,col] of [[.014,'#251609'],[.011,'#ccc3af'],[.007,'#544b43']]){
+    c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+   }
+   line(x-.005,y+.004,x+.005,y-.004,'#ede1c8')
+  }
+  if(type==='C'){
+   for(const x of [.105,.88])for(const y of [.235,.85])bolt(x,y);
+   for(let j=0;j<28;j++){const x=.18+rnd(j)*.62,y=.31+rnd(j+9)*.4;line(x,y,x+.003,y+.06,'#ffe1ae40',.002)}
+  }else if(type==='D'||type==='E'){
+   for(const x of (type==='D'?[.25,.75]:[.5])){
+    for(const y of (type==='D'?[.10,.37,.675]:[.22,.34,.46,.58,.7,.82])){
+     c.strokeStyle='#ffefd67a';c.lineWidth=.004;c.beginPath();c.ellipse(x,y,type==='D'?.226:.364,.05,0,0,Math.PI);c.stroke()
+    }
+   }
+  }else if(type==='P'||type==='T'){
+   for(const x of [.067,.93])for(const y of [.145,.304,.94])bolt(x,y);
+   line(.13,.139,.864,.139,'#fffbea8c',.006)
+  }else if(type==='H'){
+   for(const x of [.133,.83])bolt(x,.737);
+   line(.15,.207,.835,.207,'#fffbe588',.008)
+  }else if(type==='L'){
+   for(const [x,y] of [[.16,.73],[.22,.48],[.18,.22]])for(let j=1;j<=4;j++){
+    c.strokeStyle='#5129088a';c.lineWidth=.003;c.beginPath();c.ellipse(x,y,.009*j,.018*j,.1,0,7);c.stroke()
+   }
+  }
+  for(let j=1;j<=650;j++){
+   const x=rnd(j*13),y=rnd(j*17);
+   line(x,y,x+.007*rnd(j),y+.005*Math.sin(j),j%2?'#ffffe92b':'#180e0e30',.002)
+  }
+  cache.set(type,tex);return tex
  }
  obstacle(type,x,y,wide,high,t,sec,flip){
   const c=this.c,def=HAZARDS[type];
@@ -512,7 +528,9 @@ class MountainView{
    if(sec>.59&&sec<1.02)for(let i=0;i<9;i++)this.oval((rnd(i)-.5)*wide*1.18,-high*rnd(i*5)*.17,high*.06,high*.04,'#ffefc588')
   }
   if(flip)c.scale(-1,1);
-  c.drawImage(this.hazards,...def.crop,-width*.5,-height,width,height);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  if(width>58)c.drawImage(this.detail(type,def),-width*.5,-height,width,height);
+  else c.drawImage(this.hazards,...def.crop,-width*.5,-height,width,height);
   c.restore()
  }
  bumpActors(g,x,y,h,back){
@@ -522,7 +540,13 @@ class MountainView{
   const H=h+(Math.min(this.w*.32,this.h*.34)-h)*close*(reduceMotion.matches?.32:1);
   const screen=c.getTransform().inverse().transformPoint({x:this.c.canvas.width/2,y:this.c.canvas.height*.7});
   const mid=x+(screen.x-x)*close,feet=y-h*g.lift*(1-.24*back);
-  const Y=feet+(screen.y-feet)*close,dx=H*(.42-.055*reach);
+  const Y=feet+(screen.y-feet)*close*(g.bump.air?.23:1),dx=H*(.42-.055*reach);
+  if(g.bump.air&&g.hook&&g.socket){
+   const pin=c.getTransform().inverse().transformPoint(g.socket);
+   const hand=mid+dx*(2*r(.71,.85)-1)*(1-reach);
+   this.line(pin.x,pin.y,hand,Y-H*.77,'#102b49',5);
+   this.line(pin.x,pin.y,hand,Y-H*.77,Career.rope(g),2.6)
+  }
   const worldMatrix=c.getTransform();const contact=sign=>worldMatrix.transformPoint({x:mid+sign*H*.041,y:Y-H*.76});
   const actor=(id,X,dir,yaw,alpha,step)=>{
    if(alpha<=0)return;
@@ -1217,14 +1241,14 @@ class MountainView{
    const d=row.m-g.m,{x,y,u,k}=project(d,g.lane),type=row.slots[g.lane+1];
    if(type!=='.'){
     let guide=y-size*k*(HAZARDS[type].jump?.63:1.12)-h*.04;
-    if(q>.5)guide=Math.min(top.y-size-h*.05,guide);
+    if(q>.5)guide=Math.min(top.y-size*(1.18+g.lift)-h*.055,guide);
     const seconds=(d-1.2)/g.speed;
     if(g.onDeck)return;
     if(q<.02&&seconds>0&&seconds<1.8&&(!g.hook||!HAZARDS[type].jump)&&g.action!==(HAZARDS[type].jump?'w':'s')){
      const jump=HAZARDS[type].jump;
      const lift=jump?.96:1.25;
      this.sideCue(x,y-size*lift-((jump&&size>=115)?0:18),jump,seconds)
-    }else if(q>=.02)this.marker(x,guide,type,seconds)
+    }else if(q>=.02&&!(row.pair&&row.pair===g.clearedPair&&g.clearedLane===g.lane))this.marker(x,guide,type,seconds)
    }
   }
  }

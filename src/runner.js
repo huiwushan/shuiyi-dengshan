@@ -178,6 +178,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    el[0]=lerp(el[0],s===1?-14:21,g.brace);el[1]=lerp(el[1],-19,g.brace);
    fist[0]=lerp(fist[0],s===1?-31:36,g.brace);fist[1]=lerp(fist[1],1,g.brace)
   }
+  Career.pose(g,s,el,fist);
   if(g.reach&&!far){
    el[0]=lerp(el[0],30,g.reach);el[1]=lerp(el[1],-39,g.reach);
    fist[0]=lerp(fist[0],61,g.reach);fist[1]=lerp(fist[1],-48,g.reach)
@@ -214,7 +215,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const u=eased(g.motionPose.cord);
    const end=[lerp(fist[0],tip.x,u),lerp(fist[1],tip.y,u)];
    line([fist,end],g.hook?.flame?'#fe480c':'#102b49',10);
-   line([fist,end],g.hook?.flame?'#ffdc4a':'#8cffff',5);
+   line([fist,end],g.hook?.flame?'#ffdc4a':Career.rope(g),5);
    line([fist,end],'#fff',2)
   }else if(!pose&&g.hook&&s===1){
    const a=g.hook.angle;

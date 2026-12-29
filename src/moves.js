@@ -14,21 +14,23 @@ function cameraAt(mode,m){
 }
 function sideAt(m){return cameraAt(g.mode,m)===0}
 // Distances on the trail are metres, vertical units are runner heights.
-const ROPE_SCALE=.235, PIVOT=3.52, MAX_LIFT=3.1;
+const ROPE_SCALE=.235, MAX_LIFT=3.1;
 function resetMotion(){
  Object.assign(g,{flow:0,lean:0,rise:0,chain:0,streak:0,trace:[],lift:0,jumpQueued:false,vy:0,dives:false,jumps:0,hook:null,carry:0,bonusFlash:0,hop:0,land:0,duck:0});
 }
 function attach(power=false){
  if(!power&&(g.hookDelay>0||g.wall||lapAt(g.m)>=695&&lapAt(g.m)<744))return;
  if(g.scene||g.cam>.001||g.hook||g.recoil>0)return;
- const dy=PIVOT-g.lift,dx=clamp(.76,dy,2.91);
+ if(g.express)return;
+ const socket=Routes.socket();if(!socket)return;
+ const dy=socket.h-g.lift,dx=(socket.at-g.m)*ROPE_SCALE;
  const angle=-Math.atan2(dx,dy),length=Math.hypot(dx,dy);
  const sign=g.facing||1;
  const tangent=sign*g.speed*ROPE_SCALE*Math.cos(angle)+g.vy*Math.sin(angle);
  // Project incoming velocity onto the tangent. Falling into the swing carries extra speed.
  const v=clamp(4.7,Math.max(tangent,rollingSpeed(g.m)*ROPE_SCALE*1.6),7.9);
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
- g.jumpQueued=false;g.hook={sign,at:g.m+sign*dx/ROPE_SCALE,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
+ g.jumpQueued=false;g.hook={sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
  sound(610,.12,'sine',.045,1110)
 }
@@ -36,7 +38,7 @@ function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
  const perfect=manual&&r.angle>.21&&r.angle<.76;
- if(perfect)stamp(1,'精准松钩');
+ if(perfect){g.signature=.45;stamp(1,'精准松钩')}
  const linking=!manual&&g.hookHeld&&g.cam===0;
  g.hookDelay=g.power?.id===3?.035:perfect?.055:manual?.11:.09;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
@@ -47,6 +49,7 @@ function detach(manual=false){
   if(g.runner===0){g.boost=Math.max(g.boost,1.8);earnHeat(12)}g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
   notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
  }
+ if(manual)Routes.release(r.angle,perfect);
  g.hop=.18
 }
 function advance(dt,pace){
@@ -68,7 +71,7 @@ function advance(dt,pace){
  r.length=radius;
  const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
  g.speed=r.sign*Math.max(0,r.sign*(next-g.m)/dt);
- g.lift=Math.max(0,PIVOT-radius*Math.cos(r.angle));
+ g.lift=Math.max(0,r.pivot-radius*Math.cos(r.angle));
  if(r.angle>=(g.hookHeld?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
 function motion(dt){
@@ -122,12 +125,12 @@ function showTricks(){
  for(const [i,k] of ['a','d'].entries()){
   const btn=document.querySelector('[data-dir='+k+']');
   btn.lastElementChild.textContent=wall?['向左','向右'][i]:side?['减速','加速'][i]:['左移','右移'][i];
-  btn.classList.toggle('wallKey',!!wall&&i===1-(wall.n+Number(wall.moving))%2)
+  btn.classList.toggle('wallKey',!!wall&&(i?1:-1)===wallDirection(wall.n+Number(wall.moving)))
  }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';
  b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&g.hook.angle>.21&&g.hook.angle<.76);
- b.lastElementChild.textContent=swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
  document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'蹬墙'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
