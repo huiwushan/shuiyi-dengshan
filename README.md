@@ -1,6 +1,8 @@
-# 阳阳快跑 · V3.4
+# 阳阳快跑 · V3.5
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=340) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=340#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=350) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=350#tracks)
+
+娱乐模式里的危机特训可单练竖版追击、七跳高塔、道路解体、五人接力和宝石倒计时。固定路线便于重复练习，最快用时独立保存在本机，金币和里程均不计入正式成绩。
 
 首页开始追逐，或进入娱乐模式选择五人接力与单圈竞速。三条横版环线均为 960 米，个人最佳和幽灵按赛道保存在本机。无尽追逐与接力随机轮换三条赛道，每组三条不重复。云港沿用队友创作的城市天际线、港桥、吊机与高架轮廓，已适配主版的跑动、换人、印章和技能系统。旧云港网址会跳回选角，原独立玩法的本地记录不会转换为新赛道成绩。
 

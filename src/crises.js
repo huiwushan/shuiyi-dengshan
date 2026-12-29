@@ -3,6 +3,47 @@
 const Crisis=(()=>{
  const names={2:'目标逃脱',3:'高塔崩塌',4:'世界解体',5:'全员阵亡',7:'力量宝石引爆'};
  const panel=document.getElementById('crisis'),fill=panel.querySelector('i'),title=panel.querySelector('b'),hint=panel.querySelector('span');
+ const drills={
+  2:['紧追不舍','竖版躲障追击 9 秒，别落后 27 米。'],
+  3:['高塔崩塌','七次蹬墙。按住对面方向再跳，左右交替。'],
+  4:['世界解体','长按钩索连荡，冲出 157 米断裂带。'],
+  5:['全队生存','五人接力跑完 200 米，撞击后队友自动接棒。'],
+  7:['宝石倒计时','9 秒内追上灭霸。长按钩索，配合技能加速。']
+ };
+ function menu(){
+  home();
+  const best=scores.drills||{};
+  dialog('shop','危机特训','已通过 '+Object.keys(drills).filter(k=>best[k]).length+' / 5 · 成绩仅保存在本机',true,[['返回娱乐模式',selectRace,'teal']]);
+  const list=document.createElement('div');list.className='drillList';
+  for(const [id,[name,guide]] of Object.entries(drills)){
+   const b=document.createElement('button');b.dataset.drill=id;
+   b.innerHTML='<b>'+name+'</b><em>'+(best[id]?'✓ '+best[id].toFixed(2)+' 秒':'开始 ›')+'</em><span>'+guide+'</span>';
+   b.onclick=()=>start('drill',Number(id));list.append(b)
+  }
+  $('body').append(list)
+ }
+ function setup(k){
+  g.drill=k;g.seed=35005;g.currentCourse=0;g.routeLap=0;chooseCourse(0);g.tower=7;
+  g.eventPlan=k;g.survival=k===5;g.breakAt=314;
+  const vertical=k===5||k===2;g.m=vertical?0:LEG+30+(k===3?684:k===4?300:28);
+  g.origin=g.m;g.cam=vertical?1:0;g.drive=g.speed=rollingSpeed(g.m);
+  g.nextM=g.m+24;g.nextBolt=g.m+68;g.prevM=g.m;
+  if(k===7){nextRecording();g.portrait=g.previous=0;g.runner=undefined}
+  if(k===2||k===7){g.chaseLead=newLead(g.portrait);g.chaseLead.rolled=true;begin(k)}
+ }
+ function result(ok){
+  if(state==='trained')return;
+  state='trained';held.clear();g.hookHeld=false;panel.hidden=true;syncScore();
+  const k=g.drill,[name,guide]=drills[k],time=Number(g.time.toFixed(2));
+  const best=scores.drills??={},record=ok&&(!best[k]||time<best[k]);
+  if(record){best[k]=time;save()}
+  dialog('trained',ok?'脱险成功':g.loss||'特训失败',name+' · '+(record?'个人新纪录':'危机特训'),false,
+   [['特训列表',menu,'soft'],['再练一次',()=>start('drill',k),'red']]);
+  const stats=document.createElement('div');stats.className='stats';
+  stats.innerHTML='<div>本次用时<b>'+time.toFixed(2)+' 秒</b></div><div>最快通过<b>'+(best[k]?best[k].toFixed(2)+' 秒':'—')+'</b></div><div>完成项目<b>'+Object.keys(drills).filter(i=>best[i]).length+' / 5</b></div>';
+  const tip=document.createElement('p');tip.textContent=ok?(k===5?'剩余 '+(5-g.dead.size)+' 名跑者。':'已通过本项特训。')+'特训金币不计入钱包。':guide;
+  $('body').append(stats,tip)
+ }
  function plan(){
   g.dead??=new Set();
   if(g.practice||g.online||g.survival)return;
@@ -22,7 +63,7 @@ const Crisis=(()=>{
   if(kind===3){e.duration=g.tower*1.36+1.7;e.front=-1}
   if(kind===4){e.distance=157;e.front=-18}
   if(kind===2||kind===7){
-   e.gap=kind===7?20:13;e.duration=9;
+   e.gap=kind===7?(g.drill?62:20):13;e.duration=9;
    e.vertical=g.cam>.5;
   }
   sound(kind===7?180:260,.22,'triangle',.048,95);noticeT=0;$('notice').style.opacity=0
@@ -37,6 +78,7 @@ const Crisis=(()=>{
  }
  function win(){
   g.event=null;
+  if(g.drill){result(true);return}
   sound(630,.17,'sine',.044,1190);notify('脱险 · 继续前进',1.1)
  }
  function lose(kind){
@@ -55,6 +97,7 @@ const Crisis=(()=>{
   return true
  }
  function tick(dt){
+  if(state==='playing'&&g.drill===5&&g.m>=200){result(true);return}
   if(state!=='playing'||g.practice||g.online||g.survival)return;
   const d=lapAt(g.m);
   if(g.eventPlan===3&&g.wall){
@@ -91,7 +134,7 @@ const Crisis=(()=>{
    if(e.gap<=0||e.age>=e.duration){win();return false}
   }else{
    e.gap=Math.max(0,e.gap-dt*(extra+run*(g.cam>.5?.105:.062)));
-   a.p=clamp(.045,1-e.gap/25,1)*eased(e.age/.8);
+   a.p=clamp(.045,1-e.gap/(g.drill?74:25),1)*eased(e.age/.8);
    if(e.gap<=0){a.p=1;win();return false}
    if(e.age>=e.duration){lose(7);return true}
   }
@@ -105,7 +148,7 @@ const Crisis=(()=>{
   if(!e&&!g.survival)return null;
   let main,sub,ratio;
   if(g.survival){
-   main='全队生存 · '+(5-g.dead.size)+' / 5';sub='碰撞出局，队友接棒';ratio=1-g.dead.size/5
+   main='全队生存 · '+(5-g.dead.size)+' / 5';sub=g.drill?'还剩 '+Math.max(0,Math.ceil(200-g.m))+' 米 · 碰撞换人':'碰撞出局，队友接棒';ratio=1-g.dead.size/5
   }else if(e.kind===3){
    const left=Math.max(0,(g.wall.n+g.wall.u+.25-e.front)*1.36);
    main='高塔崩塌 · 余量 '+left.toFixed(1)+' 秒';sub='连续蹬墙，别让碎石追上';ratio=left/2.1
@@ -165,6 +208,6 @@ const Crisis=(()=>{
   }
   c.textAlign='center';c.font='900 '+Math.min(42,w*.084)+'px sans-serif';c.fillStyle='#ffde93';c.fillText(g.loss,0,0);c.restore()
  }
- return {plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
+ return {menu,setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
 })();
 

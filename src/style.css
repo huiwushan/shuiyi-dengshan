@@ -346,3 +346,12 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 @media(max-width:550px) and (max-height:570px){
  #crisis:has(+ #teamBar:not([hidden])){top:114px;left:50%}
 }
+
+#drillRun{grid-column:1/-1;background:linear-gradient(105deg,#163955,#126962);color:#ffedc7}
+.drillList{display:grid;gap:8px;margin:10px 0}
+.drillList button{display:grid;grid-template-columns:1fr auto;gap:4px;text-align:left;color:#fff9eb;background:linear-gradient(118deg,#13354d,#1b585c);padding:11px 16px;border-radius:12px;box-shadow:none}
+.drillList button:nth-child(3){background:linear-gradient(118deg,#493024,#853e26)}
+.drillList button:last-child{background:linear-gradient(118deg,#282146,#563670)}
+.drillList em{color:#ffdc92;font:700 14px sans-serif}
+.drillList span{grid-column:1/-1;font:13px/1.45 sans-serif;color:#e1efee}
+.retryDrill{padding:8px 16px;border-radius:10px;margin-bottom:10px}
