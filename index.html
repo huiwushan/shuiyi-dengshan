@@ -3923,6 +3923,12 @@ function selectRace(){
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};
+ if(['a','d'].includes(b.dataset.dir))b.onpointermove=e=>{
+  if(state!=='playing'||!g.wall||!held.has(e.pointerId)||!b.hasPointerCapture(e.pointerId))return;
+  const pad=b.parentElement.getBoundingClientRect(),dx=e.clientX-pad.left-pad.width/2;
+  if(Math.abs(dx)<4||Math.sign(dx)===held.get(e.pointerId))return;
+  const dir=dx<0?'a':'d';steer(e.pointerId,dir);action(dir)
+ };
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>releaseDir(e.pointerId);b.onclick=e=>{if(e.detail===0)action(b.dataset.dir)}});
 bindHook();
 window.addEventListener('keydown',e=>{
