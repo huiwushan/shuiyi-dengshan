@@ -37,7 +37,7 @@ const Duel=(()=>{
  function finish(){
   if(!pc||myTime==null||theirTime==null)return;
   const msg=Math.abs(myTime-theirTime)<.01?'平局':myTime<theirTime?'你赢了':'对手获胜';
-  over(msg+' · 你 '+myTime.toFixed(2)+' 秒 · 对手 '+theirTime.toFixed(2)+' 秒');Momentum.report()
+  over(msg+' · 你 '+myTime.toFixed(2)+' 秒 · 对手 '+theirTime.toFixed(2)+' 秒');Momentum.report();Season.earn();Studio.add()
  }
  function begin(delay){
   if(started||peerIndex==null)return;

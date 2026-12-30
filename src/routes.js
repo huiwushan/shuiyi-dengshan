@@ -13,6 +13,7 @@ const Routes=(()=>{
   [[146,186,'跨线桥'],[376,428,'上层匝道'],[779,824,'高架快线'],[318,356,'地铁天井',1],[634,679,'跨江快轨',1]],
   [[60,113,'吊装通道'],[381,425,'吊车横梁'],[807,847,'港区吊轨'],[196,230,'跨海索桥',1],[465,518,'吊臂飞渡',1],[641,687,'灯塔航线',1],[899,945,'离港快线',1]]
  ];
+ Realms.extend(beams,shafts,lanes);
  const decks=[[186,209],[472,501],[751,785],[879,917]];
  const lifts=()=>shafts[g.track];
  function shape(d,x,y){
@@ -36,9 +37,9 @@ const Routes=(()=>{
  function socket(){
   const d=lapAt(g.m);
   for(const offset of [10,8,12,6,4]){
-   const at=g.m+offset,m=lapAt(at),beam=beamAt(m);
+   let at=g.m+offset;const m=lapAt(at),beam=beamAt(m);
    if(!beam||d<0||Math.abs(d-m)>11||way(m)!==way(d)||beam.h-g.lift<.48)continue;
-   return {at,h:beam.h}
+   const wave=g.track===4?.46*Math.sin(g.time*2.1+beam.a):0;return {at,h:beam.h+wave,tree:g.track===4?beam:null}
   }
  }
  function deck(d){
@@ -53,7 +54,7 @@ const Routes=(()=>{
    g.combo=g.time<(g.comboUntil||0)?Math.min(5,(g.combo||0)+1):1;
    g.comboUntil=g.time+3.2;
    g.carry=Math.min(42,g.carry+1.45*(g.combo-1));
-   if(g.combo>1)notify('精准松钩 × '+g.combo+' · 惯性加速',.85)
+   if(g.combo===3){g.overdrive=g.time+1.8;g.carry=46;notify('超级松钩 · 超速 1.8 秒',1.1)}else if(g.combo>1)notify('精准松钩 × '+g.combo+' · 惯性加速',.85)
   }else g.combo=0;
   const entry=lanes[g.track].find(([a])=>d>=a-15&&d<=a+3);
   if(entry&&(perfect||angle>.04&&!entry[3])&&g.lift>.6){
@@ -80,7 +81,7 @@ const Routes=(()=>{
   }else g.downhill=0
  }
  function scenery(v,at,s,size){
-  const c=v.c;c.save();
+  const c=v.c;c.save();Realms.marks(v,at,s,size);
   for(const w of lifts()){
    if(Math.abs(s-w.a)>52)continue;
    const [x,y]=at(w.a),[xx,yy]=at(w.b);
@@ -145,7 +146,7 @@ const Routes=(()=>{
   c.save();c.globalAlpha*=1-eased(g.cam/.02);
   for(const b of beams[g.track]){
    if(b.b<d-54||b.a>d+54)continue;
-   const Y=y-size*(b.h+1.02);
+   const Y=y-size*(b.h+1.02+(g.track===4?.46*Math.sin(g.time*2.1+b.a):0));
    for(let m=b.a;m<b.b;m+=2){
     if(!beamAt(m+.1))continue;
     const x=X(m),end=X(Math.min(b.b,m+2));

@@ -17,7 +17,7 @@ class MountainView{
   ctx.putImageData(pixels,0,0);this.grit=this.c.createPattern(grit,'repeat');
  }
  resize(){
-  const d=Math.min(Math.max(1.5,window.devicePixelRatio||1),3,Math.sqrt(4200000/(innerWidth*innerHeight)));
+  const d=Math.min(Options.dpr(),Math.sqrt(4200000/(innerWidth*innerHeight)));
   this.w=innerWidth;this.h=innerHeight;
   this.canvas.width=Math.round(innerWidth*d);this.canvas.height=Math.round(innerHeight*d);
   this.c.setTransform(d,0,0,d,0,0);this.c.lineJoin='round';this.c.lineCap='round'
@@ -173,7 +173,7 @@ class MountainView{
    c.restore()
   }
   const sub=pos[1]>3;
-  if(pos[1]>0&&!g.port){
+  if(pos[1]>0&&!g.port&&g.track<3){
    c.save();c.globalAlpha=.72*eased(pos[1]/5);c.fillStyle='#09222e';c.fillRect(0,0,w,h);
    for(let j=-2;j<10;j++){
     const x=(j-(pos[0]/10%1))*w/6;
@@ -182,6 +182,7 @@ class MountainView{
     this.line(x,h*.35,x+w/6,h*.35,'#e29653',6)
    }c.restore()
   }
+  Realms.backdrop(this,pos[0]*scale,t);
   // Stations and direction markers are anchored to the same coordinates as the track.
   for(const [m,label] of [[14,'01  松岭站'],[84,'02  凌空桥'],[173,'03  东隧道'],[293,'04  地下河'],[410,'05  泵站'],[514,'06  回声谷'],[650,'07  地下西站'],[783,'08  西塔'],[855,'09  云台'],[932,'10  终点']]){
    const [x,y]=at(m);if(Math.abs(m-s)>60||x< -160||x>w+160)continue;
@@ -190,12 +191,12 @@ class MountainView{
    this.line(-50,0,-50,3.14*size/z,'#20374490',5);
    c.fillStyle='#102c40';c.beginPath();c.roundRect(-64,-18,128,36,5);c.fill();
    this.line(-61,-16,61,-16,color,3);c.fillStyle=color;c.font='bold 15px sans-serif';c.textAlign='center';
-   const name=g.port?({14:'云港站',84:'悬索桥',173:'灯塔弯',293:'码头',410:'集装箱区',514:'起重机',650:'西港口',783:'观景台',855:'空中廊桥',932:'终点'})[m]:g.canal?({14:'潮汐港',84:'跨海桥',173:'灯塔',293:'船坞',410:'潜流',514:'深水闸',650:'西堤',783:'观潮台',855:'云梯',932:'终点'})[m]:label;
+   const name=g.track>=3?Realms.data[g.track-3][7][[14,84,173,293,410,514,650,783,855,932].indexOf(m)]:g.port?({14:'云港站',84:'悬索桥',173:'灯塔弯',293:'码头',410:'集装箱区',514:'起重机',650:'西港口',783:'观景台',855:'空中廊桥',932:'终点'})[m]:g.canal?({14:'潮汐港',84:'跨海桥',173:'灯塔',293:'船坞',410:'潜流',514:'深水闸',650:'西堤',783:'观潮台',855:'云梯',932:'终点'})[m]:label;
    c.fillText(way(m)>0?name+'  →':'←  '+name,0,6);c.restore()
   }
   const steel=this.gradient(floor-size,floor+size,'#425561','#1b303e','#06111b');
   Routes.scenery(this,at,s,size);
-  for(let m=0;m<LAP;m++){
+  for(let m=Math.max(0,Math.floor(s)-76);m<Math.min(LAP,s+76);m++){
    if(m>=708&&m<744||Routes.lifts().some(z=>m>=z.a&&m<z.b))continue;
    if(g.event?.kind===4&&m>=260&&m<lapAt(g.event.start)+g.event.front/STRETCH)continue;
    const [x,y]=at(m),[X,Y]=at(m+1);
@@ -283,7 +284,7 @@ class MountainView{
     c.fillStyle=(i+j)%2?'#102334':'#fffcdf';c.fillRect(gateX+i*7,top+j*7,7,7)
    }
    c.fillStyle='#0c2239';c.fillRect(gateX,top+21,56,20);
-   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(g.port?'云港 03':g.canal?'潮汐 02':'云岭 01',gateX+28,top+36)
+   c.fillStyle='#ffd382';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(g.track>=3?courses[g.track]:g.port?'云港 03':g.canal?'潮汐 02':'云岭 01',gateX+28,top+36)
   }
   for(const item of g.drops){
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
@@ -350,6 +351,7 @@ class MountainView{
    const u=sign*(dx*Math.cos(pitch)+dy*Math.sin(pitch)),v=dy*Math.cos(pitch)-dx*Math.sin(pitch);
    g.leadSpot={x:px+u*(1-near)+size*.61*near,y:floor+v*(1-near)-size*(g.onDeck?g.lift:0)*near,k:1}
   }
+  if(Realms.field(s)&&g.lift>2.9&&!g.hook){c.translate(px,floor-size*(g.lift+.5));c.scale(1,-1);c.translate(-px,-floor+size*(g.lift+.5))}
   this.hero(g,px,floor,size,0);c.restore();
   if(!g.transfer&&(Math.abs(s-240)<34||Math.abs(s-720)<34)){
    c.save();c.fillStyle='#062234e8';c.beginPath();c.roundRect(w*.5-68,h*.27,136,30,12);c.fill();

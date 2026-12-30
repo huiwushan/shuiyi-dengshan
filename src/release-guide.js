@@ -17,6 +17,10 @@ const ReleaseGuide=(()=>{
  function draw(c,p,from,to){
   const hook=p.hook;
   if(!hook||p.bump||p.transfer||p.scene)return;
+  if(hook.tension&&!reduceMotion.matches&&!Options.low()){
+   const f=hook.tension;c.save();c.strokeStyle='hsla('+(185-145*f)+',100%,70%,.78)';c.lineWidth=1+f*2;c.beginPath();c.moveTo(...from);
+   c.quadraticCurveTo((from[0]+to[0])/2+Math.sin(p.time*74)*f*6,(from[1]+to[1])/2,...to);c.stroke();c.restore()
+  }
   const hot=ready(hook),intro=hook.tutorial,still=reduceMotion.matches;
   if(!hot&&!intro&&hook.angle<start-.48)return;
   if(!hot&&!still){const k=eased((hook.angle-start+.48)/.48);c.save();c.strokeStyle='#ffdd75';c.globalAlpha=k*.92;c.lineWidth=3;c.shadowColor='#ffb133';c.shadowBlur=k*10;c.beginPath();c.moveTo(...from);c.lineTo(from[0]+k*(to[0]-from[0]),from[1]+k*(to[1]-from[1]));c.stroke();c.restore()}

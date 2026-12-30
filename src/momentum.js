@@ -34,14 +34,14 @@ const Momentum=(()=>{
   const improved=m.peak>p.speed+.05||m.best>p.chain;
   p.speed=Math.max(p.speed,m.peak);p.chain=Math.max(p.chain,m.best);save();
   const block=document.createElement('p');block.className='techStats';
-  block.textContent='极速 '+m.peak.toFixed(1)+' 米/秒　最长连荡 '+m.best+' 次　精准松钩 '+(m.hooks?Math.round(100*m.hits/m.hooks)+'% ('+m.hits+'/'+m.hooks+')':'—')+'\n'+(improved?'新纪录！':'个人最佳　')+p.speed.toFixed(1)+' 米/秒 · '+p.chain+' 连荡';
+  block.textContent='极速 '+m.peak.toFixed(1)+' 米/秒　最长连荡 '+m.best+' 次　擦地 '+(g.skims||0)+' 次　精准松钩 '+(m.hooks?Math.round(100*m.hits/m.hooks)+'% ('+m.hits+'/'+m.hooks+')':'—')+'\n'+(improved?'新纪录！':'个人最佳　')+p.speed.toFixed(1)+' 米/秒 · '+p.chain+' 连荡';
   $('body').append(block)
  }
  function fx(v,at,x,y,H,dir){
   const {c,w,h}=v,m=g.runStats;if(!m||g.bump||g.transfer)return;
-  const id=g.portrait===1?g.runner??4:4,t=g.time,color=colors[id],Y=y-H*g.lift;
+  const id=g.portrait===1?g.runner??4:4,t=g.time,color=Season.data().on1?'#ffcd64':colors[id],Y=y-H*g.lift;
   c.save();
-  if(!reduceMotion.matches){
+  if(!reduceMotion.matches&&!Options.low()){
    if(!g.wall&&g.portrait===1)for(const a of m.after){
     if(t-a.t>.24||Math.abs(lapAt(g.m)-a.d)>12)continue;
     const [u,z]=at(a.d);c.save();c.globalAlpha=(.24-t+a.t)*(id===2?1.5:.78);
@@ -57,6 +57,9 @@ const Momentum=(()=>{
     }
    }
    c.globalAlpha=1;
+   if(t-g.skimAt<.36){
+    const d=(t-g.skimAt)/.36;for(let j=0;j<9;j++){c.globalAlpha=1-d;v.line(x-dir*d*H*j*.27,y-8,x-dir*d*H*(j*.27+.3),y-8-d*H*(j%4)*.23,j%2?'#fff49b':'#ff9020',2)}
+   }
    if(t-m.flash<.45){
     const u=(t-m.flash)/.45;c.globalAlpha=1-u;c.strokeStyle='#ffde6a';c.lineWidth=4*(1-u);c.beginPath();c.ellipse(x,Y-H*.52,H*(.2+u),H*(.3+1.4*u),0,0,7);c.stroke();
     for(let i=0;i<4;i++)v.line(x,Y-H*(.25+i*.16),x-dir*H*u*(1.6+i*.46),Y-H*(.18+i*.22),'#fff3bc',2)

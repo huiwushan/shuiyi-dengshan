@@ -30,7 +30,7 @@ function attach(power=false){
  // Project incoming velocity onto the tangent. Falling into the swing carries extra speed.
  const v=clamp(4.7,Math.max(tangent,rollingSpeed(g.m)*ROPE_SCALE*1.6),7.9);
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
- g.jumpQueued=false;g.hook={sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
+ g.jumpQueued=false;g.hook={tree:socket.tree,entry:Math.abs(g.speed),sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
  if(g.autoOnce){g.autoOnce=false;g.hookHeld=false;g.hook.single=true}
  ReleaseGuide.connect(g);const stats=g.runStats;stats.hooks++;stats.best=Math.max(stats.best,++stats.streak);
@@ -46,8 +46,9 @@ function detach(manual=false){
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
  if(linking)g.vy=Math.min(g.vy,1.05);
  g.carry=r.sign*Math.min(34,Math.max(rollingSpeed(g.m)*1.42,(r.v*Math.cos(r.angle)-r.reel*Math.sin(r.angle))/ROPE_SCALE));
+ g.carry=Math.min(46,Math.max(g.carry,r.entry*.86,r.v/ROPE_SCALE*.84)+(r.skim?3:0));
  if(perfect){
-  g.carry=r.sign*Math.min(36,Math.abs(g.carry)*1.23+2);
+  g.carry=r.sign*Math.min(46,Math.abs(g.carry)*1.23+2);
   if(g.runner===0){g.boost=Math.max(g.boost,1.8);earnHeat(12)}g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
   notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
  }
@@ -57,12 +58,14 @@ function detach(manual=false){
 function advance(dt,pace){
  const r=g.hook;
  if(!r){
+  if(g.time<g.overdrive||g.time<g.windUntil)g.carry=Math.max(g.carry,g.time<g.overdrive?40:34);
   if(g.carry)g.carry+=(pace-g.carry)*(1-Math.exp(-dt*(g.lift>0&&!g.onDeck?(g.runner===4?.91:1.35):10)));
   g.speed=g.carry||pace;
   if(Math.abs(g.speed-pace)<.05)g.carry=0;
   return
  }
  // Retract the initial slack, then constrain the runner to the fixed anchor.
+ if(r.tree)r.pivot=r.tree.h+.46*Math.sin(g.time*2.1+r.tree.a);
  if(g.power?.id===3)r.v=Math.max(8,r.v);r.age+=dt;
  const u=Math.min(1,r.age/.36);
  const radius=r.initial+(r.goal-r.initial)*(u+u*u-u*u*u);
@@ -70,17 +73,20 @@ function advance(dt,pace){
  pace=Math.abs(pace);
  r.v=clamp(Math.max(4.8,pace*ROPE_SCALE*1.48),r.v+dt*(-8.24*Math.sin(r.angle)+.48*(pace*ROPE_SCALE-r.v)+.38*r.reel*r.v/radius),8.4);
  r.angle+=dt*r.v/((radius+r.length)*.5);
- r.length=radius;
+ r.length=radius;r.tension=clamp(0,(r.v*r.v/radius-5)/21,1);
  const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
  g.speed=r.sign*Math.max(0,r.sign*(next-g.m)/dt);
  g.lift=Math.max(0,r.pivot-radius*Math.cos(r.angle));
- if(r.angle>=(g.hookHeld||r.single?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
+ if(g.lift<.31&&r.angle>-.38&&!r.skim&&!g.dives){r.skim=true;r.v=Math.min(8.4,r.v+.95);g.skimAt=g.time;g.skims=(g.skims||0)+1;notify('擦地加速',.48)}
+ if(r.angle>=(g.hookHeld||g.time<g.autoAim||r.single?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
 function motion(dt){
  g.hop=Math.max(0,g.hop-dt);g.land=Math.max(0,g.land-dt);g.bonusFlash=Math.max(0,g.bonusFlash-dt);
  g.age+=dt;
+ if(g.cam===0&&Realms.field(lapAt(g.m))&&!g.action&&!g.hook&&!g.onDeck){g.action='w';g.vy=1.4;g.jumps=1}
  if(g.action==='w'&&!g.hook){
-  g.lift+=g.vy*dt-4.12*dt*dt;g.vy-=8.24*dt;
+  const gravity=g.cam===0&&Realms.field(lapAt(g.m))&&!g.dives?-6:8.24;
+  g.lift+=g.vy*dt-gravity*.5*dt*dt;g.vy-=gravity*dt;
   if(g.lift>MAX_LIFT){g.lift=MAX_LIFT;g.vy=Math.min(g.vy,0)}
   if(g.lift<=0){
    g.lift=0;g.vy=0;g.jumps=0;g.land=.16;
@@ -94,9 +100,9 @@ function motion(dt){
 function actVertical(k){
  if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.hookHeld=true;attach()}return}
  if(k==='s'){
-  g.hookHeld=false;g.grace=0;g.buffer=0;
+  g.autoAim=0;g.autoOnce=false;g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
-   detach();g.jumpQueued=false;g.vy=-Math.max(12,g.lift/.095);g.dives=true;g.hop=0;
+   const incoming=g.speed;detach();g.carry=Math.min(g.carry,Math.max(0,incoming));g.jumpQueued=false;g.vy=-Math.max(12,g.lift/.095);g.dives=true;g.hop=0;
    sound(320,.09,'sine',.035,80)
   }else{
    g.action='s';g.age=0;sound(195,.14,'triangle',.03,76)

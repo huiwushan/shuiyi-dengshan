@@ -13,7 +13,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  if(role===2&&!g.solo)ensemble(c,X,Y,H,false,performing);
  const yang=role===1,armor=role===2,style=SKINS[g.skin||0];
  const id=yang?(g.runner??g.cast??(!g.skin?4:null)):null,team=id!=null;
- const pal=team?[
+ const pal=team&&Season.data().on4?['#160f36','#392066','#574681','#ffd666','#9dfcff']:team?[
  ['#160f19','#441827','#9e2424','#ff7442','#ff7627'],
  ['#081f1c','#193527','#456339','#a4ba5a','#caff42'],
  ['#34415d','#8894ad','#e8eeff','#ffffff','#c7eaff'],
@@ -160,7 +160,8 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   const len=[27,34,57][id]*(1-slide*.84),w=17+6*sin;
 
   for(const s of [-1,1]){
-   const x=s*w-lerp(7,37,moving)*cos,y=len+wave*5*s;
+   const drift=reduceMotion.matches?0:Math.sin(g.step*1.68+s)*Math.min(8,Math.abs(g.speed||6)*.35);
+   const x=s*w-lerp(7,37,moving)*cos-drift,y=len+wave*5*s+drift*.6;
    path([[s*w,-20],[0,-4],[x-s*12,y-8],[x-s*4,y-12],[x,y]],grad(-40,18,pal[0],pal[1],pal[2]),pal[0]);
    line([[s*w,-13],[x,y]],accent,1.8)
   }
@@ -183,6 +184,9 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    fist[0]=lerp(fist[0],s===1?-31:36,g.brace);fist[1]=lerp(fist[1],1,g.brace)
   }
   Career.pose(g,s,el,fist);
+  if(team&&g.jumps===2&&s===-1&&g.runner===3&&!g.hook){el[0]=26;el[1]=-62;fist[0]=48;fist[1]=-74}
+  if(g.waveWin&&s===1&&Season.data().on2){el[0]=27;el[1]=-69;fist[0]=28+13*Math.sin(g.step*2);fist[1]=-94}
+  if(team&&id===4&&g.duck>.6&&s===-1){el[0]=-14;el[1]=-15;fist[0]=-32;fist[1]=11}
   if(g.reach&&!far){
    el[0]=lerp(el[0],30,g.reach);el[1]=lerp(el[1],-39,g.reach);
    fist[0]=lerp(fist[0],61,g.reach);fist[1]=lerp(fist[1],-48,g.reach)
@@ -219,7 +223,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const u=eased(g.motionPose.cord);
    const end=[lerp(fist[0],tip.x,u),lerp(fist[1],tip.y,u)];
    line([fist,end],g.hook?.flame?'#fe480c':'#102b49',10);
-   line([fist,end],g.hook?.flame?'#ffdc4a':Career.rope(g),5);
+   line([fist,end],g.hook?.flame?'#ffdc4a':Career.rope(g),4+3*(g.hook?.tension||0));
    line([fist,end],'#fff',2);ReleaseGuide.draw(c,g,fist,end)
   }else if(!pose&&g.hook&&s===1){
    const a=g.hook.angle;
@@ -362,7 +366,10 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
     [[-13,5],[-16,-10],[-9,-16],[0,-19],[14,-16],[19,-10],[9,-11],[0,-10],[-6,-6],[-8,4]],
     [[-15,7],[-19,-4],[-15,-14],[-4,-19],[9,-17],[16,-12],[19,-3],[13,-6],[13,0],[6,-9],[4,-4],[0,-11],[-5,-6],[-8,7]]
    ];
-   path(cuts[id],grad(-16,14,'#101b2b','#354052','#111725'),'#0a1320')
+   path(cuts[id],grad(-16,14,'#101b2b','#354052','#111725'),'#0a1320');
+   const wind=reduceMotion.matches?0:Math.sin(g.step*1.45)*1.3;
+   for(let j=0;j<4;j++){const x=-12+j*5;path([[x,-11],[x+6,-14],[x-3+wind,-19-(j%2)*2],[x+1,-15]],j%2?'#2c394c':'#1d293c',null)}
+   line([[-14,-9],[-8,-15],[1,-17]],'#98a4bf',.65)
   }else path([[-14,7],[-19,-2],[-16,-9],[-21,-10],[-12,-13],[-14,-18],[-3,-16],[1,-21],[13,-16],[19,-9],[12,-11],[15,-6],[4,-11],[-4,-6],[-6,3],[-10,1],[-11,9]],grad(-15,14,'#0f1624','#293445','#111420'));
   if(back)oval(0,3,14,11,'#1a2231');
   path([[-15,-8],[-2,-16],[6,-15],[-4,-13]],'#617085',null);

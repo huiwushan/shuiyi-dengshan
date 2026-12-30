@@ -398,3 +398,15 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #body .peerBtn{border-radius:10px;padding:9px 16px;margin:6px 4px;background:#163d55;color:#fff}
 
 #overlay{z-index:30}
+
+.displayOptions,.clips>div{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.displayOptions label{font-size:13px}.displayOptions select,.extras,.codeIn{border:1px solid #b99a67;background:#fff8dc;color:#1d3b42;border-radius:9px;padding:8px;font:600 14px sans-serif}
+#body button.extras{margin:4px;padding:10px 13px;color:#fff6d3;background:#153d4b}
+#body button.extras:disabled{opacity:.53}
+.codeIn{width:122px;user-select:text}
+.season{padding:9px;margin:8px 0;background:#faebc8;border-radius:12px}.season summary{cursor:pointer;font-weight:700}
+.clips canvas{width:min(225px,80%);margin:auto;border-radius:9px}.clips small{display:block}
+#itemBtn,#spectator{position:absolute;left:4%;bottom:21%;padding:11px 14px;z-index:12;background:#152e49;color:#ffe39a;border-radius:12px}
+#haze{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(#847d91ef,#22233348)}
+.realmTip{display:block;color:#86552c;font-weight:bold}.funGrid .duelOpen{grid-column:auto;font-size:13px}
+#body .squad canvas{width:100%;height:auto;object-fit:contain}#body .squad button{min-width:0}

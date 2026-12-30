@@ -327,7 +327,7 @@ const Athlete=(()=>{
       const u=c.getTransform().inverse().transformPoint(g.socket);
       const end=mix(wrist,[u.x,u.y],eased(g.motionPose.cord));
       c.lineCap='round';c.beginPath();c.moveTo(...wrist);c.lineTo(...end);
-      for(const [width,color] of [[8,'#0c162c'],[4,g.hook?.flame?'#ff9443':Career.rope(g)],[1.25,'white']]){
+      for(const [width,color] of [[8,'#0c162c'],[3+3*(g.hook?.tension||0),g.hook?.flame?'#ff9443':Career.rope(g)],[1.25,'white']]){
         c.lineWidth=width;c.strokeStyle=color;c.stroke()
       }
       ReleaseGuide.draw(c,g,wrist,end);c.restore()

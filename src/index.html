@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V5.0</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V6.0</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,11 +27,11 @@
 </svg>
 <main id="game">
 <canvas id="world" aria-label="阳阳快跑跑酷赛道"></canvas>
-<div id="flash"></div>
+<div id="haze" hidden></div><button id="itemBtn" hidden>道具</button><div id="spectator" hidden></div><div id="flash"></div>
 <section id="home">
  <div id="poster" aria-hidden="true"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V5.0</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.0</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -43,7 +43,7 @@
   <div class="tagline">小羊羊，快追上蒋介石！</div>
   <div id="choices">
    <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>经典追逐</b><span id="bestRun">挑战最远距离</span></button>
-   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>单圈 · 接力 · 双人对战</span></button>
+   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>单圈 · 接力 · 多人竞速</span></button>
   </div>
  </div>
  <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>调速 / 换道</span></div>
@@ -60,7 +60,7 @@
  </div>
  <aside id="crisis" hidden><b></b><span></span><i></i></aside><div id="teamBar" hidden aria-label="碰拳换人"></div><button id="special" hidden></button><div id="flame" hidden>
  <div id="heat"><i></i><span></span></div>
- <button id="phaseBtn">E 聚拢</button><button id="ringBtn">R 炎圈圈</button>
+ <button id="phaseBtn">E 聚拢</button><button id="ringBtn">R 焚天</button>
 </div><div id="boost" hidden>⚡ 加速　<span id="seconds"></span></div><div id="notice" role="status"></div>
  <div id="touchpad">
   <div class="padpair"><button data-dir="a"><svg style="transform:rotate(-90deg)"><use href="#arrow"/></svg><span></span></button><button data-dir="d"><svg style="transform:rotate(90deg)"><use href="#arrow"/></svg><span></span></button></div>
@@ -91,7 +91,11 @@
 <script src="release-guide.js"></script>
 <script src="moves.js"></script>
 <script src="crises.js"></script>
-<script src="routes.js"></script>
+<script src="realms.js"></script>
+<script src="studio.js"></script>
+<script src="talent.js"></script>
+<script src="match.js"></script>
+<script src="routes.js"></script></script>
 <script src="career.js"></script>
 <script src="lounge.js"></script>
 <script src="momentum.js"></script>

@@ -184,16 +184,16 @@ const HAZARDS={
  D:{name:'油桶',jump:true,crop:[843,864,390,344],ratio:.68},
  G:{name:'断路',jump:true,ratio:.12}
 };
-const courses=['松岭环线','潮汐高架','云港环线'];
+const courses=['松岭环线','潮汐高架','云港环线',...Realms.data.map(r=>r[0])];
 const harborHills=[[0,0],[44,-.72],[90,.58],[133,-1.01],[175,.65],[216,0],[264,0],[314,-.97],[388,.8],[456,-.63],[502,.9],[590,-1.14],[645,.63],[696,0],[744,0],[806,-.94],[853,.69],[904,-.45],[960,0]];
 function routeFor(m){
  const lap=Math.floor(m/PERIOD);
  if(lap!==g.routeLap){
   g.routeLap=lap;
   if(!g.bag.length){
-   g.bag=[0,1,2];
-   for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[g.bag[i],g.bag[j]]=[g.bag[j],g.bag[i]]}
-   if(g.bag[2]===g.currentCourse)[g.bag[0],g.bag[2]]=[g.bag[2],g.bag[0]]
+   g.bag=courses.map((_,i)=>i);
+   for(let i=courses.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[g.bag[i],g.bag[j]]=[g.bag[j],g.bag[i]]}
+   if(g.bag[courses.length-1]===g.currentCourse)[g.bag[0],g.bag[courses.length-1]]=[g.bag[courses.length-1],g.bag[0]]
   }
   g.currentCourse=g.bag.pop()
  }
@@ -201,7 +201,7 @@ function routeFor(m){
 }
 function towerHeight(){return (g?.tower||3)*6.2/3}
 function chooseCourse(index){
- g.tower=[3,5,7][Math.floor(Math.random()*3)];g.testGate=0;g.track=index;g.canal=index===1;g.port=index===2;
+ g.vine=0;g.overdrive=0;g.lavaGap=28;g.tower=[3,5,7][Math.floor(Math.random()*3)];g.testGate=0;g.track=index;g.canal=index===1;g.port=index===2;
  g.seals=0;g.hookDelay=0;g.express=null;g.combo=0;g.downhill=0
 }
 function stamp(bit,label){
@@ -242,7 +242,7 @@ function coursePoint(s){
   return [-228+12*(j%2?1-u:u),towerHeight()*(1-n/g.tower)-1.9*u*(1-u)]
  }
  const low=s>=132&&s<348,x=low?240-s:s>348?s-480:s;
- const hill=g?.port?profile(harborHills,s*2):g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
+ const hill=g?.track>=3?Realms.profileAt(s*2):g?.port?profile(harborHills,s*2):g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
  return Routes.shape(s*2,2*x,(low?towerHeight():0)+hill)
 }
 const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66],
@@ -250,13 +250,14 @@ const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66
  [758,792,1.08],[801,826,1.58],[834,869,2.04],[880,904,1.14],[910,940,1.74]];
 function bridge(m){
  const d=lapAt(m);
+ const custom=Realms.bridge(d);if(custom!=null)return custom;
  if(g?.port)return Routes.deck(d)||PortCourse.height(d);
  for(const [a,b,h] of (g?.canal?viaducts:spans))if(d>=a&&d<b)return g?.canal?Math.min(2.8,h+Math.max(0,profile(canal,d)-profile(canal,a))):h;
  return 0
 }
 // Ground-level launch zones. The lower lane always stays open.
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
-function pads(){return g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs}
+function pads(){return Realms.data[g?.track-3]?.[6]|| (g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs)}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
 const held=new Map();
 function clearKeys(){held.clear();if(g?.wall){g.wall.queued=0;g.wall.pending=0}}
@@ -308,7 +309,7 @@ function drive(dt,cruise){
   g.drive=cruise;if(d>=LAP||g.cam>.01)g.hookHeld=false;
   return cruise
  }
- const key=Array.from(held.values()).at(-1)||0;
+ const key=(Array.from(held.values()).at(-1)||0)*(g.reverse>0?-1:1);
  const slope=coursePoint(d+1)[1]-coursePoint(d)[1];
  const target=cruise*(key<0?.72:key>0?1.12:1)*(1+clamp(-.12,slope*1.55,.22));
  const accel=(g.lift&&!g.onDeck?19:39)*dt;
@@ -319,7 +320,7 @@ function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.practice?0:g.time;g.airTime=0;
-  notify(courses[g.track]+' · 绳子闪金光时松手',1.9)
+  if(!scores.learntRelease)notify('绳子闪金光时松手',1.25)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
@@ -327,9 +328,9 @@ function circuitStep(dt){
   g.lapStart=null;
   if(g.practice){
    state='trained';clearKeys();g.hookHeld=false;
-   if(g.online){window.doneRace();return}
+   if(g.online){if(g.room)Rooms.done();else window.doneRace();return}
    dialog('trained','完成一圈',courses[g.track]+' · 1440 米 · '+(g.tower+Routes.lifts().length*3)+' 跳',false,[['换赛道',selectRace,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
-   $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 奖章 +1 · 金币 +12 · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币 · 完美闪避 '+g.perfects+' 次';Momentum.report();
+   $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 奖章 +1 · 金币 +12 · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币 · 完美闪避 '+g.perfects+' 次';Momentum.report();Season.earn();Talent.podium();Studio.add();
    return
   }
   notify('完圈 '+time.toFixed(2)+' 秒 · '+'摆荡 '+g.airTime.toFixed(1)+' 秒',1.55);
@@ -456,22 +457,22 @@ function controls(){
 let selectedTrack=0,selectedRunner=4;
 const squad=['炎王','青帝','灰雾之上的主宰','张豆豆','小羊羊'];
 const skills=[
- ['三相','#ff7535',0,0],['青藤跃','#a5fe67',7,1.8],['雾隐','#d6e6ff',11,2.6],
- ['超频','#ce89ff',9,3.8],['逐风','#56dfff',8,2.5],['先遣令','#ffdb74',10,4],['力量宝石','#c785ff',11,2.2]
+ ['三相','#ff7535',0,0],['万物生长','#a5fe67',7,1.8],['灰雾降临','#d6e6ff',11,2.6],
+ ['超频领域','#ce89ff',9,3.8],['逐风极境','#56dfff',8,2.5],['先遣令','#ffdb74',10,4],['力量宝石','#c785ff',11,2.2]
 ];
 function skillId(){return g.portrait===2?6:g.portrait===0?5:g.runner??4}
 function skillPanel(){
  const b=$('special'),i=skillId(),skill=skills[i];
- b.hidden=i===0||!!g.online||!!g.scene||!!g.bump||g.fire.ring>0;
+ b.hidden=i===0||!!g.online&&!g.items||!!g.scene||!!g.bump||g.fire.ring>0;
  if(b.hidden)return;
  const left=g.cooldowns[i],text=skill[0]+(g.power?' · '+g.power.left.toFixed(1)+'s':left>0?' · '+Math.ceil(left)+'s':'  E');
  if(b.textContent!==text){b.textContent=text;b.style.setProperty('--spark',skill[1])}
  b.classList.toggle('cool',left>0&&!g.power)
 }
 function special(){
- if(state!=='playing'||g.scene||g.bump||g.wall||g.online||g.fire.ring>0)return;
+ if(state!=='playing'||g.scene||g.bump||g.wall||g.online&&(!g.items||performance.now()<g.goAt)||g.fire.ring>0)return;
  const i=skillId(),skill=skills[i];if(!i||g.cooldowns[i]>0)return;
- g.power={id:i,left:skill[3]};g.cooldowns[i]=skill[2];
+ if(i<5)Talent.cast(i);g.power={id:i,left:skill[3]};g.cooldowns[i]=skill[2];
  if(i===1){
   if(g.hook)detach();g.hookHeld=false;g.onDeck=false;g.action='w';g.age=0;g.dives=false;g.vy=6.1;g.jumps=1;g.hop=.28
  }
@@ -480,10 +481,10 @@ function special(){
  if(i===5)g.power.guard=true;
  if(i===6){for(const r of g.rows)if(r.m>=g.m&&r.m<g.m+32)r.slots='...'}
  g.bonusFlash=.32;sound(260,.18,'triangle',.05,740);
- notify(['','藤蔓托举 · 跨越高架','灰雾护体 · 穿越障碍','超频 · 强化钩索与跑速','逐风 · 加速 35%','先遣令 · 提速并抵挡一次','力量宝石 · 清空前方 32 米'][i],1.25)
+ notify(['','藤蔓托举 · 跨越高架','灰雾护体 · 穿越障碍','超频领域 · 强化钩索与跑速','逐风极境 · 加速 35%','先遣令 · 提速并抵挡一次','力量宝石 · 清空前方 32 米'][i],1.25)
 }
 $('special').onclick=special;
-const passives=['三相控火 · E 随动作变化，满焰按 R','高架跑速 +8% · E 青藤跃','提前 0.32 秒预跳 · E 雾隐','快速蹬墙 · E 超频','松钩惯性延长 · E 逐风'];
+const passives=['三相控火 · E 随动作变化，满焰按 R','高架跑速 +8% · E 万物生长','提前 0.32 秒预跳 · E 灰雾降临','快速蹬墙 · E 超频领域','松钩惯性延长 · E 逐风极境'];
 const ghostKey=(track,n)=>'yy.ghost.38.'+track+(n>3?'.tower'+n:'');
 function readBest(track,n=3){
  try{
@@ -508,12 +509,12 @@ function raceRecord(time){
 }
 
 
-function fireUser(){return g?.runner===0&&!g.online&&g.portrait===1}
+function fireUser(){return g?.runner===0&&(!g.online||g.items)&&g.portrait===1}
 function earnHeat(n){
  if(!fireUser()||g.fire.ring>0)return;
  const f=g.fire,was=f.heat;
  f.heat=Math.min(100,was+n);
- if(was<100&&f.heat===100){notify('烈焰不灭 · R 炎圈圈',1.4);sound(590,.2,'sine',.04,1100)}
+ if(was<100&&f.heat===100){notify('烈焰不灭 · R 焚天',1.4);sound(590,.2,'sine',.04,1100)}
 }
 function firePhase(){
  if(g.action==='s'||g.dives)return ['展开',30];
@@ -525,7 +526,7 @@ function firePanel(){
  panel.hidden=!fireUser()&&!f?.ring;
  if(panel.hidden)return;
  const [name,cost]=firePhase();
- const text=f.ring>0?(fireUser()?'炎圈圈':'余烬护送')+' · '+f.ring.toFixed(1)+' 秒':
+ const text=f.ring>0?(fireUser()?'焚天':'余烬护送')+' · '+f.ring.toFixed(1)+' 秒':
   (f.screen>0?'火幕 '+f.screen.toFixed(1)+'s':f.burst>0?'聚拢 '+f.burst.toFixed(1)+'s':'炎王')+' · '+f.heat+' / 100';
  const label=$('heat').lastElementChild;
  if(label.textContent!==text){label.textContent=text;$('heat').firstElementChild.style.transform='scaleX('+(f.ring>0?f.ring/6:f.heat/100)+')'}
@@ -536,11 +537,11 @@ function firePanel(){
  $('ringBtn').classList.toggle('low',f.heat<100||!!g.wall)
 }
 function castFire(ultimate){
- if(state!=='playing'||!fireUser()||g.bump||g.scene||g.wall)return;
- const f=g.fire,[name,cost]=ultimate?['炎圈圈',100]:firePhase();
+ if(state!=='playing'||!fireUser()||g.online&&performance.now()<g.goAt||g.bump||g.scene||g.wall)return;
+ const f=g.fire,[name,cost]=ultimate?['焚天',100]:firePhase();
  if(f.ring>0||f.lock>0)return;
  if(f.heat<cost){notify('还需 '+(cost-f.heat)+' 点焰能 · 躲障或精准松钩',1);return}
- if(ultimate){f.ring=6;f.burst=f.screen=0;f.passed=false;g.bonusFlash=.32}
+ if(ultimate){Talent.cast(0);f.ring=6;f.burst=f.screen=0;f.passed=false;g.bonusFlash=.32}
  else if(name==='聚拢'){
   f.burst=1.2
  }else if(name==='展开'){
@@ -560,7 +561,7 @@ function castFire(ultimate){
  f.heat-=cost;f.lock=.35;
  sound(ultimate?95:195,.19,'triangle',.06,ultimate?650:455);
  if(ultimate)sound(330,.35,'sine',.04,880,.12);
- notify(ultimate?'炎圈圈 · 6 秒护送':name+'  −'+cost,.73);firePanel()
+ notify(ultimate?'焚天 · 6 秒护送':name+'  −'+cost,.73);firePanel()
 }
 function fireClock(dt){
  const f=g.fire;
@@ -609,7 +610,7 @@ function tagTick(dt){
  if(b.age>=.76&&!b.hit){
   b.hit=true;if(b.air)g.runStats.lastAir=g.time;
   if(b.from===0){g.fire.burst=g.fire.screen=g.fire.pull=0;if(g.fire.ring>0)g.fire.passed=true}
-  g.power=null;g.runner=b.to;g.shield=1.2;updateTeam();firePanel();skillPanel();
+  g.windUntil=g.phaseUntil=g.vineUntil=g.autoAim=0;g.power=null;g.runner=b.to;g.shield=1.2;updateTeam();firePanel();skillPanel();
   sound(135,.12,'triangle',.055,52);sound(640,.16,'sine',.036,1080,.04)
  }
  if(b.age>=1.72){g.bump=null;notify(squad[g.runner]+' · '+(g.fire.ring>0?'余烬护送':passives[g.runner]),1.3)}
@@ -619,7 +620,7 @@ function start(modeName='endless',drill=0){
  const practice=modeName==='practice';
  const mode='endless';
  clearKeys();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
- g={runStats:Momentum.fresh(),mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
+ Studio.reset();g={runStats:Momentum.fresh(),mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn===4?0:scores.worn,courier:scores.worn===4,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
  g.bag=[];g.cooldowns=Array(7).fill(0);g.power=null;
@@ -709,7 +710,7 @@ function simulate(dt){
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
  traceRace();
- if(g.wall){climb(dt);return}
+ if(g.room){Rooms.step(dt);if(g.freeze>0)return}if(g.wall){climb(dt);return}
  const cruise=g.practice?10:rollingSpeed(g.m);
  const paceBonus=g.power?[1,1.12,1.08,1.19,1.35,1.22,1.2][g.power.id]:1;
  const targetSpeed=drive(dt,cruise*paceBonus*firePace()*(1+.30*g.rush)*(g.stun>0?1-.65*Math.min(1,g.stun/.62):g.onDeck?(g.canal?1.52:1.25)*(g.runner===1?1.08:1):1));
@@ -721,9 +722,9 @@ function simulate(dt){
   advance(dt,clamp(-21*firePace()*paceBonus,targetSpeed,21*firePace()*paceBonus)*bonus)
  }
  if(g.cam===0)Routes.flow(dt);
- g.m+=dt*g.speed;
+ g.m+=dt*g.speed;Realms.pace(dt,before);
  const zone=Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
- if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
+ if(zone&&g.time<g.phaseUntil){g.m+=(zone.b-lapAt(g.m))*STRETCH;resetMotion();g.carry=32;g.action='';notify('灰雾穿墙',.66)}else if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
   g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';resetMotion();
   g.runStats.streak=0;g.wall={since:g.time,clean:true,zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
   noticeT=0;$('notice').style.opacity=0;
@@ -748,7 +749,7 @@ function simulate(dt){
   const gate=gates[g.testGate];
   if(gate&&lapAt(g.m)>=gate.d){perfectTest(gate.jump,lapAt(g.m)-gate.d);g.testGate++}
  }
- if(g.hookHeld&&!g.express&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<2.26)&&g.vy<=.7&&g.speed>1)attach();
+ if((g.hookHeld||g.time<g.autoAim)&&!g.express&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<2.26)&&g.vy<=.7&&g.speed>1)attach();
  const r=g.rows[g.row];
  if(g.cam<.5)return;
  if(r&&g.m>=r.m-1.2){
@@ -773,6 +774,7 @@ function simulate(dt){
  }
 }
 function frame(now){
+ if(state==='playing'&&Options.skip(now)){requestAnimationFrame(frame);return}
  const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(elapsed,.12);last=now;
  if(state==='defeat'){
   g.defeatAge+=dt;view.draw(g,clock);Crisis.effect(view);
@@ -804,14 +806,14 @@ function frame(now){
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
-  if(g.online&&state==='playing')Duel.frame();refresh();view.draw(g,clock);Crisis.effect(view);wind(g.flow<.035?0:g.flow);
+  if(g.online&&state==='playing'){if(g.room)Rooms.frame();else Duel.frame()}refresh();view.draw(g,clock);Crisis.effect(view);Talent.frame(view);Studio.frame(now);wind(g.flow<.035?0:g.flow);
  }
  syncScore();
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
 function home(){
- Duel.close();if(g&&!g.online)save();
+ Rooms.close();Duel.close();if(g&&!g.online)save();
 
  if(g?.scene)endScene();
  wind(0);
@@ -840,12 +842,12 @@ function pause(){
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。绳子闪金光时松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
  const tips=document.createElement('p');
- tips.textContent='动画期间 E 跳过 · 跑动中 E 使用技能。'+['炎王可按 R 释放炎圈圈。','青藤跃 · 藤蔓托举并加速。','雾隐 · 保护 2.6 秒。','超频 · 强化钩索和跑速。','逐风 · 提速 35%。','先遣令 · 提速并抵挡一次撞击。','力量宝石 · 清除前方 32 米障碍。'][skillId()];
- $('body').append(tips);
+ tips.textContent='动画期间 E 跳过 · 跑动中 E 使用技能。'+['炎王可按 R 释放焚天。','万物生长 · 藤蔓托举并加速。','灰雾降临 · 保护 2.6 秒。','超频领域 · 强化钩索和跑速。','逐风极境 · 提速 35%。','先遣令 · 提速并抵挡一次撞击。','力量宝石 · 清除前方 32 米障碍。'][skillId()];
+ $('body').append(tips);Options.panel();
  const crisis=Crisis.status();Crisis.hud();
  if(crisis){const msg=document.createElement('p');msg.textContent=crisis.main+'｜'+crisis.sub;$('body').append(msg)}
  if(g.practice||g.teamRun){if(fireUser()){
- const guide=document.createElement('p');guide.textContent='炎王 · 精准松钩 +12，蹬墙 +8，躲障 +10，快落滑铲 +8，登高架 +15。E 地面聚拢、空中延伸、滑铲展开。满焰提速 15%，R 释放炎圈圈，碰拳传递剩余保护。';$('body').append(guide)
+ const guide=document.createElement('p');guide.textContent='炎王 · 精准松钩 +12，蹬墙 +8，躲障 +10，快落滑铲 +8，登高架 +15。E 地面聚拢、空中延伸、滑铲展开。满焰提速 15%，R 释放焚天，碰拳传递剩余保护。';$('body').append(guide)
  }$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
  if(g.drill||g.event)return;
  const skip=document.createElement('button');
@@ -865,7 +867,7 @@ function finish(){
  const rank=table.indexOf(entry)+1;
  save();
  dialog('result',g.loss||'本次征程',g.survival?'五人接力 · 全队生存':MODES[mode]+' · '+'山道挑战',false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(g.teamRun?'team':mode),'red']]);
- drawResult(entry,rank);Momentum.report();
+ drawResult(entry,rank);Momentum.report();Season.earn();Talent.podium();Studio.add();
  if(g.failure){const retry=document.createElement('button');retry.className='teal retryDrill';retry.textContent='单练这项危机';retry.onclick=()=>start('drill',g.failure);$('body').prepend(retry);const tip=document.createElement('p');tip.textContent={2:'超过 27 米追丢目标。下一次用钩索缩小距离。',3:'碎石追上了你。贴墙后交替按方向和跳跃。',4:'道路在脚下断裂。长按钩索可以甩开裂缝。',5:'五人全部出局。下次试试提前碰拳换人。',7:'灭霸完成蓄力。用加速、闪避或钩索追上他。'}[g.failure];$('body').prepend(tip)}
 }
 function drawResult(entry,rank){
@@ -921,7 +923,7 @@ function rankings(mode){
  show(mode)
 }
 $('pause').onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();pause()}};
-$('pause').onclick=()=>g?.online?Duel.leave():pause();
+$('pause').onclick=()=>g?.online?(g.room?Rooms.leave():Duel.leave()):pause();
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
 function selectRace(){
@@ -936,19 +938,20 @@ function selectRace(){
  }
  squad.forEach((name,i)=>{
   const b=document.createElement('button'),art=document.createElement('canvas');
-  art.width=152;art.height=246;const label=document.createElement('span');label.textContent=name;b.append(art,label);b.onclick=()=>choose(i);row.append(b);
+  art.width=456;art.height=738;const label=document.createElement('span');label.textContent=name;b.append(art,label);b.onclick=()=>choose(i);row.append(b);
   paintRunner(art.getContext('2d'),{runner:i,portrait:1,step:.4,turn:0,idle:.86},79,225,190,0,0,0)
  });
- choose(selectedRunner);
+ choose(selectedRunner);Talent.animate(row);
 
+ const blurb=document.createElement('small');blurb.className='realmTip';$('body').append(blurb);
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><button class="duelOpen teal" id="duelOpen">双人实时竞速</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><button class="duelOpen teal" id="roomsOpen">多人房间 · 2–5 人</button><button class="duelOpen teal" id="duelOpen">双人实时竞速</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
-  grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
+  blurb.textContent=Realms.data[selectedTrack-3]?.[1]||['林间索道 · 连坡飞越','多层立交 · 连环蹬墙','移动货台 · 吊轨快线'][selectedTrack];grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
  };
  grid.querySelectorAll('.trackSwitch button').forEach((b,i)=>b.onclick=()=>change(i?1:-1));change(0);
- $('duelOpen').onclick=Duel.menu;
+ $('roomsOpen').onclick=Rooms.menu;$('duelOpen').onclick=Duel.menu;
  if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='单圈 1440 米 · 接力随机换图。同时按高亮的方向键与跳跃键蹬墙，可预按下一跳。点预挂钩可在出墙后自动挂一次。长按钩索，闪金光时松手。';
  $('soloRun').onclick=()=>start('practice');$('tagRun').onclick=()=>start('team')
 }
@@ -963,9 +966,8 @@ document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preven
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>releaseDir(e.pointerId);b.onclick=e=>{if(e.detail===0)action(b.dataset.dir)}});
 bindHook();
 window.addEventListener('keydown',e=>{
- if(e.target.matches('input,textarea'))return;
-
- if(e.target.matches('button')&&modal==='duel')return;
+ if(e.target.matches('input,textarea,select')||modal==='rooms')return;
+ if(state==='playing'&&g.items&&e.code==='KeyF'&&!e.repeat){Rooms.use();return}
  if(state==='playing'&&g.scene&&(e.code==='KeyE'||e.code==='Space'||e.code==='KeyX')){
   e.preventDefault();if(e.code==='KeyE'&&!e.repeat)endScene();return
  }
@@ -979,7 +981,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();requestTag(e.code==='KeyQ'?Crisis.alive(g.pending??g.runner):Number(e.code.slice(-1))-1);return
  }
  if(e.code==='Escape'||e.code==='KeyP'){
-  if(state==='playing'){if(g.online)Duel.leave();else pause()}else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
+  if(state==='playing'){if(g.online)(g.room?Rooms.leave():Duel.leave());else pause()}else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
  }
  const k=({KeyX:'hook',KeyZ:'w',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:g?.cam<=.001?'hook':'w'})[e.code];
  if(k&&state==='playing'){e.preventDefault();steer(e.code,k);action(k)}
@@ -1000,7 +1002,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){background
 window.addEventListener('blur',backgroundPause);
 function shop(){
  dialog('shop','角色与商店','持有 '+scores.gold+' 金币',true,[['返回首页',home,'teal']]);
- Career.store();
+ Career.store();Season.store();Options.panel();
  const grid=document.createElement('div');grid.className='skinGrid';$('body').append(grid);
  SKINS.forEach((outfit,id)=>{
   const cell=document.createElement('div'),preview=document.createElement('canvas'),btn=document.createElement('button');
@@ -1025,7 +1027,7 @@ function shop(){
  });
  const p=document.createElement('p');p.className='note';p.textContent=stored?'沿途拾取金币，兑换后自动穿戴。所有模式通用。':'当前浏览器限制存储，皮肤与金币仅本次有效。';$('body').append(p)
 }
-$('shop').onclick=shop;
+$('shop').onclick=shop;$('itemBtn').onclick=Rooms.use;
 
 
 

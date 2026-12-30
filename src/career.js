@@ -18,12 +18,12 @@ const Career=(()=>{
  }
  function lap(){
   if(g.online||g.drill)return;
-  const book=data();book.medals[g.track]++;
+  const book=data();book.medals[g.track]=(book.medals[g.track]||0)+1;
   if(g.practice){scores.gold+=12;balance()}
   save()
  }
  function equipped(p,item){return !!data().worn[id(p)+'-'+item]}
- function rope(p){return equipped(p,'rope')?colors[id(p)]:'#8cffff'}
+ function rope(p){return Season.data().on3?'#ffbc52':equipped(p,'rope')?colors[id(p)]:'#8cffff'}
  function pose(p,side,el,hand){
   if(!p.signature||p.wall||p.hook||p.bump||p.transfer||!equipped(p,'move'))return;
   const k=Math.sin(Math.PI*p.signature/.45);
@@ -33,7 +33,7 @@ const Career=(()=>{
   hand[0]+=(a-hand[0])*k;hand[1]+=(b-hand[1])*k
  }
  function label(p){
-  const i=id(p);return i<0?'':(equipped(p,'title')?titles[i]+' · ':'')+'Lv.'+level(i)
+  const i=id(p);return i<0?'':(Season.data().on5?'星河 · ':'')+(equipped(p,'title')?titles[i]+' · ':'')+'Lv.'+level(i)
  }
  function store(){
   const book=data(),wrap=document.createElement('div');wrap.className='career';
@@ -47,7 +47,7 @@ const Career=(()=>{
    m.textContent='Lv.'+level(i)+' · '+Math.floor(book.xp[i]%500)+' / 500 米';wrap.append(m);
    const meter=document.createElement('progress');meter.max=500;meter.value=book.xp[i]%500;wrap.append(meter);
    const badges=document.createElement('small');
-   badges.textContent='完圈奖章  '+courses.map((c,j)=>c.slice(0,2)+' × '+book.medals[j]).join('　');wrap.append(badges);
+   badges.textContent='完圈奖章  '+courses.map((c,j)=>c.slice(0,2)+' × '+(book.medals[j]||0)).join('　');wrap.append(badges);
    for(const [type,name,price] of [['rope',names[i]+'钩索',60],['move',actions[i]+' · 松钩动作',90],['title',titles[i]+' · 称号',120]]){
     const key=i+'-'+type,owned=book.owned[key],on=book.worn[key];
     const row=document.createElement('div'),button=document.createElement('button');

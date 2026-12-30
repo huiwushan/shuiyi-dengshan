@@ -60,7 +60,7 @@
  }
  function draw(now){
   id=requestAnimationFrame(draw);
-  if(now-last<32||!w||!h)return;
+  if(now-last<(Options.low()?65:32)||!w||!h)return;
   t+=Math.min(.06,(now-last)/1000);last=now;
   ctx.clearRect(0,0,w,h);
   const W=Math.max(w,h*16/9),H=W*9/16,X=(w-W)*(innerWidth<=innerHeight?.987:.91),Y=(h-H)*.32;
@@ -93,7 +93,7 @@
    ctx.lineWidth=11;ctx.globalAlpha*=.17;ctx.stroke()
   }
   ctx.restore();
-  for(const [i,p] of motes.entries()){
+  for(const [i,p] of motes.entries()){if(Options.low()&&i>=22)break;
    const u=(p.x+t*.167*p.z)%1;
    const x=w*(1.08-1.16*u),y=h*(p.y+.06*Math.sin(1.54*t+p.seed)+u*.19-.1);
    ctx.save();ctx.translate(x,y);ctx.globalAlpha=Math.min(1,Math.sin(u*Math.PI)*2)*(.52+.4*Math.cos(p.seed+t*2)**2);

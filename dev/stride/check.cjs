@@ -6,15 +6,15 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('node
  const a=await b.newPage({viewport:{width:390,height:844},offline:!process.argv[2]});
  const errors=[];a.on('pageerror',e=>errors.push(e.message));
  await a.goto(process.argv[2]||require('url').pathToFileURL(path.resolve(__dirname,'../../index.html')).href);
- assert.match(await a.title(),/V5\.0/);
+ assert.match(await a.title(),/V6\.0/);
  await a.evaluate(()=>{
  scores.gold=150;shop();document.querySelectorAll('.outfit button')[4].click();
  if(scores.gold!==50||scores.worn!==4)throw Error('purchase');
  });
  await a.reload();
- for(const track of [0,1,2])console.log(await a.evaluate(i=>{
+ for(const track of [0,1,2,3,4,5,6,7])console.log(await a.evaluate(i=>{
  if(scores.worn!==4)throw Error('save');
- home();selectedTrack=i;start('practice');g.tower=[3,5,7][i];
+ home();selectedTrack=i;start('practice');g.tower=[3,5,7][i%3];
  let walls=0,swings=0,poses=0;
  function check(o,key){
  if(typeof o==='number'&&!Number.isFinite(o))throw Error(key+' at '+g.m);

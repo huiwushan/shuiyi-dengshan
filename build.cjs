@@ -9,7 +9,7 @@ let html = read('index.html')
     new Function(code);
     return '<script>\n' + code + '\n</script>';
   });
-for (const file of ['cover.webp', 'lobby.mp3', 'peaks.webp','city.webp','forest.webp', 'objects.webp']) {
+for (const file of ['realms.webp','cover.webp', 'lobby.mp3', 'peaks.webp','city.webp','forest.webp', 'objects.webp']) {
   if (!html.includes(file)) throw Error('Missing reference to ' + file);
   const mime = file.endsWith('.mp3') ? 'audio/mpeg' : 'image/webp';
   html = html.replaceAll(file, 'data:' + mime + ';base64,' + fs.readFileSync('src/' + file, 'base64'));
