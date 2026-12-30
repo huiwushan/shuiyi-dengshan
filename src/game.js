@@ -129,11 +129,10 @@ function relay(manual=false){
 scoreTrack.onplaying=()=>{misses=0};
 scoreTrack.onended=()=>relay();
 scoreTrack.onerror=()=>{if(++misses<recordings.length&&state==='playing')relay()};
-const lounge=new Audio('lobby.mp3');
-lounge.loop=true;lounge.volume=.64;
+const lounge=makeLounge('lobby.mp3');
 function lobby(){
  if(state!=='home'||document.hidden||!scores.sound){lounge.pause();return}
- if(lounge.paused)lounge.play().catch(()=>{})
+ if(!lounge.playing)lounge.play()
 }
 document.addEventListener('visibilitychange',lobby);
 function syncScore(reset=false){
@@ -147,7 +146,7 @@ function syncScore(reset=false){
 }
 document.addEventListener('visibilitychange',()=>syncScore());
 function retryTrack(){
- if(state==="home")lobby();
+ if(state==="home"&&scores.sound){arm();lobby()}
  if(playingScore&&!g?.chaseLead?.ended&&scoreTrack.paused&&!scoreTrack.error)scoreTrack.play().catch(()=>{})
 }
 document.addEventListener('pointerdown',retryTrack);
