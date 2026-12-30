@@ -319,7 +319,7 @@ function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.practice?0:g.time;g.airTime=0;
-  notify(courses[g.track]+' · 长按等梁，金色捷径前松钩',1.9)
+  notify(courses[g.track]+' · 绳子闪金光时松手',1.9)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
@@ -704,7 +704,7 @@ function simulate(dt){
  if(!g.practice&&g.track!==routeFor(g.m)){chooseCourse(routeFor(g.m));Crisis.plan();updateTeam()}
  g.hookDelay=Math.max(0,g.hookDelay-dt);
  if(!g.practice||g.started||g.online)g.time+=dt;g.cut=Math.max(0,g.cut-dt);
- if((noticeT-=dt)<=0)$('notice').style.opacity=0;
+ if((noticeT-=dt)<=0||g.hook?.tutorial)$('notice').style.opacity=0;
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
@@ -799,6 +799,7 @@ function frame(now){
   if(g.scene.age>=g.scene.duration)endScene()
  }else if(state==='playing'){
   if(tagTick(dt)){Crisis.hud();view.draw(g,clock);syncScore();requestAnimationFrame(frame);return}
+  dt*=ReleaseGuide.rate(g);
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
@@ -836,7 +837,7 @@ function pause(){
  if(state!=='playing')return;
  g.hookHeld=false;detach();state='paused';swipe=null;
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。金色捷径前主动松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。绳子闪金光时松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
  const tips=document.createElement('p');
  tips.textContent='动画期间 E 跳过 · 跑动中 E 使用技能。'+['炎王可按 R 释放炎圈圈。','青藤跃 · 藤蔓托举并加速。','雾隐 · 保护 2.6 秒。','超频 · 强化钩索和跑速。','逐风 · 提速 35%。','先遣令 · 提速并抵挡一次撞击。','力量宝石 · 清除前方 32 米障碍。'][skillId()];
  $('body').append(tips);
@@ -940,7 +941,7 @@ function selectRace(){
  choose(selectedRunner);
 
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，金色高线前松钩。选角同步经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length

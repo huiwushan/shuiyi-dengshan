@@ -32,13 +32,14 @@ function attach(power=false){
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
  g.jumpQueued=false;g.hook={sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
+ ReleaseGuide.connect(g);
  sound(610,.12,'sine',.045,1110)
 }
 function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
- const perfect=manual&&r.angle>.21&&r.angle<.76;
- if(perfect){g.signature=.45;stamp(1,'精准松钩')}
+ const perfect=manual&&ReleaseGuide.ready(r);
+ if(perfect){ReleaseGuide.success();g.signature=.45;stamp(1,'精准松钩')}
  const linking=!manual&&g.hookHeld&&g.cam===0;
  g.hookDelay=g.power?.id===3?.035:perfect?.055:manual?.11:.09;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
@@ -129,8 +130,8 @@ function showTricks(){
  }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';
- b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&g.hook.angle>.21&&g.hook.angle<.76);
- b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
+ b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
  document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'蹬墙'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';

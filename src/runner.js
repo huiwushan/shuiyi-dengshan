@@ -216,7 +216,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const end=[lerp(fist[0],tip.x,u),lerp(fist[1],tip.y,u)];
    line([fist,end],g.hook?.flame?'#fe480c':'#102b49',10);
    line([fist,end],g.hook?.flame?'#ffdc4a':Career.rope(g),5);
-   line([fist,end],'#fff',2)
+   line([fist,end],'#fff',2);ReleaseGuide.draw(c,g,fist,end)
   }else if(!pose&&g.hook&&s===1){
    const a=g.hook.angle;
    el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);

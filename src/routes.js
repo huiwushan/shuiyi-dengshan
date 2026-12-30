@@ -98,7 +98,7 @@ const Routes=(()=>{
     v.line(u,h-size*2.75,U,H-size*2.75,'#112038',9);
     v.line(u,h-size*2.75,U,H-size*2.75,'#ffdd74',3)
    }
-   c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
+   if(g.hook?.tutorial)continue; c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
    c.fillStyle='#ffe290';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(name+' · 松钩'+(sign===1?' →':' ←'),x,y-size*3.57+15);
    for(let i=0;i<3;i++){const u=x-sign*(12+i*10);v.line(u,y-size*2.7,u+sign*5,y-size*2.8,'#ffebaa',3)}
   }

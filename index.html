@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V3.8</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V3.9</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#103d3c;--red:#bb351d;--paper:#fff3d8;--kaifont:STKaiti,KaiTi,'Kaiti SC','Songti SC',SimSun,serif;--pad:clamp(15px,3.4vw,64px);--edge:clamp(12px,3.8vh,42px)}
 html,body,main,section,#poster,#world,#flash,#overlay{width:100%;height:100%;position:absolute;inset:0;margin:0;overflow:hidden}
@@ -392,7 +392,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 <section id="home">
  <div id="poster"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V3.8</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V3.9</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -2386,7 +2386,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    const end=[lerp(fist[0],tip.x,u),lerp(fist[1],tip.y,u)];
    line([fist,end],g.hook?.flame?'#fe480c':'#102b49',10);
    line([fist,end],g.hook?.flame?'#ffdc4a':Career.rope(g),5);
-   line([fist,end],'#fff',2)
+   line([fist,end],'#fff',2);ReleaseGuide.draw(c,g,fist,end)
   }else if(!pose&&g.hook&&s===1){
    const a=g.hook.angle;
    el[0]=-24*Math.sin(a)+6;el[1]=-46-23*Math.cos(a);
@@ -2648,6 +2648,68 @@ function ensemble(c,X,Y,H,front,perform){
 </script>
 <script>
 'use strict';
+const ReleaseGuide=(()=>{
+ const start=.21,end=.76;
+ function ready(h){return !!h&&h.angle>start&&h.angle<end}
+ let tries=0;
+ function connect(p){
+  if(p.online||p.event||p.drill||scores.learntRelease||tries>=3)return;
+  p.hook.tutorial=true;tries++
+ }
+ function success(){
+  if(!scores.learntRelease){scores.learntRelease=true;save()}
+ }
+ function rate(p){
+  if(!p.hook?.tutorial||p.event||p.chaseLead||p.online||p.bump)return 1;
+  return 1-.75*eased((p.hook.angle+.28)/.45)
+ }
+ function draw(c,p,from,to){
+  const hook=p.hook;
+  if(!hook||p.bump||p.transfer||p.scene)return;
+  const hot=ready(hook),intro=hook.tutorial,still=reduceMotion.matches;
+  if(!hot&&!intro)return;
+  const matrix=c.getTransform(),ratio=c.canvas.width/view.w;
+  const a=matrix.transformPoint({x:from[0],y:from[1]}),b=matrix.transformPoint({x:to[0],y:to[1]});
+  const x=a.x/ratio,y=a.y/ratio,dx=(b.x-a.x)/ratio,dy=(b.y-a.y)/ratio;
+  if(Math.hypot(dx,dy)<12)return;
+  c.save();c.setTransform(ratio,0,0,ratio,0,0);
+  const u=clamp(0,(hook.angle-start)/(.68-start),1);
+  if(hot){
+   const pulse=still?1:.7+.3*Math.sin(u*Math.PI);
+   c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy);
+   c.shadowColor='#ffbe21';c.shadowBlur=14*ratio;
+   for(const [w,color] of [[16*pulse,'#ffbf293d'],[8,'#ffb31f'],[4,'#fff9aa'],[1.6,'#fff']]){
+    c.lineWidth=w;c.strokeStyle=color;c.stroke()
+   }
+   c.shadowBlur=0;
+   for(let i=0;i<5;i++){
+    const t=still?(i+.5)/5:(i*.2+u*.42)%1;
+    const r=(i%2?7:11)*(.5+.5*Math.sin(t*Math.PI));
+    c.save();c.translate(x+dx*t,y+dy*t);c.rotate(.19);
+    c.beginPath();for(let j=0;j<8;j++){const k=j%2?r*.21:r;c.lineTo(Math.cos(j*Math.PI/4)*k,Math.sin(j*Math.PI/4)*k*1.35)}
+    c.closePath();c.strokeStyle='#ffb82f';c.lineWidth=2;c.stroke();c.fillStyle='#ffffe0';c.fill();c.restore()
+   }
+  }
+  if(intro){
+   const text=hot?'现在松手！':'按住，等绳发光';
+   c.font='bold 14px sans-serif';c.textAlign='center';c.textBaseline='middle';
+   const width=c.measureText(text).width+28;
+   const left=clamp(6,x+dx*.53+(x+dx*.53<view.w/2?20:-width-20),view.w-width-6);
+   const top=clamp(view.h*.27,y+dy*.58-16,view.h*.70);
+   c.translate(left+width/2,top+16);
+   if(hot&&!still){const k=1+.06*Math.sin(Math.PI*u);c.scale(k,k)}
+   c.beginPath();c.roundRect(-width/2,-16,width,32,12);c.fillStyle=hot?'#ffdb58':'#071d33ef';c.fill();
+   c.strokeStyle=hot?'#fff5bd':'#89ebe7';c.lineWidth=1.5;c.stroke();
+   c.fillStyle=hot?'#382005':'#fff';c.fillText(text,0,0)
+  }
+  c.restore()
+ }
+ return {connect,ready,rate,success,draw}
+})();
+
+</script>
+<script>
+'use strict';
 // Camera is driven by distance, so pause, frame rate and resuming all keep the exact pose.
 function passAt(mode,m){
  const phase=m%PERIOD,base=m-phase;
@@ -2681,13 +2743,14 @@ function attach(power=false){
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
  g.jumpQueued=false;g.hook={sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
+ ReleaseGuide.connect(g);
  sound(610,.12,'sine',.045,1110)
 }
 function detach(manual=false){
  const r=g?.hook;if(!r)return;
  g.hook=null;
- const perfect=manual&&r.angle>.21&&r.angle<.76;
- if(perfect){g.signature=.45;stamp(1,'精准松钩')}
+ const perfect=manual&&ReleaseGuide.ready(r);
+ if(perfect){ReleaseGuide.success();g.signature=.45;stamp(1,'精准松钩')}
  const linking=!manual&&g.hookHeld&&g.cam===0;
  g.hookDelay=g.power?.id===3?.035:perfect?.055:manual?.11:.09;
  g.vy=clamp(-5,r.v*Math.sin(r.angle)+r.reel*Math.cos(r.angle),4.6);
@@ -2778,8 +2841,8 @@ function showTricks(){
  }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';
- b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&g.hook.angle>.21&&g.hook.angle<.76);
- b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(g.hook.angle>.21&&g.hook.angle<.76?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
+ b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
  document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'蹬墙'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
@@ -3129,7 +3192,7 @@ const Routes=(()=>{
     v.line(u,h-size*2.75,U,H-size*2.75,'#112038',9);
     v.line(u,h-size*2.75,U,H-size*2.75,'#ffdd74',3)
    }
-   c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
+   if(g.hook?.tutorial)continue; c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
    c.fillStyle='#ffe290';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(name+' · 松钩'+(sign===1?' →':' ←'),x,y-size*3.57+15);
    for(let i=0;i<3;i++){const u=x-sign*(12+i*10);v.line(u,y-size*2.7,u+sign*5,y-size*2.8,'#ffebaa',3)}
   }
@@ -3591,7 +3654,7 @@ function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
   g.lapStart=g.practice?0:g.time;g.airTime=0;
-  notify(courses[g.track]+' · 长按等梁，金色捷径前松钩',1.9)
+  notify(courses[g.track]+' · 绳子闪金光时松手',1.9)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
@@ -3976,7 +4039,7 @@ function simulate(dt){
  if(!g.practice&&g.track!==routeFor(g.m)){chooseCourse(routeFor(g.m));Crisis.plan();updateTeam()}
  g.hookDelay=Math.max(0,g.hookDelay-dt);
  if(!g.practice||g.started||g.online)g.time+=dt;g.cut=Math.max(0,g.cut-dt);
- if((noticeT-=dt)<=0)$('notice').style.opacity=0;
+ if((noticeT-=dt)<=0||g.hook?.tutorial)$('notice').style.opacity=0;
  g.stun=Math.max(0,g.stun-dt);g.shield=Math.max(0,g.shield-dt);
  if(g.cam<.5)g.x*=Math.exp(-dt*4.5);else g.x+=clamp(-dt*6.8,g.lane-g.x,dt*6.8);
  g.turn+=(0-g.turn)*Math.min(1,dt*9);
@@ -4071,6 +4134,7 @@ function frame(now){
   if(g.scene.age>=g.scene.duration)endScene()
  }else if(state==='playing'){
   if(tagTick(dt)){Crisis.hud();view.draw(g,clock);syncScore();requestAnimationFrame(frame);return}
+  dt*=ReleaseGuide.rate(g);
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
@@ -4108,7 +4172,7 @@ function pause(){
  if(state!=='playing')return;
  g.hookHeld=false;detach();state='paused';swipe=null;
  dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
- $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。金色捷径前主动松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
+ $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。绳子闪金光时松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
  const tips=document.createElement('p');
  tips.textContent='动画期间 E 跳过 · 跑动中 E 使用技能。'+['炎王可按 R 释放炎圈圈。','青藤跃 · 藤蔓托举并加速。','雾隐 · 保护 2.6 秒。','超频 · 强化钩索和跑速。','逐风 · 提速 35%。','先遣令 · 提速并抵挡一次撞击。','力量宝石 · 清除前方 32 米障碍。'][skillId()];
  $('body').append(tips);
@@ -4212,7 +4276,7 @@ function selectRace(){
  choose(selectedRunner);
 
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，金色高线前松钩。选角同步经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
