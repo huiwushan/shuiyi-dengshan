@@ -1,6 +1,6 @@
 'use strict';
 const ReleaseGuide=(()=>{
- const start=.21,end=.76;
+ const start=-.21,end=.68;
  function ready(h){return !!h&&h.angle>start&&h.angle<end}
  let tries=0;
  function connect(p){
@@ -18,7 +18,8 @@ const ReleaseGuide=(()=>{
   const hook=p.hook;
   if(!hook||p.bump||p.transfer||p.scene)return;
   const hot=ready(hook),intro=hook.tutorial,still=reduceMotion.matches;
-  if(!hot&&!intro)return;
+  if(!hot&&!intro&&hook.angle<start-.48)return;
+  if(!hot&&!still){const k=eased((hook.angle-start+.48)/.48);c.save();c.strokeStyle='#ffdd75';c.globalAlpha=k*.92;c.lineWidth=3;c.shadowColor='#ffb133';c.shadowBlur=k*10;c.beginPath();c.moveTo(...from);c.lineTo(from[0]+k*(to[0]-from[0]),from[1]+k*(to[1]-from[1]));c.stroke();c.restore()}
   const matrix=c.getTransform(),ratio=c.canvas.width/view.w;
   const a=matrix.transformPoint({x:from[0],y:from[1]}),b=matrix.transformPoint({x:to[0],y:to[1]});
   const x=a.x/ratio,y=a.y/ratio,dx=(b.x-a.x)/ratio,dy=(b.y-a.y)/ratio;

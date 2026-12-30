@@ -32,7 +32,8 @@ function attach(power=false){
  g.chain=g.lift>.06?g.chain+1:1;g.streak=.72;
  g.jumpQueued=false;g.hook={sign,at:socket.at,pivot:socket.h,angle,length,initial:length,goal:Math.min(length,2.08),v,reel:0,age:0};
  g.action='w';g.age=0;g.jumps=2;g.dives=false;g.carry=0;g.land=0;
- ReleaseGuide.connect(g);
+ if(g.autoOnce){g.autoOnce=false;g.hookHeld=false;g.hook.single=true}
+ ReleaseGuide.connect(g);const stats=g.runStats;stats.hooks++;stats.best=Math.max(stats.best,++stats.streak);
  sound(610,.12,'sine',.045,1110)
 }
 function detach(manual=false){
@@ -50,7 +51,7 @@ function detach(manual=false){
   if(g.runner===0){g.boost=Math.max(g.boost,1.8);earnHeat(12)}g.vy=Math.max(g.vy,2.35);g.bonusFlash=.32;
   notify('精准松钩 · 顺势飞出',.77);sound(810,.13,'sine',.046,1260)
  }
- if(manual)Routes.release(r.angle,perfect);
+ if(manual)Routes.release(r.angle,perfect);if(perfect)Momentum.release();
  g.hop=.18
 }
 function advance(dt,pace){
@@ -73,7 +74,7 @@ function advance(dt,pace){
  const next=r.at+r.sign*radius*Math.sin(r.angle)/ROPE_SCALE;
  g.speed=r.sign*Math.max(0,r.sign*(next-g.m)/dt);
  g.lift=Math.max(0,r.pivot-radius*Math.cos(r.angle));
- if(r.angle>=(g.hookHeld?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
+ if(r.angle>=(g.hookHeld||r.single?.68:1.01)||g.lift>=MAX_LIFT||g.cam>.001)detach()
 }
 function motion(dt){
  g.hop=Math.max(0,g.hop-dt);g.land=Math.max(0,g.land-dt);g.bonusFlash=Math.max(0,g.bonusFlash-dt);
@@ -116,8 +117,17 @@ function actVertical(k){
 }
 function bindHook(){
  const b=$('hook');
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
- const release=()=>{if(g){g.hookHeld=false}detach(true)};
+ b.onpointerdown=e=>{if(g)g.autoOnce=false;e.preventDefault();b.setPointerCapture(e.pointerId);action('hook')};
+ let releasedId;
+ const release=e=>{
+  if(e?.type==='lostpointercapture'&&e.pointerId===releasedId)return;
+  releasedId=e?.pointerId;
+  if(!g)return;
+  if(state==='playing'&&g.wall&&e?.pointerType==='touch'&&e.type==='pointerup'){
+   g.wall.preHook=!g.wall.preHook;g.hookHeld=g.wall.preHook;return
+  }
+  g.autoOnce=false;g.hookHeld=false;detach(e?.type!=='pointercancel')
+ };
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=release;
  window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='KeyX')release()});
 }
@@ -130,11 +140,14 @@ function showTricks(){
  }
  const b=$('hook'),swing=!!g.hook;
  b.style.opacity=g.hookDelay>0?'.62':'1';
- b.hidden=g.cam>.001||!!g.wall;b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
- b.lastElementChild.textContent=g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
+ b.hidden=g.cam>.001;
+ const next=wall&&wall.n+Number(wall.moving)<wallCount()&&!wall.queued;
+ document.querySelector('[data-dir=w]').classList.toggle('wallKey',!!next);
+ if(wall&&!next)for(const k of ['a','d'])document.querySelector('[data-dir='+k+']').classList.remove('wallKey');b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
+ b.lastElementChild.textContent=wall?(wall.preHook?'已预挂':g.hookHeld?'已按住':'预挂钩'):g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
  const jumping=g.action==='w';
- document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'蹬墙'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
+ document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'跳跃'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'
 }
 

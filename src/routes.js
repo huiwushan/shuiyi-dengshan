@@ -1,7 +1,7 @@
 'use strict';
 // Map coordinates are authored on the same 960-unit loop as coursePoint.
 const Routes=(()=>{
- const portRails=[[0,15],[27,48],[69,85],[162,184],[232,250],[266,285],[315,330],[382,406],[443,461],[480,488],[498,503],[523,538],[562,580],[589,600],[628,641],[663,676]];
+ const portRails=[[0,15],[27,48],[69,85],[162,184],[232,250],[266,285],[315,330],[382,406],[443,461],[480,488],[498,503],[523,538],[562,580],[589,600],[628,641],[663,676],[114,143]];
  const beams=[
   [[0,43],[53,81],[93,119],[161,200],[210,223],[267,320],[340,355],[370,419],[439,468],[483,510],[545,602],[626,684],[755,786],[818,863],[879,902],[919,953]],
   [[0,22],[32,65],[105,151],[164,187],[197,217],[268,291],[307,340],[346,384],[390,449],[464,510],[567,595],[601,650],[656,687],[752,788],[801,837],[887,935]],
@@ -9,9 +9,9 @@ const Routes=(()=>{
  ].map((rows,k)=>rows.map(([a,b],i)=>({a,b,h:[3.18,3.67,3.34,3.86,3.48][(i*3+k)%5]})));
  const shafts=[[132],[77,531,852],[576]].map(list=>list.map(a=>({a,b:a+12,count:3,dir:a>240&&a<720?-1:1})));
  const lanes=[
-  [[79,112,'林间索道'],[409,454,'穿林捷径'],[779,816,'松冠飞道']],
-  [[146,186,'跨线桥'],[376,428,'上层匝道'],[779,824,'高架快线']],
-  [[60,113,'吊装通道'],[381,425,'吊车横梁'],[807,847,'港区吊轨']]
+  [[79,112,'林间索道'],[409,454,'穿林捷径'],[779,816,'松冠飞道'],[306,336,'杉林峡口',1],[661,690,'峰顶栈道',1]],
+  [[146,186,'跨线桥'],[376,428,'上层匝道'],[779,824,'高架快线'],[318,356,'地铁天井',1],[634,679,'跨江快轨',1]],
+  [[60,113,'吊装通道'],[381,425,'吊车横梁'],[807,847,'港区吊轨'],[196,230,'跨海索桥',1],[465,518,'吊臂飞渡',1],[641,687,'灯塔航线',1],[899,945,'离港快线',1]]
  ];
  const decks=[[186,209],[472,501],[751,785],[879,917]];
  const lifts=()=>shafts[g.track];
@@ -56,7 +56,7 @@ const Routes=(()=>{
    if(g.combo>1)notify('精准松钩 × '+g.combo+' · 惯性加速',.85)
   }else g.combo=0;
   const entry=lanes[g.track].find(([a])=>d>=a-15&&d<=a+3);
-  if(entry&&angle>.04&&g.lift>.6){
+  if(entry&&(perfect||angle>.04&&!entry[3])&&g.lift>.6){
    g.express=entry;g.carry=Math.max(33,g.carry);g.vy=Math.max(3,g.vy);
    notify(entry[2]+' · 已进入',1)
   }
@@ -65,7 +65,7 @@ const Routes=(()=>{
   const d=lapAt(g.m);
   if(g.express&&d>=g.express[1]){g.express=null;g.onDeck=false;g.action='w';g.vy=2.4;g.carry=34}
   if(g.express&&d>=g.express[0]){
-   g.lift+=clamp(-dt*7,2.75-g.lift,dt*7);g.vy=0;g.action='';g.onDeck=true;g.speed=g.carry=36+(g.time<g.comboUntil?g.combo:0);
+   g.lift+=clamp(-dt*7,2.75-g.lift,dt*7);g.vy=0;g.action='';g.onDeck=true;g.speed=g.carry=(g.express[3]?44:36)+(g.time<g.comboUntil?g.combo:0);
    return
   }
   if(g.hook||g.action&&g.action!=='s'||g.onDeck||d<0||d>=LAP||g.recoil>0)return;
@@ -90,15 +90,22 @@ const Routes=(()=>{
    }
    for(let i=1;i<24;i++){const [a,b]=at(w.a+i/2);v.oval(a,b-size*.5,2,2,'#ffde84')}
   }
-  for(const [a,b,name] of lanes[g.track]){
+  for(const [a,b,name,expert] of lanes[g.track]){
    if(s<a-46||s>b+32)continue;
    const [x,y]=at(a),sign=way(a);
+   if(expert){
+    c.save();c.textAlign='center';c.font='bold 13px sans-serif';
+    c.fillStyle='#16263f';c.fillRect(x-74,y-size*3.45-15,148,22);
+    c.fillStyle='#ffdf66';c.fillText('★ '+name+' · 精准松钩',x,y-size*3.45);
+    for(let k=0;k<3;k++){const [u,z]=at(a+4+k*4);const Y=z-size*3.1;v.line(u-sign*6,Y-6,u,Y,'#ffd059',3);v.line(u,Y,u-sign*6,Y+6,'#ffd059',3)}
+    c.restore()
+   }
    for(let i=a;i<b;i++){
     const [u,h]=at(i),[U,H]=at(i+1);
     v.line(u,h-size*2.75,U,H-size*2.75,'#112038',9);
     v.line(u,h-size*2.75,U,H-size*2.75,'#ffdd74',3)
    }
-   if(g.hook?.tutorial)continue; c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
+   if(g.hook?.tutorial||expert)continue; c.fillStyle='#0d2538ed';c.fillRect(x-65,y-size*3.57,130,22);
    c.fillStyle='#ffe290';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(name+' · 松钩'+(sign===1?' →':' ←'),x,y-size*3.57+15);
    for(let i=0;i<3;i++){const u=x-sign*(12+i*10);v.line(u,y-size*2.7,u+sign*5,y-size*2.8,'#ffebaa',3)}
   }

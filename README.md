@@ -1,6 +1,8 @@
-# 阳阳快跑 · V4.2
+# 阳阳快跑 · V5.0
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=420) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=420#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=500) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=500#tracks)
+
+V5.0 增加出塔接钩、松钩预热、技巧统计、八条高线、动态封面和好友直连。娱乐模式选好角色后点击双人实时竞速。房主分享邀请，好友返回应答码。连接信息只与信任的人交换，同一 Wi-Fi 优先。跨网可选 STUN，无中转、无服务器裁判，适合好友切磋。比赛期间双方保持前台，暂停键可退出。
 
 V4.2 整合 iyoyovo 的 swift-link 动作（27a8916），适配现有赛道和不同高度的墙塔。追风信使是横版外观，售价 100 游戏金币。开发用[动作对照](dev/stride/compare.html)独立于大厅。安装 Playwright 后运行 `node dev/stride/check.cjs`，可通过 EDGE_PATH 指定浏览器。
 

@@ -280,7 +280,7 @@ function wallInput(k){
 function kickWall(){
  const a=g.wall;
  if(a.queued!==wallDirection(a.n))return;
- a.queued=0;a.pending=0;a.moving=true;a.u=0;a.phase=0;g.hop=.28;
+ g.runStats.kick=g.time;g.runStats.origin=lapAt(g.m);g.runStats.dir=wallDirection(a.n);a.queued=0;a.pending=0;a.moving=true;a.u=0;a.phase=0;g.hop=.28;
  sound(360+a.n*90,.14,'triangle',.045,800)
 }
 function climb(dt){
@@ -292,10 +292,10 @@ function climb(dt){
   const span=a.zone?12:36;
   a.u+=du;g.m=Math.floor(g.m/PERIOD)*PERIOD+loopMetres((a.zone?.a??708)+span*(a.n+a.u)/wallCount());g.speed=span*STRETCH*du/(dt*wallCount());g.step+=dt*8;
   if(a.u>=1){
-   a.n++;earnHeat(8);stamp(4,"蹬墙");a.u=0;a.moving=false;g.speed=0;
+   a.n++;a.since=g.time;earnHeat(8);stamp(4,"蹬墙");a.u=0;a.moving=false;g.speed=0;
    if(a.n===wallCount()){
     g.wall=null;Stride.init(g.motionPose);g.motionPose.prior={};g.pose=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
-    g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);notify('出塔 · 自动起跑',1.2)
+    g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);g.carry=Math.max(19,g.speed+5);g.action='w';g.age=0;g.jumps=1;g.vy=2.48;g.lift=.06;g.land=0;g.autoOnce=!!(a.preHook&&g.hookHeld);if(a.clean)Momentum.award('PERFECT');notify(g.hookHeld?'出塔 · 自动接钩':'出塔 · 惯性飞跃',.72)
    }else kickWall()
   }
  }
@@ -329,7 +329,7 @@ function circuitStep(dt){
    state='trained';clearKeys();g.hookHeld=false;
    if(g.online){window.doneRace();return}
    dialog('trained','完成一圈',courses[g.track]+' · 1440 米 · '+(g.tower+Routes.lifts().length*3)+' 跳',false,[['换赛道',selectRace,'soft'],['再练一圈',()=>start('practice'),'teal'],['开始追逐',()=>start(),'red']]);
-   $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 奖章 +1 · 金币 +12 · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币 · 完美闪避 '+g.perfects+' 次';
+   $('body').textContent=(g.seals===7?'★ 三章集齐 · ':'')+raceRecord(time)+' · 奖章 +1 · 金币 +12 · 用时 '+time.toFixed(1)+' 秒 · 摆荡 '+g.airTime.toFixed(1)+' 秒 · 收集 '+g.coins+' 枚练习金币 · 完美闪避 '+g.perfects+' 次';Momentum.report();
    return
   }
   notify('完圈 '+time.toFixed(2)+' 秒 · '+'摆荡 '+g.airTime.toFixed(1)+' 秒',1.55);
@@ -607,7 +607,7 @@ function tagTick(dt){
  const b=g.bump;if(!b)return false;
  b.age+=dt*(reduceMotion.matches?3:b.air?2.65:1);
  if(b.age>=.76&&!b.hit){
-  b.hit=true;
+  b.hit=true;if(b.air)g.runStats.lastAir=g.time;
   if(b.from===0){g.fire.burst=g.fire.screen=g.fire.pull=0;if(g.fire.ring>0)g.fire.passed=true}
   g.power=null;g.runner=b.to;g.shield=1.2;updateTeam();firePanel();skillPanel();
   sound(135,.12,'triangle',.055,52);sound(640,.16,'sine',.036,1080,.04)
@@ -619,7 +619,7 @@ function start(modeName='endless',drill=0){
  const practice=modeName==='practice';
  const mode='endless';
  clearKeys();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
- g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
+ g={runStats:Momentum.fresh(),mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn===4?0:scores.worn,courier:scores.worn===4,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
  g.bag=[];g.cooldowns=Array(7).fill(0);g.power=null;
@@ -669,7 +669,7 @@ function refresh(){
 function action(k){
  if(g?.bump||g?.scene||g?.online&&performance.now()<g.goAt)return;
  if(state!=='playing')return;
- if(g.wall){if(k==='w'||k==='a'||k==='d')wallInput(k);return}
+ if(g.wall){if(k==='hook'){g.hookHeld=true;return}if(k==='w'||k==='a'||k==='d')wallInput(k);return}
  if(k==='a'||k==='d'){
   const delta=k==='a'?-1:1;
   if(g.cam<.5){return}
@@ -691,7 +691,7 @@ function perfectTest(jump,overshoot){
  notify('完美闪避  +10%',.7);sound(1060,.105,'sine',.043,1750)
 }
 function tick(dt){
- simulate(dt);Crisis.tick(dt);stepPose(g,dt);stepCourier(g,dt)
+ simulate(dt);Crisis.tick(dt);stepPose(g,dt);stepCourier(g,dt);Momentum.step(dt)
 }
 function simulate(dt){
  Career.progress(dt);g.signature=Math.max(0,(g.signature||0)-dt);
@@ -724,8 +724,8 @@ function simulate(dt){
  g.m+=dt*g.speed;
  const zone=Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
  if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
-  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';g.hookHeld=false;resetMotion();
-  g.wall={zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
+  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';resetMotion();
+  g.runStats.streak=0;g.wall={since:g.time,clean:true,zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
   noticeT=0;$('notice').style.opacity=0;
   return
  }
@@ -800,17 +800,18 @@ function frame(now){
  }else if(state==='playing'){
   if(tagTick(dt)){Crisis.hud();view.draw(g,clock);syncScore();requestAnimationFrame(frame);return}
   dt*=ReleaseGuide.rate(g);
+  if(g.online)dt=Math.min(dt,Math.max(0,(now-g.goAt)/1000));
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
-  refresh();view.draw(g,clock);Crisis.effect(view);wind(g.flow<.035?0:g.flow);
+  if(g.online&&state==='playing')Duel.frame();refresh();view.draw(g,clock);Crisis.effect(view);wind(g.flow<.035?0:g.flow);
  }
  syncScore();
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
 function home(){
- if(g&&!g.online)save();
+ Duel.close();if(g&&!g.online)save();
 
  if(g?.scene)endScene();
  wind(0);
@@ -864,7 +865,7 @@ function finish(){
  const rank=table.indexOf(entry)+1;
  save();
  dialog('result',g.loss||'本次征程',g.survival?'五人接力 · 全队生存':MODES[mode]+' · '+'山道挑战',false,[['首页',home,'soft'],['排行榜',()=>rankings(mode),'teal'],['再跑一次',()=>start(g.teamRun?'team':mode),'red']]);
- drawResult(entry,rank);
+ drawResult(entry,rank);Momentum.report();
  if(g.failure){const retry=document.createElement('button');retry.className='teal retryDrill';retry.textContent='单练这项危机';retry.onclick=()=>start('drill',g.failure);$('body').prepend(retry);const tip=document.createElement('p');tip.textContent={2:'超过 27 米追丢目标。下一次用钩索缩小距离。',3:'碎石追上了你。贴墙后交替按方向和跳跃。',4:'道路在脚下断裂。长按钩索可以甩开裂缝。',5:'五人全部出局。下次试试提前碰拳换人。',7:'灭霸完成蓄力。用加速、闪避或钩索追上他。'}[g.failure];$('body').prepend(tip)}
 }
 function drawResult(entry,rank){
@@ -920,7 +921,7 @@ function rankings(mode){
  show(mode)
 }
 $('pause').onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();pause()}};
-$('pause').onclick=pause;
+$('pause').onclick=()=>g?.online?Duel.leave():pause();
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
 function selectRace(){
@@ -941,12 +942,14 @@ function selectRace(){
  choose(selectedRunner);
 
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><button class="duelOpen teal" id="duelOpen">双人实时竞速</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
  };
  grid.querySelectorAll('.trackSwitch button').forEach((b,i)=>b.onclick=()=>change(i?1:-1));change(0);
+ $('duelOpen').onclick=Duel.menu;
+ if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='单圈 1440 米 · 接力随机换图。同时按高亮的方向键与跳跃键蹬墙，可预按下一跳。点预挂钩可在出墙后自动挂一次。长按钩索，闪金光时松手。';
  $('soloRun').onclick=()=>start('practice');$('tagRun').onclick=()=>start('team')
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
@@ -962,6 +965,7 @@ bindHook();
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea'))return;
 
+ if(e.target.matches('button')&&modal==='duel')return;
  if(state==='playing'&&g.scene&&(e.code==='KeyE'||e.code==='Space'||e.code==='KeyX')){
   e.preventDefault();if(e.code==='KeyE'&&!e.repeat)endScene();return
  }
@@ -975,7 +979,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();requestTag(e.code==='KeyQ'?Crisis.alive(g.pending??g.runner):Number(e.code.slice(-1))-1);return
  }
  if(e.code==='Escape'||e.code==='KeyP'){
-  if(state==='playing')pause();else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
+  if(state==='playing'){if(g.online)Duel.leave();else pause()}else if(modal==='pause'||modal==='rank'||modal==='shop')$('closeDialog').click();return
  }
  const k=({KeyX:'hook',KeyZ:'w',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',Space:g?.cam<=.001?'hook':'w'})[e.code];
  if(k&&state==='playing'){e.preventDefault();steer(e.code,k);action(k)}

@@ -388,3 +388,13 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 }
 @media(min-aspect-ratio:1/1) and (max-height:510px){#home .tagline{margin:5% 0}}
 @media(prefers-reduced-motion:reduce){#home .red:after{animation:none;display:none}}
+
+.duelOpen{grid-column:1/-1;background:linear-gradient(110deg,#153951,#186569);color:white}
+.techStats{white-space:pre-line;line-height:1.7;font-weight:bold;color:#1d6566}
+#touchpad button.wallKey{outline:2px solid #fff7ac;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){#touchpad button.wallKey{animation:wallPrompt .55s ease-in-out infinite alternate}@keyframes wallPrompt{to{transform:translateY(-4px);box-shadow:0 0 16px #ffaf28}}}
+#body .peerCode{display:block;width:100%;height:60px;font:13px monospace;resize:none;user-select:text;border:1px solid #ac967a;border-radius:10px;padding:8px;background:#fffaf0;color:#193548}
+#body .pairStatus{font-weight:bold;color:#176767;line-height:1.6}
+#body .peerBtn{border-radius:10px;padding:9px 16px;margin:6px 4px;background:#163d55;color:#fff}
+
+#overlay{z-index:30}

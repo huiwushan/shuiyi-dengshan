@@ -148,7 +148,7 @@ class MountainView{
  }
  circuit(g,t){
   const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s*STRETCH;
-  const pos=coursePoint(s),scale=STRETCH*w/(w<h?36:55),size=Math.min(h*.116,w*.151);
+  const zoom=g.runStats?.zoom||1,pos=coursePoint(s),scale=zoom*STRETCH*w/(w<h?36:55),size=zoom*Math.min(h*.116,w*.151);
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
   const towerCam=eased((s-683)/22)-eased((s-744)/20);
@@ -157,7 +157,8 @@ class MountainView{
   let px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
   if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*6)*scale-px)*focus;
   const inTower=eased((s-683)/22)-eased((s-744)/20);
-  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
+  const shake=reduceMotion.matches?0:Math.max(0,1-(g.time-(g.runStats?.land??-10))*6);
+  const floor=shake*3*Math.sin(g.time*87)+h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
   const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
   if(g.port)PortCourse.draw(this,pos[0]*scale,s,t);
   if(g.canal){
@@ -288,6 +289,7 @@ class MountainView{
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
    const [x,y]=at((item.m-base)/STRETCH);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
+  Momentum.fx(this,at,px,floor,size,dir);
   if(g.online)for(const p of g.others||[]){
    if(Math.abs(p.d-s)>52)continue;
    const [X,Y]=at(p.d);
@@ -327,7 +329,7 @@ class MountainView{
    const next=Math.min(wallCount()-1,g.wall.n+Number(g.wall.moving));
    const ready=g.wall.queued,exit=g.wall.moving&&g.wall.n+1===wallCount();
    c.fillStyle=ready?'#80ffcf':'#ffeeae';
-   c.fillText(exit?'即将出塔':(ready?'已预按  ':g.wall.moving?'提前按  ':'蹬墙  ')+(wallDirection(next)<0?'W + A ←':'W + D →')+'  '+(next+1)+'/'+wallCount(),w*.5,h*.24+2);c.restore();return
+   c.fillText(exit?'即将出塔':(ready?'已预按  ':g.wall.moving?'提前按  ':'蹬墙  ')+(navigator.maxTouchPoints?(wallDirection(next)<0?'← 向左 + 跳跃':'向右 + 跳跃 →'):(wallDirection(next)<0?'W + A ←':'W + D →'))+'  '+(next+1)+'/'+wallCount(),w*.5,h*.24+2);c.restore();return
   }
   if(dir<0){c.translate(px*2,0);c.scale(-1,1)}
   this.ceiling(g,px,floor,size,scale);
@@ -785,7 +787,8 @@ class MountainView{
   const turn=eased((lapAt(g.m)-198)/84)-eased((lapAt(g.m)-678)/84);
   const side=g.cam===0,px=w*(side?.24+.52*turn:.5);
   const size=Math.min(h*.116,w*.151);
-  const floor=h*(w<h?.70:.765)+size*(.14*g.rise+.27*(coursePoint(lapAt(g.m))[1]-towerHeight()*turn)-g.lift);
+  const shake=reduceMotion.matches?0:Math.max(0,1-(g.time-(g.runStats?.land??-10))*6);
+  const floor=shake*3*Math.sin(g.time*87)+h*(w<h?.70:.765)+size*(.14*g.rise+.27*(coursePoint(lapAt(g.m))[1]-towerHeight()*turn)-g.lift);
   const z=reduceMotion.matches?0:(side?1.13:.16)*close+.035*kick;
   const dx=side?(w*.5-px)*close:0,dy=side?(h*.745-floor)*close:0;
   const tx=clamp(-w*z,dx-z*px-kick*w*.009,0),ty=clamp(-h*z,dy-z*(side?floor:h*.71),0);
