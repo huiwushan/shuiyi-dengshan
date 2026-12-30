@@ -9,7 +9,7 @@ button:focus-visible{outline:3px solid #f5b945;outline-offset:4px}
 button:active{transform:translateY(2px);filter:brightness(.9)}
 @media(hover:hover){button:hover{filter:brightness(1.09)}.route:hover{transform:translateX(4px)}}
 svg{width:1.37em;height:1.37em;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
-#poster{background:linear-gradient(90deg,#fff1ce80,transparent 50%),url("cover.webp") center/cover no-repeat #f7e7c6}
+
 #home{background:#feefd0}
 #home:after{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(to top,rgba(11,36,32,.62),transparent 15%);z-index:1}
 .bar{position:absolute;display:flex;justify-content:space-between;align-items:center;top:max(var(--edge),env(safe-area-inset-top));left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));z-index:3;gap:10px}
@@ -252,7 +252,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #home .route span{min-width:0;font-size:clamp(11px,.58em,18px);letter-spacing:0;line-height:1.25;text-align:right;white-space:normal;text-wrap:balance}
 #home .route.teal span{word-break:keep-all}
 @media(max-aspect-ratio:1/1){
- #poster{background-image:linear-gradient(0deg,#feefd080,transparent 36%),url("cover.webp");background-position:center,99% 28%;mask-image:linear-gradient(black 74%,transparent)}
+ 
  #swipehelp{left:4%;width:92%;font-size:12px;line-height:1.5;text-wrap:balance}
 }
 
@@ -359,3 +359,32 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 .career div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff24;padding-top:6px}
 .career button{padding:6px 12px;border-radius:9px;font-size:13px;background:#ffcf79;color:#472d14}
 .career button:disabled{background:#d8e7e4;color:#36544c}
+
+#home{background:#06162b;color:#fff5d7}
+#poster{height:100%;background:url("cover.webp") 91% 32% / cover no-repeat;mask-image:none;pointer-events:none}
+#poster canvas{display:block;width:100%;height:100%}
+#home:after{display:block;background:linear-gradient(90deg,#02162ec9,transparent 57%),linear-gradient(0deg,#021121b8,transparent 20%,transparent 84%,#03142750)}
+#home .brand{color:#fff8e2;text-shadow:0 2px 5px #03162b}
+#home .brand svg{color:#ffb341}
+#home .tools button{background:#061b33de;color:#fff4db;box-shadow:inset 0 0 0 1px #fff4d65c,0 4px 12px #00101e44}
+#home .menu{left:6.7%;top:50%}
+#home .wordmark{transform:rotate(-5deg) skew(-10deg)}
+#home h1{color:#fff7dd;font-weight:1000;text-shadow:0 .04em #d49b56,.04em .09em #041326,0 .11em .18em #03122396;-webkit-text-stroke:.028em currentColor}
+#home h1 span{color:#ffba40;text-shadow:0 .04em #d85219,.04em .09em #041326,0 .11em .18em #03122396}
+#home .seal{background:#e94821;outline-color:#ffbe63;color:#fff7e1}
+#home .tagline{color:#ffedc9;text-shadow:0 2px 5px #00142b;margin:8% 0}
+#home .route{position:relative;overflow:hidden;border:1px solid #fff3bd99;border-radius:14px;box-shadow:inset 0 2px #fff4ce38,0 4px #071733aa,0 9px 19px #00142c55}
+#home .red{background:linear-gradient(110deg,#ffba41,#ff742e);color:#351908}
+#home .teal{background:linear-gradient(110deg,#104263f5,#08233cf2);border-color:#64dbfd;color:#e4fbff}
+#home .red:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff9df75,transparent 65%);animation:glint 4.7s ease infinite}
+@keyframes glint{0%,70%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@media(max-aspect-ratio:1/1){
+ #poster{height:64%;background-position:98.7% 32%;mask-image:linear-gradient(black 64%,transparent)}
+ #home:after{background:linear-gradient(#03163385,transparent 17%,transparent 41%,#05162b99 60%,#05162b 88%)}
+ #home .menu{top:46%;height:47%;left:0;width:100%;transform:none;justify-content:center}
+ #home .tagline{margin:2.3vh 0 2.8vh}
+ #home #swipehelp{color:#adc8df;text-shadow:none}
+ #home #choices{width:min(86vw,52vh)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:510px){#home .tagline{margin:5% 0}}
+@media(prefers-reduced-motion:reduce){#home .red:after{animation:none;display:none}}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V3.9</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V4.0</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,9 +29,9 @@
 <canvas id="world" aria-label="阳阳快跑跑酷赛道"></canvas>
 <div id="flash"></div>
 <section id="home">
- <div id="poster"></div>
+ <div id="poster" aria-hidden="true"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V3.9</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V4.0</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -39,7 +39,7 @@
  </div>
  </header>
  <div class="menu">
-  <div class="wordmark"><h1>阳阳快跑</h1><span class="seal">跑酷</span></div>
+  <div class="wordmark"><h1>阳阳<span>快跑</span></h1><span class="seal">跑酷</span></div>
   <div class="tagline">小羊羊，快追上蒋介石！</div>
   <div id="choices">
    <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>经典追逐</b><span id="bestRun">挑战最远距离</span></button>
@@ -89,5 +89,6 @@
 <script src="routes.js"></script>
 <script src="career.js"></script>
 <script src="game.js"></script>
+<script src="lobby.js"></script>
 </body></html>
 
