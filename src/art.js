@@ -318,7 +318,7 @@ class MountainView{
    }
    const face=wallDirection(g.wall.n);
    // Turn the hips just before contact so a buffered launch has no facing snap.
-   const turnIn=eased((g.wall.u-.76)/.24);
+   const turnIn=g.wall.n===wallCount()-1?0:eased((g.wall.u-.55)/.26);
    c.translate(px,floor);c.scale(face*(turnIn<.5?1:-1)*(1-.29*Math.sin(Math.PI*turnIn)),1);
    c.rotate(-.1*Math.sin(Math.PI*g.wall.u));c.translate(-px,-floor);
    paintRunner(c,g,px,floor,size,0,0,0);c.restore();
@@ -336,7 +336,7 @@ class MountainView{
   let pitch=0;
   if(!g.lift&&!g.hook){
    const a=at(s-.2),b=at(s+.2);
-   const slope=Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]));
+   const slope=g.pose?.form&&Number.isFinite(g.pose.bank)&&!g.bump&&!g.transfer?g.pose.bank:Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]));
    c.translate(px,floor);c.rotate(pitch=clamp(-1.15,slope,1.15)*(1-lock));c.translate(-px,-floor)
   }
   if(g.facing<0){c.translate(px*2,0);c.scale(-1,1)}

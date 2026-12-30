@@ -1,6 +1,8 @@
-# 阳阳快跑 · V4.1
+# 阳阳快跑 · V4.2
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=410) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=410#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=420) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=420#tracks)
+
+V4.2 整合 iyoyovo 的 swift-link 动作（27a8916），适配现有赛道和不同高度的墙塔。追风信使是横版外观，售价 100 游戏金币。开发用[动作对照](dev/stride/compare.html)独立于大厅。安装 Playwright 后运行 `node dev/stride/check.cjs`，可通过 EDGE_PATH 指定浏览器。
 
 V4.0 恢复云港分段吊轨。长按钩索自动等待下一段横梁，在捷径入口前主动松钩切入高线。精准松钩可连击五次。空中碰拳保留挂点和速度。单圈完赛奖励 12 金币和一枚地图奖章，角色每跑 500 米升一级。商店使用本机游戏金币购买外观，不含真实支付。
 

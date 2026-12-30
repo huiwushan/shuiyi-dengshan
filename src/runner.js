@@ -2,6 +2,9 @@
 'use strict';
 // Articulated runner. Joint angles in the sagittal plane, two camera projections.
 function paintRunner(c,g,X,Y,H,yaw,air,slide){
+ if(g.courier&&g.pose?.form&&g.portrait===1&&yaw===0&&!g.bump&&!g.transfer&&!g.scene){
+  Athlete.draw(c,g,X,Y,H);return
+ }
  const role=g.portrait||0;
  const shot=g.scene||g.transfer;
  // Keep both arms free for the grab and breakaway. Play the instrument during the hold.
@@ -47,7 +50,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
   path([[-r,d*.26],[-s,d*.92],[s*.2,d*.83],[-s*.48,d*.73],[0,d*.49]],'#1c1b1752',null);
   c.restore()
  }
- const pose=!g.wall&&!g.scene&&!g.transfer&&!g.bump&&g.pose;
+ const pose=(!g.wall||g.pose?.form)&&!g.scene&&!g.transfer&&!g.bump&&g.pose;
  if(pose)slide=pose.crouch;
  const legs=pose?pose.legs:[-1,1].map((s,i)=>{
   const t=(phase+i*.5)%1;
@@ -80,7 +83,8 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
  });
  let hip=-(Math.max(...legs.map(v=>v.h))+9+Math.max(0,-Math.cos(g.step*2-.5))*6);
  hip=pose?pose.hip:lerp(lerp(hip,-78,jump),-18,slide);
- c.translate(0,hip);c.rotate(sin*(g.turn*.14+wave*.022));
+ c.translate(pose?.dx||0,hip);c.rotate(sin*(g.turn*.14+wave*.022));
+ if(pose?.turn){c.translate(0,-14);c.rotate(pose.turn);c.translate(0,14)}
 
  const accent=pal[4],t=g.step*.47+(g.idle||0),moving=1-(g.idle||0);
  function line(points,color,w=1){
@@ -206,7 +210,7 @@ function paintRunner(c,g,X,Y,H,yaw,air,slide){
    el[0]=lerp(el[0],-22,k);el[1]=lerp(el[1],-27,k);
    fist[0]=lerp(fist[0],-43,k);fist[1]=lerp(fist[1],-51,k)
   }
-  if(g.wall){
+  if(g.wall&&!pose){
    const push=Math.sin(g.wall.u*Math.PI);
    el[0]=s*25;el[1]=-34-push*16;fist[0]=s*34;fist[1]=-56-push*19
   }

@@ -6,7 +6,8 @@ const SKINS=[
  {name:'松岭戎装',price:0,colors:['#38381e','#736a36','#a08b44','#67582b','#414524'],scarf:''},
  {name:'丹霞逐日',price:18,colors:['#541f1c','#a72d1d','#ef7740','#7a241b','#431e18'],scarf:'#ffb83c'},
  {name:'苍蓝疾风',price:45,colors:['#102534','#1d5069','#498c9b','#223959','#142637'],scarf:'#78e3df'},
- {name:'雪峰金甲',price:80,colors:['#827056','#f6e4b9','#fffef5','#c89a52','#aa751e'],scarf:'#d13819'}
+ {name:'雪峰金甲',price:80,colors:['#827056','#f6e4b9','#fffef5','#c89a52','#aa751e'],scarf:'#d13819'},
+ {name:'追风信使 · 横版',price:100,colors:['#102538','#14619c','#31dcd7','#fff9e9','#ff512c'],scarf:'#cf2338'}
 ];
 const MODES={endless:'无尽'};
 function daylight(m){
@@ -619,7 +620,7 @@ function start(modeName='endless',drill=0){
  const mode='endless';
  clearKeys();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
  g={mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
-  speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
+  speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn===4?0:scores.worn,courier:scores.worn===4,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
  g.bag=[];g.cooldowns=Array(7).fill(0);g.power=null;
  chooseCourse(practice?selectedTrack:routeFor(0));
@@ -690,7 +691,7 @@ function perfectTest(jump,overshoot){
  notify('完美闪避  +10%',.7);sound(1060,.105,'sine',.043,1750)
 }
 function tick(dt){
- simulate(dt);Crisis.tick(dt);stepPose(g,dt)
+ simulate(dt);Crisis.tick(dt);stepPose(g,dt);stepCourier(g,dt)
 }
 function simulate(dt){
  Career.progress(dt);g.signature=Math.max(0,(g.signature||0)-dt);
@@ -1004,7 +1005,8 @@ function shop(){
   cell.className='outfit'+(on?' selected':'');grid.append(cell);
   const ctx=preview.getContext('2d');
   ctx.fillStyle='#59432824';ctx.beginPath();ctx.ellipse(129,211,70,9,0,0,Math.PI*2);ctx.fill();
-  paintRunner(ctx,{step:.86,turn:0,action:'',skin:id},124,209,188,.04,0,0);
+  if(id===4)Athlete.draw(ctx,{runner:4,pose:Gait.exchange(null,.44,0,true)},130,212,181);
+  else paintRunner(ctx,{step:.86,turn:0,action:'',skin:id},124,209,188,.04,0,0);
   const label=document.createElement('b');label.textContent=outfit.name;
   btn.textContent=on?'已穿戴':own?'穿戴':canBuy?outfit.price+' 金币兑换':'还差 '+(outfit.price-scores.gold)+' 金币';
   btn.disabled=on||(!own&&!canBuy);

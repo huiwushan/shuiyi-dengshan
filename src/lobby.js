@@ -34,13 +34,26 @@
    ctx.lineWidth=i%2?1:2.5;ctx.strokeStyle='#7deaff';ctx.shadowBlur=9;ctx.shadowColor='#00bdff';ctx.stroke()
   }
   ctx.restore();
+  // Wind ribbons follow the lower ridge, with a moving crest and sparks.
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+   const head=(t*.55+i/3)%1,crest=1.35*head-.12;
+   const height=u=>h*(.94-.34*u+.046*Math.sin(8*u-t*3+i*.6)+.023*i);
+   const grad=ctx.createLinearGradient(w*(crest-.42),0,w*crest,0);
+   grad.addColorStop(0,'#007fff00');grad.addColorStop(.86,'#00baff99');grad.addColorStop(1,'#e0ffff');
+   ctx.globalAlpha=Math.sin(head*Math.PI);ctx.strokeStyle=grad;
+   ctx.beginPath();for(let j=0;j<=50;j++){const u=crest-.42+j*.0084;ctx.lineTo(u*w,height(u))}
+   ctx.shadowColor='#00aaff';ctx.shadowBlur=16;ctx.lineWidth=3;ctx.stroke();
+   ctx.lineWidth=11;ctx.globalAlpha*=.17;ctx.stroke()
+  }
+  ctx.restore();
   for(const [i,p] of motes.entries()){
-   const u=(p.x+t*.086*p.z)%1;
+   const u=(p.x+t*.167*p.z)%1;
    const x=w*(1.08-1.16*u),y=h*(p.y+.06*Math.sin(1.54*t+p.seed)+u*.19-.1);
    ctx.save();ctx.translate(x,y);ctx.globalAlpha=Math.min(1,Math.sin(u*Math.PI)*2)*(.52+.4*Math.cos(p.seed+t*2)**2);
    if(i<14){
     ctx.rotate(t*p.z*2.1+p.seed);
-    const k=p.z*Math.min(1.38,w/830+.28);
+    const k=p.z*Math.min(2.45,w/550+.7);
     ctx.scale(k*Math.sin(p.seed+t*2.6),k);ctx.fillStyle=i%3?'#ff7b19':'#ed4018';ctx.fill(leaf);
     ctx.strokeStyle='#ffe398';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,5);ctx.stroke()
    }else{
