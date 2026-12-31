@@ -71,7 +71,7 @@ const Crisis=(()=>{
  }
  function lose(kind){
   g.loss=names[kind];g.failure=kind;g.event=null;panel.hidden=true;
-  g.life=0;clearKeys();g.hookHeld=false;wind(0);state='defeat';g.defeatAge=0;
+  g.life=0;clearKeys();g.hookHeld=false;state='defeat';g.defeatAge=0;
   sound(kind===7?310:145,.52,'triangle',.085,36);syncScore()
  }
  function rescue(){

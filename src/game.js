@@ -51,7 +51,7 @@ const audioRoot='../';
 let playingScore=false,nowPlaying=-1,misses=0;
 function nextRecording(){
  nowPlaying=(nowPlaying+1)%recordings.length;
- scoreTrack.src=audioRoot+recordings[nowPlaying][0]+'.mp3';
+ scoreTrack.src=audioRoot+recordings[nowPlaying][0]+'.mp3'+(location.protocol==='file:'?'':'?v=611');
  if(playingScore)scoreTrack.play().catch(()=>{})
 }
 function pursuitTarget(role){
@@ -79,7 +79,7 @@ function stationChange(opening=false){
  if([2,7].includes(g.event?.kind))g.event=null;
  g.chaseLead=null;
  ui.hud.classList.toggle('capture',capture);ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
- $('notice').style.opacity=0;wind(0)
+ $('notice').style.opacity=0;
 }
 function endScene(){
  if(!g?.scene)return;
@@ -156,7 +156,7 @@ document.addEventListener('click',retryTrack);
 document.addEventListener('keydown',retryTrack);
 function showSound(){
  scoreTrack.muted=!scores.sound;lobby();
- if(!scores.sound)wind(0);
+ 
  for(const b of document.querySelectorAll('.soundbtn')){
   b.querySelector('use').setAttribute('href',scores.sound?'#sound':'#muted');b.setAttribute('aria-label',scores.sound?'关闭音效':'打开音效')
  }
@@ -604,7 +604,7 @@ function canTag(){
 function tagTick(dt){
  if(g.pending!=null&&!g.bump&&canTag()){
   g.bump={from:g.runner,to:g.pending,age:0,air:!!(g.hook||g.action||g.lift>.01)};g.pending=null;
-  $('notice').style.opacity=0;noticeT=0;wind(0);updateTeam()
+  $('notice').style.opacity=0;noticeT=0;updateTeam()
  }
  const b=g.bump;if(!b)return false;
  b.age+=dt*(reduceMotion.matches?3:b.air?2.65:1);
@@ -807,7 +807,7 @@ function frame(now){
   const dtFrame=dt;
   while(dt>1e-6&&state==='playing'){const t=Math.min(1/100,dt);tick(t);dt-=t}
   if(state==='playing')pursuitTick(dtFrame);
-  if(g.online&&state==='playing'){if(g.room)Rooms.frame();else Duel.frame()}refresh();view.draw(g,clock);Crisis.effect(view);Talent.frame(view);Studio.frame(now);wind(g.flow<.035?0:g.flow);
+  if(g.online&&state==='playing'){if(g.room)Rooms.frame();else Duel.frame()}refresh();view.draw(g,clock);Crisis.effect(view);Talent.frame(view);Studio.frame(now);
  }
  syncScore();
  requestAnimationFrame(frame)
@@ -817,11 +817,11 @@ function home(){
  Rooms.close();Duel.close();if(g&&!g.online)save();
 
  if(g?.scene)endScene();
- wind(0);
+ 
  state='home';lobby();modal='';ui.panel.hidden=true;ui.home.hidden=false;ui.hud.hidden=true;ui.canvas.hidden=true;$('flash').style.opacity=0
 }
 function dialog(type,title,label,canClose,buttons){
- wind(0);
+ 
  modal=type;ui.panel.hidden=false;$('heading').textContent=title;$('eyebrow').textContent=label;
  $('body').replaceChildren();$('actions').replaceChildren();$('closeDialog').hidden=!canClose;
  for(const [label,f,css] of buttons){const b=document.createElement('button');b.textContent=label;b.className=css;b.onclick=f;$('actions').append(b)}
@@ -833,7 +833,7 @@ function crash(type){
  sound(140,.35,'triangle',.16,38);sound(76,.3,'sine',.18,31);
  clearKeys();finish();syncScore()
 }
-function backgroundPause(){wind(0);pause()}
+function backgroundPause(){pause()}
 
 function pause(){
  if(g?.online){clearKeys();g.hookHeld=false;detach();return}

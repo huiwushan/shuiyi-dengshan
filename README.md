@@ -1,6 +1,8 @@
-# 阳阳快跑 · V6.1
+# 阳阳快跑 · V6.1.1
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=610) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=610#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=611) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=611#tracks)
+
+V6.1.1 移除自动合成的钩索风噪，轻度降噪大厅及三段角色配乐。
 
 V6.1 封面及选角增加实时粒子，蹬墙跨度缩短四成并换用红砖，移除墙间跳板，按 S 或触摸快落可离开高空捷径。
 

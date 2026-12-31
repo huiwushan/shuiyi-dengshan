@@ -175,23 +175,3 @@ function flight(dt){
  while(g.trace.length>24||g.trace.length&&g.trace[0][0]<g.m-6)g.trace.shift();
  if(g.flow<=.04)g.trace.length=0;
 }
-let breeze;
-function wind(level){
- if(!audioCtx)return;
- const c=audioCtx;
- if(!scores.sound||state!=='playing')level=0;
- if(!breeze){
-  if(level<.035)return;
-  const noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),buf=noise.getChannelData(0);
-  for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
-  const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
-  filter.type='bandpass';filter.Q.value=.65;source.buffer=noise;source.loop=true;
-  gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(c.destination);
-  breeze={source,filter,gain,level:0};source.start()
- }
- if(Math.abs(level-breeze.level)<.012&&level!==0)return;
- if(level===0&&breeze.level===0)return;
- breeze.level=level;
- breeze.filter.frequency.setTargetAtTime(280+level*990,c.currentTime,.08);
- breeze.gain.gain.setTargetAtTime(.115*level*level,c.currentTime,.045)
-}
