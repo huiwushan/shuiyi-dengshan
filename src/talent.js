@@ -37,7 +37,7 @@ const Talent=(()=>{
     last=n;
     [...row.querySelectorAll('canvas')].forEach((cv,i)=>{
      const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.save();
-     const still=reduceMotion.matches&&!scores.showFx,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
+     const still=reduceMotion.matches&&scores.showFx===false,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
      c.scale(cv.width/152,cv.height/246);if(Realms.art.naturalWidth){
       const x=627*(i%2)+2,y=418*Math.floor(i/2)+2;
       c.drawImage(Realms.art,x+140+Math.sin(t*.12)*28,y,252,414,0,0,152,246);
@@ -52,7 +52,7 @@ const Talent=(()=>{
      Spark.orbit(c,152,246,time,i,true);c.restore()
     })
    }
-   if(!reduceMotion.matches||scores.showFx)requestAnimationFrame(frame)
+   if(!reduceMotion.matches||scores.showFx!==false)requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
  }

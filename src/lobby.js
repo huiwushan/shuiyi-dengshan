@@ -111,12 +111,12 @@
  const toggle=document.createElement('button');
  toggle.style.cssText='position:absolute;right:4%;top:12%;z-index:8;border-radius:18px;background:#05203dd9;color:white;padding:8px 14px';
  ui.home.append(toggle);
- toggle.onclick=()=>{scores.showFx=!scores.showFx;save();sync()};
+ toggle.onclick=()=>{scores.showFx=scores.showFx===false;save();sync()};
  function sync(){
   toggle.hidden=!motion.matches;
-  toggle.textContent=scores.showFx?'关闭粒子动效':'开启粒子动效';
+  toggle.textContent=scores.showFx!==false?'关闭粒子动效':'开启粒子动效';
   cancelAnimationFrame(id);id=0;
-  if(document.hidden||ui.home.hidden||!ui.panel.hidden||motion.matches&&!scores.showFx){ctx.clearRect(0,0,w,h);return}
+  if(document.hidden||ui.home.hidden||!ui.panel.hidden||scores.showFx===false&&motion.matches){ctx.clearRect(0,0,w,h);return}
   resize();last=performance.now();id=requestAnimationFrame(draw)
  }
  const obs=new MutationObserver(sync);

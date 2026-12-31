@@ -7,8 +7,8 @@ const both=fn=>Promise.all(pages.map(fn));
 await both(async(p,i)=>{
  p.setDefaultTimeout(12500);p.on('pageerror',e=>console.log('ERR',e.message));
  await p.goto(process.argv[2]||require('url').pathToFileURL(require('path').resolve(__dirname,'../../index.html')).href,{timeout:60000});
- await p.click('[data-mode=practice]');if(!i)await p.click('.trackSwitch button:last-child');await p.locator('.squad button').nth(i+2).click();
- await p.click('#duelOpen');await p.getByText(i?'加入好友':'创建对局',{exact:true}).click()
+ await p.click('[data-mode=race]');if(!i)await p.selectOption('[aria-label=选择地图]',{index:1});await p.selectOption('[aria-label=选择角色]',{index:i+2});
+ await p.getByText('备用双人直连',{exact:true}).click();await p.getByText(i?'加入好友':'创建对局',{exact:true}).click()
 });
 async function transfer(from,to,button){
  const val=await from.locator('textarea[readonly]').inputValue();await to.locator('textarea:not([readonly])').fill(val);

@@ -295,8 +295,8 @@ class MountainView{
    c.scale(way(p.d)*p.face,1);
    paintRunner(c,{...g,pose:null,socket:null,runner:p.r,hook:null,step:p.step,wall:null,action:p.y?'w':'',flow:0,turn:0},0,0,size,0,p.y,p.duck);c.restore()
   }
-  if(g.best&&g.started&&g.time<g.best.time){
-   const frames=g.best.frames,u=g.time*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
+  if(g.best&&g.started&&g.time-(g.lapStart||0)<g.best.time){
+   const frames=g.best.frames,u=(g.time-(g.lapStart||0))*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
    const read=k=>a[k]+(b[k]-a[k])*(u-i);
    const d=read(0),[X,Y]=at(d),lift=read(1);
    if(Math.abs(d-s)<60){

@@ -93,9 +93,9 @@ const Season=(()=>{
  function data(){return scores.season1??={points:0,plus:false,claim:[],trail:false,laps:0,perfect:0}}
  function earn(){
   if(g.drill||g.rewarded)return;g.rewarded=true;
-  const s=data();s.perfect+=g.runStats.hits;if(g.practice)s.laps++;
-  const xp=Math.min(130,Math.floor((g.practice?1440:g.m)/60)+g.runStats.hits*3+(g.practice?25:0));
-  s.points+=xp;save();const el=document.createElement('p');el.textContent='月湾赛季  ·  +'+xp+' 积分  ·  '+rank(s);$('body').append(el)
+  const s=data();const hits=g.runStats.hits-(g.runStats.hitsAtLap||0);s.perfect+=hits;if(g.practice)s.laps++;
+  const xp=Math.min(130,Math.floor((g.practice?1440:g.m)/60)+hits*3+(g.practice?25:0));
+  s.points+=xp;save();if(g.classic)return;const el=document.createElement('p');el.textContent='月湾赛季  ·  +'+xp+' 积分  ·  '+rank(s);$('body').append(el)
  }
  function rank(s){return ['青铜','白银','黄金','铂金','钻石','王者'][Math.min(5,Math.floor(s.points/200))]}
  function store(){

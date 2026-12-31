@@ -410,3 +410,9 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #haze{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(#847d91ef,#22233348)}
 .realmTip{display:block;color:#86552c;font-weight:bold}.funGrid .duelOpen{grid-column:auto;font-size:13px}
 #body .squad canvas{width:100%;height:auto;object-fit:contain}#body .squad button{min-width:0}
+
+#home .tagline{margin:4% 0}#home #choices{gap:clamp(6px,1.3vh,13px)}
+#home [data-mode=fun]{background:#172639df;border-color:#f5cf98a6}
+#home [data-mode=race]{background:linear-gradient(115deg,#086979,#13365b)}
+@media(max-aspect-ratio:1/1){#home .menu{top:41%;height:52%}#home .tagline{margin:1.3vh 0}#home .route{height:6.7vh;min-height:39px}}
+@media(min-aspect-ratio:1/1) and (max-height:510px){#home .route{height:10.2vh;min-height:31px}#home .tagline{margin:2% 0}}

@@ -1,6 +1,8 @@
-# 阳阳快跑 · V6.1.1
+# 阳阳快跑 · V6.2
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=611) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=611#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=620) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=620#tracks)
+
+V6.2 经典模式为横版无限圈，新增云海栈道、霓虹下城和风暴船坞。竞速直接进入房间，房主可以从 11 张图中选图，设置 1、3 或 5 圈后复制邀请链接。竖版追逐与接力移至娱乐模式。
 
 V6.1.1 移除自动合成的钩索风噪，轻度降噪大厅及三段角色配乐。
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V6.1.1</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V6.2</title><meta name="description" content="横版环线跑酷，好友房间竞速，娱乐模式体验竖版追逐。">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#103d3c;--red:#bb351d;--paper:#fff3d8;--kaifont:STKaiti,KaiTi,'Kaiti SC','Songti SC',SimSun,serif;--pad:clamp(15px,3.4vw,64px);--edge:clamp(12px,3.8vh,42px)}
 html,body,main,section,#poster,#world,#flash,#overlay{width:100%;height:100%;position:absolute;inset:0;margin:0;overflow:hidden}
@@ -417,6 +417,12 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 #haze{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(#847d91ef,#22233348)}
 .realmTip{display:block;color:#86552c;font-weight:bold}.funGrid .duelOpen{grid-column:auto;font-size:13px}
 #body .squad canvas{width:100%;height:auto;object-fit:contain}#body .squad button{min-width:0}
+
+#home .tagline{margin:4% 0}#home #choices{gap:clamp(6px,1.3vh,13px)}
+#home [data-mode=fun]{background:#172639df;border-color:#f5cf98a6}
+#home [data-mode=race]{background:linear-gradient(115deg,#086979,#13365b)}
+@media(max-aspect-ratio:1/1){#home .menu{top:41%;height:52%}#home .tagline{margin:1.3vh 0}#home .route{height:6.7vh;min-height:39px}}
+@media(min-aspect-ratio:1/1) and (max-height:510px){#home .route{height:10.2vh;min-height:31px}#home .tagline{margin:2% 0}}
 </style>
 </head>
 <body>
@@ -443,7 +449,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 <section id="home">
  <div id="poster" aria-hidden="true"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.1.1</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.2</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -452,10 +458,11 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
  </header>
  <div class="menu">
   <div class="wordmark"><h1>阳阳<span>快跑</span></h1><span class="seal">跑酷</span></div>
-  <div class="tagline">小羊羊，快追上蒋介石！</div>
+  <div class="tagline">越过山海，跑出最快一圈</div>
   <div id="choices">
-   <button class="route red" data-mode="endless"><svg><use href="#loop"/></svg><b>经典追逐</b><span id="bestRun">挑战最远距离</span></button>
-   <button class="route teal" data-mode="practice"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>单圈 · 接力 · 多人竞速</span></button>
+   <button class="route red" data-mode="classic"><svg><use href="#loop"/></svg><b>经典模式</b><span id="bestRun">横版无限跑圈</span></button>
+   <button class="route teal" data-mode="race"><svg><use href="#trophy"/></svg><b>竞速模式</b><span>创建或加入房间</span></button>
+   <button class="route teal" data-mode="fun"><svg><use href="#runner"/></svg><b>娱乐模式</b><span>竖版追逐 · 接力</span></button>
   </div>
  </div>
  <div id="keyhelp"><span><kbd>W</kbd>跳跃</span><span><kbd>S</kbd>滑行</span><span><kbd>A</kbd><kbd>D</kbd>调速 / 换道</span></div>
@@ -789,8 +796,8 @@ class MountainView{
    c.scale(way(p.d)*p.face,1);
    paintRunner(c,{...g,pose:null,socket:null,runner:p.r,hook:null,step:p.step,wall:null,action:p.y?'w':'',flow:0,turn:0},0,0,size,0,p.y,p.duck);c.restore()
   }
-  if(g.best&&g.started&&g.time<g.best.time){
-   const frames=g.best.frames,u=g.time*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
+  if(g.best&&g.started&&g.time-(g.lapStart||0)<g.best.time){
+   const frames=g.best.frames,u=(g.time-(g.lapStart||0))*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
    const read=k=>a[k]+(b[k]-a[k])*(u-i);
    const d=read(0),[X,Y]=at(d),lift=read(1);
    if(Math.abs(d-s)<60){
@@ -6827,12 +6834,52 @@ const Realms=(()=>{
  ['赛博天际线','高塔连跳 · 电磁加速','#0b1236','#49297b','#4cfff2',[68,164,320,540,623,838],[10,98,270,380,468,574,762,905],['零号线','霓虹街','信标','能源塔','光速桥','云梯','磁悬轨','电弧湾','空中城','终端']],
  ['月亮湾','湖面飞行 · 巨环回廊','#151d4c','#f19a78','#9bf7ff',[151,428,808],[32,98,277,365,498,613,760,877],['湖畔','观潮亭','弧光门','水镜','弦月梯','湖心岛','暮色码头','望湖台','星桥','月门']]
  ];
+ data.push(
+ ['云海栈道','跳跃上层 · 山脊飞桥','#1c3557','#be8e62','#ffdb8c',[121,352,636],[21,158,293,416,536,773,890],['日出','天桥','松涛','崖壁','白鹿亭','云梯','鹰峰','索桥','回风','山门']],
+ ['霓虹下城','滑行穿隧 · 地下捷径','#141432','#214553','#66ffff',[181,472,845],[94,260,381,567,780,915],['地铁口','雨街','星幕','环城路','隧道','街角','暗渠','夜市','灯塔','终点']],
+ ['风暴船坞','连续摆荡 · 风门冲刺','#122238','#31728a','#f3ee83',[76,326,507,870],[36,156,271,446,598,770,902],['港口','灯塔','锚桥','潮汐','船台','风口','龙门吊','堤岸','码头','终点']]);
+ const forks=[[62,191,382,584,828],[40,134,295,423,606,791],[114,202,373,552,656,802]];
+ function branch(before,d){
+  const kind=g.track-8;if(kind<0)return;
+  for(const x of forks[kind]){
+   if(before>=x||d<x)continue;
+   const ok=[g.action==='w'&&g.lift>.35&&!g.hook&&!g.dives,g.action==='s'&&!g.onDeck,g.hook&&g.chain>=2][kind];
+   if(!ok)continue;
+   g.routeBurst=[x,x+25,kind];g.carry=41;
+   if(kind===0)g.express=[x,x+25,'云上飞桥',1];
+   if(kind===1){g.age=0;g.onDeck=false;g.lift=0}
+   if(kind===2){g.hook.v=8.4;g.overdrive=g.time+1.35}
+   notify(['飞桥 · 越过山脊','隧道 · 低位穿行','顺风 · 连荡加速'][kind],.78)
+  }
+  if(g.routeBurst&&d>=g.routeBurst[1])g.routeBurst=null;
+  if(g.routeBurst?.[2]===1&&g.action==='s')g.carry=41
+ }
+ function forkArt(v,at,d,H){
+  const k=g.track-8;if(k<0)return;
+  const c=v.c,col=data[g.track-3][4];c.save();c.textAlign='center';c.font='bold 13px sans-serif';
+  for(const x of forks[k]){
+   if(x>d+43||x<d-41)continue;
+   const [X,Y]=at(x),h=Y-H*1.83;
+   c.fillStyle='#081c30ed';c.fillRect(X-51,h-17,102,24);c.fillStyle=col;
+   c.fillText(['↑ 跳上飞桥','↓ 滑入隧道','连荡 × 2'][k],X,h);
+   for(let j=0;j<25;j++){
+    let [a,b]=at(x+j),[u,z]=at(x+j+1);
+    if(k===2){
+     if(j%6===0){c.beginPath();c.ellipse(a,b-H*1.02,H*.21,H*.88,0,0,Math.PI*2);c.strokeStyle=col;c.lineWidth=3;c.stroke()}
+    }else{
+     const dy=H*(k?.65:2.75);v.line(a,b-dy,u,z-dy,'#12243b',12);v.line(a,b-dy,u,z-dy,col,3);
+     if(k&&j%5===0)v.line(a,b-dy+4,a,b,'#88daff33',4)
+    }
+   }
+  }
+  c.restore()
+ }
  function extend(beams,shafts,lanes){
   data.forEach((r,i)=>{
    shafts.push(r[5].map(a=>({a,b:a+12,count:3,dir:a>240&&a<720?-1:1})));
    const list=[];for(let j=0,x=0;x<950;j++){
-    const width=[33,54,27,29,61][i]+(j%3)*4;
-    list.push({a:x,b:Math.min(959,x+width),h:3.05+((j*3+i)%7)*.15});x+=width+[12,19,9,8,14][i]
+    const width=[33,54,27,29,61,39,32,68][i]+(j%3)*4;
+    list.push({a:x,b:Math.min(959,x+width),h:3.05+((j*3+i)%7)*.15});x+=width+[12,19,9,8,14,14,18,6][i]
    }
    beams.push(list);
    lanes.push(r[6].filter((x,j)=>j%2===0&&x>20&&x<902).map((x,j)=>[x,Math.min(x+37,...r[5].filter(n=>n>x).map(n=>n-6),x<690?690:949),r[7][j+2]+'快线',j%2]).filter(l=>l[1]-l[0]>17))
@@ -6841,7 +6888,7 @@ const Realms=(()=>{
  function profileAt(d){
   const k=g.track-3,u=d*Math.PI/480;
   const z=Math.min(1,...[0,216,264,696,744,960].map(n=>Math.abs(d-n)/24));
-  return z*z*[1.95*Math.sin(8*u)-.7*Math.sin(16*u),Math.sin(6*u)*1.42+.48*Math.sin(15*u),1.64*Math.cos(5*u),1.33*Math.tanh(4*Math.sin(u*8)),-2.15*Math.sin(u)*Math.cos(u*2)][k]
+  return z*z*[1.95*Math.sin(8*u)-.7*Math.sin(16*u),Math.sin(6*u)*1.42+.48*Math.sin(15*u),1.64*Math.cos(5*u),1.33*Math.tanh(4*Math.sin(u*8)),-2.15*Math.sin(u)*Math.cos(u*2),2.3*Math.sin(5*u)+.6*Math.cos(13*u),1.5*Math.tanh(5*Math.sin(6*u)),.88*Math.sin(11*u)][k]
  }
  function bridge(d){
   if(g.time<g.vineUntil&&g.vine&&d>=g.vine&&d<g.vine+42)return 1.55;
@@ -6850,7 +6897,7 @@ const Realms=(()=>{
   return pad==null?0:1.24+.32*Math.sin((d-pad)/8)
  }
  function field(d){return g.track===5&&((d>=184&&d<212)||(d>=396&&d<441)||(d>=778&&d<805))}
- function pace(dt,before){
+ function pace(dt,before){if(g.cam===0&&!g.wall)branch(before,lapAt(g.m));
   if(g.cam!==0||g.wall)return;
   const d=lapAt(g.m);
   if(g.track===3){
@@ -6867,11 +6914,12 @@ const Realms=(()=>{
   c.save();c.fillStyle=v.gradient(0,h,r[2],r[3],r[2]);c.fillRect(0,0,w,h);
   const cycle=(i,rate)=>((i*w/9-x*rate)%(w*1.5)+w*1.5)%(w*1.5)-w*.22;
   if(art.naturalWidth){
-   const i=k-3,a=627*(i%2)+2,b=418*Math.floor(i/2)+2;
+   const i=[0,1,2,3,4,5,3,4][k-3],a=627*(i%2)+2,b=418*Math.floor(i/2)+2;
    const W=Math.max(w*1.12,h*1.49),H=W/1.5;
    const off=(w-W)*(.5+.25*Math.sin(x*.0014));
    c.drawImage(art,a,b,623,414,off,(h-H)*.19,W,H);
    c.fillStyle=v.gradient(0,h,'#0d173844','#09142d38','#04142986');c.fillRect(0,0,w,h);
+   if(k===10||k===9){c.fillStyle=k===10?"#0a385ca1":"#17324d88";c.fillRect(0,0,w,h);for(let i=0;i<42;i++){let X=cycle(i*.4,.23),Y=h*((t*.75+i*.67)%1);v.line(X,Y,X-6,Y+22,"#e0edff59",1)}}
    if(k===6){for(let j=0;j<6;j++){let u=((t*.14+j*.27)%1)*w;v.line(u,h*(.32+j*.08),u+50,h*(.32+j*.08),'#8cfffd95',1.5)}}
    if(k===4)for(let j=0;j<7;j++){const X=cycle(j*1.64,.23);c.beginPath();c.moveTo(X,0);c.quadraticCurveTo(X-17,h*.13,X+12*Math.sin(t+j),h*(.14+.07*(j%3)));c.strokeStyle='#16332ca8';c.lineWidth=4;c.stroke()}
   }else{
@@ -6911,7 +6959,7 @@ const Realms=(()=>{
   c.restore()
  }
  function marks(v,at,s,H){
-  const {c}=v;c.save();
+  const {c}=v;c.save();forkArt(v,at,s,H);
   if(g.track===3){
    const [x]=at(s-(g.lavaGap??28)/STRETCH);const sign=way(s);
    for(let j=0;j<14;j++){const [u,y]=at(s-(g.lavaGap??28)/STRETCH-j*.7);v.oval(u,y-H*.16,H*.35,H*(.3+.22*Math.sin(j+g.time*9)),j%2?'#ffae32':'#fc4935')}
@@ -6929,7 +6977,7 @@ const Realms=(()=>{
   if(g.time<g.vineUntil&&g.vine&&s<g.vine+46)for(let i=g.vine;i<g.vine+42;i++){const [x,y]=at(i),[u,z]=at(i+1);v.line(x,y-H*1.55,u,z-H*1.55,'#c6ff45',6);v.oval(x,y-H*1.55,4,6,'#298053')}
   c.restore()
  }
- return {data,art,extend,profileAt,bridge,field,pace,backdrop,marks}
+ return {data,art,branch,extend,profileAt,bridge,field,pace,backdrop,marks}
 })();
 
 </script>
@@ -7029,9 +7077,9 @@ const Season=(()=>{
  function data(){return scores.season1??={points:0,plus:false,claim:[],trail:false,laps:0,perfect:0}}
  function earn(){
   if(g.drill||g.rewarded)return;g.rewarded=true;
-  const s=data();s.perfect+=g.runStats.hits;if(g.practice)s.laps++;
-  const xp=Math.min(130,Math.floor((g.practice?1440:g.m)/60)+g.runStats.hits*3+(g.practice?25:0));
-  s.points+=xp;save();const el=document.createElement('p');el.textContent='月湾赛季  ·  +'+xp+' 积分  ·  '+rank(s);$('body').append(el)
+  const s=data();const hits=g.runStats.hits-(g.runStats.hitsAtLap||0);s.perfect+=hits;if(g.practice)s.laps++;
+  const xp=Math.min(130,Math.floor((g.practice?1440:g.m)/60)+hits*3+(g.practice?25:0));
+  s.points+=xp;save();if(g.classic)return;const el=document.createElement('p');el.textContent='月湾赛季  ·  +'+xp+' 积分  ·  '+rank(s);$('body').append(el)
  }
  function rank(s){return ['青铜','白银','黄金','铂金','钻石','王者'][Math.min(5,Math.floor(s.points/200))]}
  function store(){
@@ -7091,7 +7139,7 @@ const Talent=(()=>{
     last=n;
     [...row.querySelectorAll('canvas')].forEach((cv,i)=>{
      const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.save();
-     const still=reduceMotion.matches&&!scores.showFx,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
+     const still=reduceMotion.matches&&scores.showFx===false,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
      c.scale(cv.width/152,cv.height/246);if(Realms.art.naturalWidth){
       const x=627*(i%2)+2,y=418*Math.floor(i/2)+2;
       c.drawImage(Realms.art,x+140+Math.sin(t*.12)*28,y,252,414,0,0,152,246);
@@ -7106,7 +7154,7 @@ const Talent=(()=>{
      Spark.orbit(c,152,246,time,i,true);c.restore()
     })
    }
-   if(!reduceMotion.matches||scores.showFx)requestAnimationFrame(frame)
+   if(!reduceMotion.matches||scores.showFx!==false)requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
  }
@@ -7153,19 +7201,21 @@ const Rooms=(()=>{
  function stop(reason){
   close();state='trained';clearKeys();dialog('trained','房间已关闭',reason,false,[['返回选图',selectRace,'teal'],['首页',home,'soft']])
  }
- function menu(){
-  close();dialog('rooms','好友竞速',courses[selectedTrack]+' · 2–5 人',false,[['返回选图',()=>{close();selectRace()},'soft']]);
+ function menu(invite=''){
+  close();dialog('rooms','竞速房间','邀请好友 · 2–5 人',false,[['返回大厅',home,'soft']]);
   text('六位房间号仅分享给朋友。联网使用 PeerJS 公共配对服务和 WebRTC，可能向参与者公开网络地址。网络受限时可用双人直连。');
   const select=(arr,label)=>{const s=text('','select');s.setAttribute('aria-label',label);arr.forEach(x=>s.add(new Option(x)));s.className='extras';return s};
   const net=select(['联网配对','同浏览器多标签测试'],'连接方式'),mode=select(['纯竞速','道具赛'],'模式'),round=select(['一局定胜负','三局两胜','五局三胜'],'赛制');
+  text('房主选图与圈数');const track=select(courses,'选择地图'),laps=select(['1 圈','3 圈','5 圈'],'圈数'),runner=select(squad,'选择角色');
+  track.selectedIndex=selectedTrack;runner.selectedIndex=selectedRunner;track.onchange=()=>selectedTrack=track.selectedIndex;runner.onchange=()=>selectedRunner=runner.selectedIndex;
   text('房主决定赛道与赛制。道具赛每 150 米获得道具，按 F 或点道具使用。');
-  button('创建房间',()=>open(true,String(100000+Math.floor(Math.random()*900000)),!!net.selectedIndex,!!mode.selectedIndex,round.selectedIndex+1));
-  const box=text('','div');const input=document.createElement('input');input.placeholder='六位房间号';input.inputMode='numeric';input.maxLength=6;input.className='codeIn';box.append(input);
-  Options.button(box,'加入房间',()=>{if(/^\d{6}$/.test(input.value))open(false,input.value,!!net.selectedIndex);else input.placeholder='请输入六位数字'});
+  button('创建房间',()=>open(true,String(100000+Math.floor(Math.random()*900000)),!!net.selectedIndex,!!mode.selectedIndex,round.selectedIndex+1,1+2*laps.selectedIndex));
+  const box=text('','div');const input=document.createElement('input');input.placeholder='六位房间号';input.inputMode='numeric';input.maxLength=6;input.className='codeIn';box.append(input);input.value=invite;
+  button('备用双人直连',Duel.menu);Options.button(box,'加入房间',()=>{if(/^\d{6}$/.test(input.value))open(false,input.value,!!net.selectedIndex);else input.placeholder='请输入六位数字'});
  }
- function open(host,code,local,items=false,target=1){
+ function open(host,code,local,items=false,target=1,laps=1){
   const id=host?'host':crypto.getRandomValues(new Uint32Array(3)).join('-');
-  const r=room={host,id,code,local,items,target,track:selectedTrack,roster:[],rosterById:new Map(),links:new Map(),round:0,status:'wait',last:now(),lastWire:0,my:host?0:-1,seen:0};
+  const r=room={host,id,code,local,items,target,laps,track:selectedTrack,roster:[],rosterById:new Map(),links:new Map(),round:0,status:'wait',last:now(),lastWire:0,my:host?0:-1,seen:0};
   dialog('rooms','房间 '+code,local?'本机多标签测试':'连接配对服务…',false,[['退出房间',leave,'soft']]);text('连接中，请保持页面打开。');
   if(host)join('host',selectedRunner);
   if(local){
@@ -7214,7 +7264,7 @@ const Rooms=(()=>{
    p={slot,r:i,wins:0,ready:false,d:0,y:0,duck:0,face:1,step:0};r.rosterById.set(id,p)
   }
   p.last=now();p.away=false;
-  if(id!=='host')wire(id,{t:'welcome',slot:p.slot,track:r.track,items:r.items,target:r.target,round:r.round});
+  if(id!=='host')wire(id,{t:'welcome',slot:p.slot,track:r.track,items:r.items,laps:r.laps,target:r.target,round:r.round});
   if(id!=='host')broadcast()
  }
  function broadcast(){
@@ -7247,10 +7297,10 @@ const Rooms=(()=>{
   if(now()<r.start||p.done)return;
   if(m.t==='pos'){
    const a=m.a;if(!Array.isArray(a)||a.length!==5||!a.every(Number.isFinite))return;
-   p.d=clamp(0,a[0],960);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
+   p.d=clamp(0,a[0],960*r.laps);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
    if(r.items&&p.d>=p.next){p.next+=100;if(p.item<0)p.item=Math.floor(Math.random()*7)}
   }
-  if(m.t==='done'&&p.d>945){p.done=Math.max(.001,(now()-r.start)/1000);p.d=960;broadcast()}
+  if(m.t==='done'&&p.d>960*r.laps-15){p.done=Math.max(.001,(now()-r.start)/1000);p.d=960*r.laps;broadcast()}
   if(m.t==='use'&&r.items&&p.item>=0){
    const k=p.item;p.item=-1;
    if(k===4){p.guard=1;return}
@@ -7266,7 +7316,8 @@ const Rooms=(()=>{
   const r=room;if(!r)return;
   const previous=r.status==='end',win=previous&&r.winner===r.my;
   state='home';clearKeys();ui.hud.hidden=true;ui.home.hidden=false;ui.canvas.hidden=true;$('itemBtn').hidden=$('spectator').hidden=$('haze').hidden=true;
-  dialog('rooms','房间 '+r.code,courses[r.track]+' · '+(r.items?'道具赛':'纯竞速')+' · '+(r.target===1?'单局':r.target===2?'三局两胜':'五局三胜'),false,[['退出房间',leave,'soft']]);
+  dialog('rooms','房间 '+r.code,courses[r.track]+' · '+r.laps+' 圈 · '+(r.items?'道具赛':'纯竞速')+' · '+(r.target===1?'单局':r.target===2?'三局两胜':'五局三胜'),false,[['退出房间',leave,'soft']]);
+  if(r.host&&!r.local)button('复制邀请链接',async()=>{const url=(location.protocol==='file:'?'https://huiwushan.github.io/shuiyi-dengshan/?v=620':location.href.split('#')[0])+'#room='+r.code;try{await navigator.clipboard.writeText(url);$('eyebrow').textContent='已复制，发给朋友即可加入'}catch{const f=text('','input');f.value=url;f.select()}});
   if(previous)text(r.champ!=null?'系列冠军 P'+(r.champ+1):win?'本局胜利':'本局结束');
   for(const p of r.roster)text('P'+(p.slot+1)+' '+squad[p.r]+(p.slot===r.my?'（你）':'')+' · '+p.wins+' 胜 '+(p.done?' · '+p.done.toFixed(2)+' 秒 ':'')+(p.away?'掉线':p.ready?'✓ 已准备':'待准备'));
   const me=r.roster.find(p=>p.slot===r.my);
@@ -7278,7 +7329,7 @@ const Rooms=(()=>{
   const r=room;if(!r||!m)return;r.last=now();
   if(m.t==='stop')return stop(String(m.reason).slice(0,50));
   if(m.t==='welcome'&&good(m.slot)&&Number.isInteger(m.track)&&courses[m.track]){
-   Object.assign(r,{my:m.slot,track:m.track,items:!!m.items,target:m.target});return
+   Object.assign(r,{my:m.slot,track:m.track,items:!!m.items,laps:[1,3,5].includes(m.laps)?m.laps:1,target:m.target});return
   }
   if(m.t==='hit'&&g?.room&&r.round===m.round&&Number.isInteger(m.k)&&names[m.k]){
    if(g.shield>0&&m.k!==5)return;
@@ -7306,9 +7357,9 @@ const Rooms=(()=>{
   if(r.seen!==r.round){
    r.seen=r.round;r.shown=null;r.finished=false;r.rewarded=false;r.live=now()-m.elapsed;
    selectedTrack=r.track;start('practice');
-   Object.assign(g,{room:true,online:true,tower:5,best:null,goAt:r.live,others:[],items:r.items,networkLabel:'准备',history:[]});updateTeam();refresh()
+   Object.assign(g,{room:true,lapLimit:r.laps,online:true,tower:5,best:null,goAt:r.live,others:[],items:r.items,networkLabel:'准备',history:[]});updateTeam();refresh()
   }
-  g.others=r.roster.filter(p=>p.slot!==r.my).map(p=>({...p,id:p.slot+1}));
+  g.others=r.roster.filter(p=>p.slot!==r.my).map(p=>({...p,d:p.d%960,id:p.slot+1}));
   if(r.finished)spectate()
  }
  function loop(r){
@@ -7325,7 +7376,7 @@ const Rooms=(()=>{
   for(const [id,p] of entries)if(id!=='host'){p.away=t-p.last>3000;if(t-p.last>21000)entries.delete(id)}
   if(r.status==='race'){
    const order=[...entries.values()].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity));
-   if(order.length<2||order.every(p=>p.done)||t-r.start>240000||order[0].done&&t-r.start>order[0].done*1000+60000){
+   if(order.length<2||order.every(p=>p.done)||t-r.start>240000*r.laps||order[0].done&&t-r.start>order[0].done*1000+60000*r.laps){
     const win=order[0];r.status='end';r.winner=win.done?win.slot:null;
     if(win.done&&++win.wins>=r.target)r.champ=win.slot
    }
@@ -7334,7 +7385,7 @@ const Rooms=(()=>{
  }
  function frame(){
   const r=room;if(!r||r.finished)return;
-  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{a:[lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
+  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{a:[g.laps*960+lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
   const me=r.roster.find(p=>p.slot===r.my);if(!me)return;
   const order=r.roster.slice().sort((a,b)=>b.d-a.d);
   g.networkLabel=now()<g.goAt?'倒计时 '+Math.ceil((g.goAt-now())/1000):'P'+(r.my+1)+' · 第 '+(order.indexOf(me)+1)+' / '+order.length+' 名 · '+Math.max(0,(order[0].d-me.d)*STRETCH).toFixed(0)+' m'+(me.guard?' · 护盾':'');
@@ -7349,7 +7400,7 @@ const Rooms=(()=>{
  function use(){if(room&&g?.room&&g.items&&state==='playing'&&now()>=g.goAt)send('use')}
  function done(){
   const r=room;if(!r||r.finished)return;r.finished=true;
-  send('pos',{a:[960,0,0,0,1]});send('done');$('itemBtn').hidden=$('haze').hidden=true;Season.earn()
+  send('pos',{a:[960*r.laps,0,0,0,1]});send('done');$('itemBtn').hidden=$('haze').hidden=true;Season.earn()
  }
  function spectate(){
   const p=g.others.filter(o=>!o.done).sort((a,b)=>b.d-a.d)[0];if(!p)return;
@@ -7929,7 +7980,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(scores))}catch{store
 const clamp=(a,b,c)=>Math.min(c,Math.max(a,b));
 let state='home',lastMode='endless',g,modal='',last=0,noticeT=0,clock=0,audioCtx,swipe=null;
 const view=new MountainView(ui.canvas);
-function balance(){$('balance').textContent=scores.gold;const best=scores.endless[0]?.m;$('bestRun').textContent=best?'最佳 '+best+' 米':'挑战最远距离'}
+function balance(){$('balance').textContent=scores.gold;$('bestRun').textContent='横版无限跑圈'}
 balance();
 function size(){view.resize();if(g&&state!=='home')view.draw(g,clock)}
 window.addEventListener('resize',size);
@@ -8221,13 +8272,23 @@ function drive(dt,cruise){
 function circuitStep(dt){
  const x=lapAt(g.m);
  if(x>=0&&x<LAP&&g.lapStart==null){
-  g.lapStart=g.practice?0:g.time;g.airTime=0;
+  g.lapStart=g.practice&&g.laps===0?0:g.time;g.airTime=0;
   if(!scores.learntRelease)notify('绳子闪金光时松手',1.25)
  }
  if(g.lapStart!=null&&g.hook)g.airTime+=dt;
  if(x>=LAP&&g.lapStart!=null){
   const time=g.time-g.lapStart;Career.lap();
   g.lapStart=null;
+  if(g.practice&&++g.laps<g.lapLimit){
+   if(g.classic){
+    raceRecord(time);g.best=readBest(g.track,g.tower);
+    g.fastest=Math.min(g.fastest??Infinity,time);
+    Season.earn();g.rewarded=false;g.runStats.hitsAtLap=g.runStats.hits
+   }
+   g.lapStart=g.time;g.airTime=0;g.frames=[];g.testGate=0;g.seals=0;
+   g.m-=LAP*STRETCH;g.nextM=loopMetres(0);g.prevM=g.m;g.rows=[];g.row=0;g.drops=[];g.trace=[];g.runStats.after=[];g.fire.deckEnd=-1;g.pad=null;g.express=null;g.vine=0;g.history=[];g.routeBurst=null;
+   extendRun();notify('第 '+g.laps+' 圈 · '+time.toFixed(2)+' 秒  /  继续跑！',1.5);return
+  }
   if(g.practice){
    state='trained';clearKeys();g.hookHeld=false;
    if(g.online){if(g.room)Rooms.done();else window.doneRace();return}
@@ -8397,7 +8458,7 @@ function readBest(track,n=3){
 }
 function traceRace(){
  if(g.online||!g.practice||!g.started||state!=='playing')return;
- if(g.frames.length>=18000||g.frames.length>g.time*15)return;
+ if(g.frames.length>=18000||g.frames.length>(g.time-(g.lapStart||0))*15)return;
  g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner])
 }
 function raceRecord(time){
@@ -8519,10 +8580,10 @@ function tagTick(dt){
  return true
 }
 function start(modeName='endless',drill=0){
- const practice=modeName==='practice';
+ const classic=modeName==='classic',practice=classic||modeName==='practice';
  const mode='endless';
  clearKeys();lastMode=mode;state='playing';modal='';arm();syncScore(true);swipe=null;
- Studio.reset();g={runStats:Momentum.fresh(),mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
+ Studio.reset();g={classic,laps:0,lapLimit:classic?Infinity:1,runStats:Momentum.fresh(),mode,practice,canal:practice&&selectedTrack===1,cam:cameraAt(mode,0),m:0,time:0,penalty:0,life:1,shield:0,nextM:24,prevM:0,nextBolt:68,seed:(Math.random()*4294967295>>>0)||1,action:'',age:0,lane:0,x:0,pace:0,
   speed:8,coins:0,boost:0,rush:0,coinGlow:0,skin:scores.worn===4?0:scores.worn,courier:scores.worn===4,step:0,stun:0,hits:0,rows:[],row:0,turn:0,bob:0};
  resetMotion();
  g.bag=[];g.cooldowns=Array(7).fill(0);g.power=null;
@@ -8556,16 +8617,16 @@ function refresh(){
  $('meters').textContent=Math.floor(g.drill?g.m-g.origin:g.practice?lapAt(g.m)*STRETCH:g.m);$('timer').textContent=format(g.time+g.penalty);
  $('progress').style.width=(100*(g.cam<.5?clamp(0,lapAt(g.m)/LAP,1):Math.min(1,(g.m%PERIOD)/LEG)))+'%';
  $('endStatus').textContent=(g.cam<.5?courses[g.track]+' '+[1,2,4].map(n=>g.seals&n?'★':'☆').join(''):daylight(g.m).label)+' · '+Math.abs(g.speed).toFixed(1)+' 米/秒'
- if(g.drill){
+ if(g.classic){$('endStatus').textContent=courses[g.track]+' · 本圈 '+(g.time-(g.lapStart||0)).toFixed(1)+'s'+(g.fastest?' · 最快 '+g.fastest.toFixed(1)+'s':'')}else if(g.drill){
   const progress={2:g.time/9,3:(g.m-g.origin)/(60*STRETCH),4:(g.m-g.origin)/(157+14*STRETCH),5:g.m/200,7:1-(g.event?.gap??0)/62};
   $('progress').style.width=(100*clamp(0,progress[g.drill],1))+'%';
   $('endStatus').textContent='特训 · '+Math.abs(g.speed).toFixed(1)+' 米/秒'}else if(g.online){$('endStatus').textContent=g.networkLabel||'等待起跑'}else if(g.best){
-  const frame=g.best.frames[Math.min(g.best.frames.length-1,Math.floor(g.time*15))];
+  const frame=g.best.frames[Math.min(g.best.frames.length-1,Math.floor((g.time-(g.lapStart||0))*15))];
   const diff=(lapAt(g.m)-frame[0])*STRETCH;
   $('endStatus').textContent=[1,2,4].map(n=>g.seals&n?'★':'☆').join('')+' '+g.best.time.toFixed(1)+'s · '+(diff>=0?'领先':'落后')+Math.abs(diff).toFixed(1)+'m'
  }
- if(!g.online&&!g.drill&&!g.best&&g.portrait===1)$('endStatus').textContent=Career.label(g)+' · '+$('endStatus').textContent;
- $('modeLabel').textContent=g.cam>=.5?['左道','中道','右道'][g.lane+1]:'自动跑';
+ if(!g.classic&&!g.online&&!g.drill&&!g.best&&g.portrait===1)$('endStatus').textContent=Career.label(g)+' · '+$('endStatus').textContent;
+ $('modeLabel').textContent=g.classic||g.room?'第 '+(g.laps+1)+' 圈':g.cam>=.5?['左道','中道','右道'][g.lane+1]:'自动跑';
  Array.from($('life').children).forEach((el,i)=>el.classList.toggle('lost',i>=g.life));
  $('flash').style.opacity=clamp(0,g.stun*.46,1);
 }
@@ -8741,11 +8802,15 @@ function pause(){
  clearKeys();
  if(state!=='playing')return;
  g.hookHeld=false;detach();state='paused';swipe=null;
- dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
+ dialog('pause','暂歇片刻','正在播放 · '+recordings[nowPlaying][1],true,[['回到首页',home,'soft'],['重新跑',()=>g.drill?start('drill',g.drill):start(g.classic?'classic':g.practice?'practice':g.teamRun?'team':g.mode),'teal'],['继续',resume,'red']]);
  $('body').innerHTML='<b>'+Math.floor(g.m)+' 米　'+format(g.time+g.penalty)+'</b><p>向上滑或按 W 跳过地面障碍<br>下滑或按 S 立即断绳、快落接滑铲<br>方向键或 A / D '+(g.cam<.5?'自动跑，A 减速、D 加速<br>金色跳板自动起跳，按 S 滑过或快落<br>按住钩索可自动等待下一段横梁。绳子闪金光时松手，连续精准松钩最多加速五次<br>下坡按 S 俯冲，坡底借惯性飞跃。蹬墙每跳重按 W + 方向，可在空中预按<br>精准松钩、登上高架、主动蹬墙各得一章':'切换山道')+'</p>'
  const tips=document.createElement('p');
  tips.textContent='动画期间 E 跳过 · 跑动中 E 使用技能。'+['炎王可按 R 释放焚天。','万物生长 · 藤蔓托举并加速。','灰雾降临 · 保护 2.6 秒。','超频领域 · 强化钩索和跑速。','逐风极境 · 提速 35%。','先遣令 · 提速并抵挡一次撞击。','力量宝石 · 清除前方 32 米障碍。'][skillId()];
  $('body').append(tips);Options.panel();
+ if(g.classic)Options.button($('body'),'结束并结算',()=>{
+   state='trained';dialog('trained',courses[g.track],g.laps+' 圈完成 · '+Math.floor(g.laps*1440+lapAt(g.m)*STRETCH)+' 米',false,[['大厅',home,'soft'],['换地图',()=>selectRace(),'teal'],['再跑一次',()=>start('classic'),'red']]);
+   $('body').textContent='总计 '+format(g.time)+(g.fastest?' · 最快单圈 '+g.fastest.toFixed(2)+' 秒':' · 未完成首圈');Momentum.report();Studio.add()
+  });
  const crisis=Crisis.status();Crisis.hud();
  if(crisis){const msg=document.createElement('p');msg.textContent=crisis.main+'｜'+crisis.sub;$('body').append(msg)}
  if(g.practice||g.teamRun){if(fireUser()){
@@ -8828,9 +8893,10 @@ $('pause').onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();paus
 $('pause').onclick=()=>g?.online?(g.room?Rooms.leave():Duel.leave()):pause();
 $('ranks').onclick=()=>rankings(lastMode);
 $('closeDialog').onclick=()=>{if(modal==='shop')home();else if(modal==='pause')resume();else if(modal==='rank')$('actions').firstChild.click()};
-function selectRace(){
+function selectRace(fun=false){
+ fun=fun===true;
  if(state==='trained')home();
- dialog('shop','娱乐模式','选择跑者  /  横版竞速',true,[]);
+ dialog('shop',fun?'娱乐模式':'经典模式',fun?'选择跑者  /  追逐与接力':'选择跑者  /  横版无限跑圈',true,[]);
  const row=document.createElement('div'),info=document.createElement('p');
  row.className='squad';$('body').append(row,info);
  function choose(i){
@@ -8845,19 +8911,24 @@ function selectRace(){
  });
  choose(selectedRunner);Talent.animate(row);
 
+ if(fun){
+  const box=document.createElement('div');box.className='funGrid';
+  box.innerHTML='<button class="red" id="chaseRun">竖版追逐</button><button class="teal" id="tagRun">五人接力</button><div class="raceHelp">竖版起跑，途中切换横版。左右换道，上跳下滑。</div>';
+  $('body').append(box);$('chaseRun').onclick=()=>start('endless');$('tagRun').onclick=()=>start('team');return
+ }
  const blurb=document.createElement('small');blurb.className='realmTip';$('body').append(blurb);
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="teal" id="soloRun">单圈竞速</button><button class="red" id="tagRun">五人接力</button><button class="duelOpen teal" id="roomsOpen">多人房间 · 2–5 人</button><button class="duelOpen teal" id="duelOpen">双人实时竞速</button><div class="raceHelp">单圈 1440 米 · 接力随机换图<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。选角同步经典追逐。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="red" id="soloRun">开始跑圈</button><button class="teal" id="randomRun">随机地图</button><div class="raceHelp">每圈 1440 米 · 自动开始下一圈，暂停可结算<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   blurb.textContent=Realms.data[selectedTrack-3]?.[1]||['林间索道 · 连坡飞越','多层立交 · 连环蹬墙','移动货台 · 吊轨快线'][selectedTrack];grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
  };
  grid.querySelectorAll('.trackSwitch button').forEach((b,i)=>b.onclick=()=>change(i?1:-1));change(0);
- $('roomsOpen').onclick=Rooms.menu;$('duelOpen').onclick=Duel.menu;
- if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='单圈 1440 米 · 接力随机换图。同时按高亮的方向键与跳跃键蹬墙，可预按下一跳。点预挂钩可在出墙后自动挂一次。长按钩索，闪金光时松手。';
- $('soloRun').onclick=()=>start('practice');$('tagRun').onclick=()=>start('team')
+ $('randomRun').onclick=()=>change(1+Math.floor(Math.random()*(courses.length-1)));
+ if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='每圈 1440 米，暂停可结算。同时按高亮的方向键与跳跃键蹬墙，可预按下一跳。点预挂钩可在出墙后自动挂一次。长按钩索，闪金光时松手。';
+ $('soloRun').onclick=()=>start('classic')
 }
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='practice'?selectRace():start());
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='race'?Rooms.menu():selectRace(b.dataset.mode==='fun'));
 document.querySelectorAll('[data-dir]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steer(e.pointerId,b.dataset.dir);action(b.dataset.dir)};
  if(['a','d'].includes(b.dataset.dir))b.onpointermove=e=>{
   if(state!=='playing'||!g.wall||!held.has(e.pointerId)||!b.hasPointerCapture(e.pointerId))return;
@@ -8934,6 +9005,7 @@ $('shop').onclick=shop;$('itemBtn').onclick=Rooms.use;
 
 
 if(location.hash==="#tracks")selectRace();
+if(/^#room=\d{6}$/.test(location.hash))Rooms.menu(location.hash.slice(6));
 
 </script>
 <script>
@@ -9050,12 +9122,12 @@ if(location.hash==="#tracks")selectRace();
  const toggle=document.createElement('button');
  toggle.style.cssText='position:absolute;right:4%;top:12%;z-index:8;border-radius:18px;background:#05203dd9;color:white;padding:8px 14px';
  ui.home.append(toggle);
- toggle.onclick=()=>{scores.showFx=!scores.showFx;save();sync()};
+ toggle.onclick=()=>{scores.showFx=scores.showFx===false;save();sync()};
  function sync(){
   toggle.hidden=!motion.matches;
-  toggle.textContent=scores.showFx?'关闭粒子动效':'开启粒子动效';
+  toggle.textContent=scores.showFx!==false?'关闭粒子动效':'开启粒子动效';
   cancelAnimationFrame(id);id=0;
-  if(document.hidden||ui.home.hidden||!ui.panel.hidden||motion.matches&&!scores.showFx){ctx.clearRect(0,0,w,h);return}
+  if(document.hidden||ui.home.hidden||!ui.panel.hidden||scores.showFx===false&&motion.matches){ctx.clearRect(0,0,w,h);return}
   resize();last=performance.now();id=requestAnimationFrame(draw)
  }
  const obs=new MutationObserver(sync);
