@@ -100,6 +100,9 @@ function motion(dt){
 function actVertical(k){
  if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.hookHeld=true;attach()}return}
  if(k==='s'){
+  if(g.cam===0&&(g.express||g.onDeck||g.lift>.01)){
+   g.express=null;g.onDeck=false;g.action='w';g.age=0;g.downhill=0
+  }
   g.autoAim=0;g.autoOnce=false;g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
    const incoming=g.speed;detach();g.carry=Math.min(g.carry,Math.max(0,incoming));g.jumpQueued=false;g.vy=-Math.max(12,g.lift/.095);g.dives=true;g.hop=0;
@@ -152,7 +155,7 @@ function showTricks(){
  if(wall&&!next)for(const k of ['a','d'])document.querySelector('[data-dir='+k+']').classList.remove('wallKey');b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
  b.lastElementChild.textContent=wall?(wall.preHook?'已预挂':g.hookHeld?'已按住':'预挂钩'):g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
- const jumping=g.action==='w';
+ const jumping=g.action==='w'||g.onDeck||!!g.express;
  document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'跳跃'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'
 }

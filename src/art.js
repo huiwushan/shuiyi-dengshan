@@ -155,7 +155,7 @@ class MountainView{
   const zone=Routes.lifts().find(z=>s>z.a-17&&s<z.b+17);
   const focus=zone?eased((s-zone.a+17)/17)-eased((s-zone.b)/17):0;
   let px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
-  if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*6)*scale-px)*focus;
+  if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*3.6)*scale-px)*focus;
   const inTower=eased((s-683)/22)-eased((s-744)/20);
   const shake=reduceMotion.matches?0:Math.max(0,1-(g.time-(g.runStats?.land??-10))*6);
   const floor=shake*3*Math.sin(g.time*87)+h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
@@ -229,7 +229,7 @@ class MountainView{
    }
   }
   for(const gate of gates){
-   const d=gate.d-s;if(d<0||d>54)continue;
+   if(Routes.nearWall(gate.d,5))continue;const d=gate.d-s;if(d<0||d>54)continue;
    const [x,y]=at(gate.d);if(x<0||x>w||y<0||y>h)continue;
    const secs=d*STRETCH/Math.max(g.speed,1),tight=secs-perfectWindow(gate.jump);
    const col=tight>=0&&tight<=.105?'#fff':gate.jump?'#ff8a22':'#32ceff';
@@ -241,13 +241,8 @@ class MountainView{
    const [L,B]=at(708),[R,T]=at(744);
    c.save();
    c.fillStyle='#092137ba';c.fillRect(L-size*.3,T-size*1.1,R-L+size*.6,B-T+size*1.1);
-   for(const side of [-1,1]){
-    const x=side<0?L-size*.29:R+size*.29;
-    const a=side<0?T-size*.95:T,b=side<0?B:B-size*1.6;
-    this.line(x,a,x,b,'#091921',19);this.line(x,a,x,b,'#32747c',13);
-    this.line(x-side*6,a,x-side*6,b,'#8dfff4',3);
-    for(let y=b-9;y>a;y-=19)this.line(x-4,y,x+4,y-6,'#ffce65',4)
-   }
+   Spark.wall(this,L,T-size*.95,B+2,-1,size);
+   Spark.wall(this,R,T,B-size*1.6,1,size)
    for(let i=0;i<g.tower;i++){
     const [x,y]=at(708+36*i/g.tower);
     for(let j=1;j<6;j++){

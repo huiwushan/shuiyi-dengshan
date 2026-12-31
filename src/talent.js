@@ -33,11 +33,11 @@ const Talent=(()=>{
   let last=0;
   function frame(n){
    if(!row.isConnected||ui.panel.hidden)return;
-   if(n-last>55||!last){
+   if(n-last>(Options.low()?32:15)||!last){
     last=n;
     [...row.querySelectorAll('canvas')].forEach((cv,i)=>{
      const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.save();
-     const active=cv.parentNode.getAttribute('aria-pressed')==='true',t=reduceMotion.matches?.4:n*(active?.009:.002)+i;
+     const still=reduceMotion.matches&&!scores.showFx,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
      c.scale(cv.width/152,cv.height/246);if(Realms.art.naturalWidth){
       const x=627*(i%2)+2,y=418*Math.floor(i/2)+2;
       c.drawImage(Realms.art,x+140+Math.sin(t*.12)*28,y,252,414,0,0,152,246);
@@ -46,10 +46,13 @@ const Talent=(()=>{
      const glow=c.createRadialGradient(76,124,5,76,124,95);
      glow.addColorStop(0,colors[i]+'95');glow.addColorStop(1,colors[i]+'00');c.fillStyle=glow;c.fillRect(0,0,152,246);
      for(let j=0;j<11;j++){c.fillStyle=colors[i];c.fillRect((j*61+Math.sin(t)*5)%146,225-((j*37+t*8)%204),3,7)}
-     portrait(c,i,75,222,active?193:178,t,!active);c.restore()
+     const time=still?0:n*.001;
+     Spark.orbit(c,152,246,time,i,false);
+     portrait(c,i,75,222,active?193:178,t,!active);
+     Spark.orbit(c,152,246,time,i,true);c.restore()
     })
    }
-   if(!reduceMotion.matches)requestAnimationFrame(frame)
+   if(!reduceMotion.matches||scores.showFx)requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
  }

@@ -236,20 +236,21 @@ function coursePoint(s){
  s=(s%LAP+LAP)%LAP/2;
  const a=(s%240-108)*Math.PI/24;
  if(s>=108&&s<132)return [216+15.28*Math.sin(a),towerHeight()*.5*(1-Math.cos(a))];
- if(s>=348&&s<354)return [-216-(s-348)*2,towerHeight()];
+ if(s>=348&&s<354)return [-216-(s-348)*1.6,towerHeight()];
  if(s>=354&&s<372){
   const n=(s-354)*g.tower/18,j=Math.floor(n),u=n-j;
-  return [-228+12*(j%2?1-u:u),towerHeight()*(1-n/g.tower)-1.9*u*(1-u)]
+  return [-225.6+7.2*(j%2?1-u:u),towerHeight()*(1-n/g.tower)-1.9*u*(1-u)]
  }
  const low=s>=132&&s<348,x=low?240-s:s>348?s-480:s;
  const hill=g?.track>=3?Realms.profileAt(s*2):g?.port?profile(harborHills,s*2):g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
- return Routes.shape(s*2,2*x,(low?towerHeight():0)+hill)
+ return Routes.shape(s*2,2*x-(s>=372?2.4*(1-eased((s-372)/8)):0),(low?towerHeight():0)+hill)
 }
 const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66],
  [279,320,1.16],[328,355,1.84],[372,405,1.32],[437,468,1.08],[474,506,1.73],[526,565,2.16],[582,612,1.14],[622,650,1.63],[659,686,2.1],
  [758,792,1.08],[801,826,1.58],[834,869,2.04],[880,904,1.14],[910,940,1.74]];
 function bridge(m){
  const d=lapAt(m);
+ if(Routes.nearWall(d,1))return 0;
  const custom=Realms.bridge(d);if(custom!=null)return custom;
  if(g?.port)return Routes.deck(d)||PortCourse.height(d);
  for(const [a,b,h] of (g?.canal?viaducts:spans))if(d>=a&&d<b)return g?.canal?Math.min(2.8,h+Math.max(0,profile(canal,d)-profile(canal,a))):h;
@@ -257,7 +258,7 @@ function bridge(m){
 }
 // Ground-level launch zones. The lower lane always stays open.
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
-function pads(){return Realms.data[g?.track-3]?.[6]|| (g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs)}
+function pads(){const list=Realms.data[g?.track-3]?.[6]|| (g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs);return list.filter(m=>!Routes.nearWall(m+2.5,9))}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
 const held=new Map();
 function clearKeys(){held.clear();if(g?.wall){g.wall.queued=0;g.wall.pending=0}}
@@ -725,7 +726,7 @@ function simulate(dt){
  g.m+=dt*g.speed;Realms.pace(dt,before);
  const zone=Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
  if(zone&&g.time<g.phaseUntil){g.m+=(zone.b-lapAt(g.m))*STRETCH;resetMotion();g.carry=32;g.action='';notify('灰雾穿墙',.66)}else if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
-  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';resetMotion();
+  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.express=null;g.onDeck=false;g.action='';resetMotion();
   g.runStats.streak=0;g.wall={since:g.time,clean:true,zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
   noticeT=0;$('notice').style.opacity=0;
   return

@@ -16,12 +16,17 @@ const Routes=(()=>{
  Realms.extend(beams,shafts,lanes);
  const decks=[[186,209],[472,501],[751,785],[879,917]];
  const lifts=()=>shafts[g.track];
+ function nearWall(d,margin=0){
+  return d>=708-margin&&d<=744+margin||lifts().some(w=>d>=w.a-margin&&d<=w.b+margin)
+ }
  function shape(d,x,y){
   for(const w of lifts()){
+   if(d>=w.a-14&&d<w.a)x+=w.dir*2.4*eased((d-w.a+14)/14);
+   if(d>=w.b&&d<w.b+14)x-=w.dir*2.4*(1-eased((d-w.b)/14));
    if(d<w.a||d>w.b+45)continue;
    if(d<w.b){
     const n=(d-w.a)*w.count/12,i=Math.floor(n),u=n-i;
-    return [x-w.dir*(d-w.a)+w.dir*12*(i%2?1-u:u),y-1.54*n-1.6*u*(1-u)]
+    return [x-w.dir*(d-w.a)+w.dir*(2.4+7.2*(i%2?1-u:u)),y-1.54*n-1.6*u*(1-u)]
    }
    y-=4.62*(1-eased((d-w.b)/45))
   }
@@ -86,8 +91,7 @@ const Routes=(()=>{
    if(Math.abs(s-w.a)>52)continue;
    const [x,y]=at(w.a),[xx,yy]=at(w.b);
    for(const [u,k] of [[x,-w.dir],[xx,w.dir]]){
-    const X=u+k*size*.32;v.line(X,y+3,X,yy-size,'#0b2637',15);v.line(X,y+3,X,yy-size,'#33728b',10);
-    for(let i=0;i<y-yy+size;i+=18)v.line(X-4,y-i,X+4,y-i-6,'#ffe1a1',3)
+    Spark.wall(v,u,k===w.dir?yy:yy-size,k===w.dir?y-size*.95:y+3,k,size)
    }
    for(let i=1;i<24;i++){const [a,b]=at(w.a+i/2);v.oval(a,b-size*.5,2,2,'#ffde84')}
   }
@@ -101,7 +105,7 @@ const Routes=(()=>{
     for(let k=0;k<3;k++){const [u,z]=at(a+4+k*4);const Y=z-size*3.1;v.line(u-sign*6,Y-6,u,Y,'#ffd059',3);v.line(u,Y,u-sign*6,Y+6,'#ffd059',3)}
     c.restore()
    }
-   for(let i=a;i<b;i++){
+   for(let i=a;i<b;i++){if(nearWall(i,1))continue;
     const [u,h]=at(i),[U,H]=at(i+1);
     v.line(u,h-size*2.75,U,H-size*2.75,'#112038',9);
     v.line(u,h-size*2.75,U,H-size*2.75,'#ffdd74',3)
@@ -167,7 +171,7 @@ const Routes=(()=>{
   }
   c.restore()
  }
- return {shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
+ return {nearWall,shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
 })();
 function wallCount(){return g.wall?.zone?.count||g.tower}
 function wallDirection(n){return (g.wall?.zone?.dir||1)*(n%2?-1:1)}

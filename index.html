@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V6.0</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
+<title>阳阳快跑 · 山巅追逐 · V6.1</title><meta name="description" content="在松风岭收集金币，跳过山石，躲开低枝。无尽山道自动提速，昼夜交替。">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#103d3c;--red:#bb351d;--paper:#fff3d8;--kaifont:STKaiti,KaiTi,'Kaiti SC','Songti SC',SimSun,serif;--pad:clamp(15px,3.4vw,64px);--edge:clamp(12px,3.8vh,42px)}
 html,body,main,section,#poster,#world,#flash,#overlay{width:100%;height:100%;position:absolute;inset:0;margin:0;overflow:hidden}
@@ -443,7 +443,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 <section id="home">
  <div id="poster" aria-hidden="true"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.0</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.1</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -649,7 +649,7 @@ class MountainView{
   const zone=Routes.lifts().find(z=>s>z.a-17&&s<z.b+17);
   const focus=zone?eased((s-zone.a+17)/17)-eased((s-zone.b)/17):0;
   let px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
-  if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*6)*scale-px)*focus;
+  if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*3.6)*scale-px)*focus;
   const inTower=eased((s-683)/22)-eased((s-744)/20);
   const shake=reduceMotion.matches?0:Math.max(0,1-(g.time-(g.runStats?.land??-10))*6);
   const floor=shake*3*Math.sin(g.time*87)+h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
@@ -723,7 +723,7 @@ class MountainView{
    }
   }
   for(const gate of gates){
-   const d=gate.d-s;if(d<0||d>54)continue;
+   if(Routes.nearWall(gate.d,5))continue;const d=gate.d-s;if(d<0||d>54)continue;
    const [x,y]=at(gate.d);if(x<0||x>w||y<0||y>h)continue;
    const secs=d*STRETCH/Math.max(g.speed,1),tight=secs-perfectWindow(gate.jump);
    const col=tight>=0&&tight<=.105?'#fff':gate.jump?'#ff8a22':'#32ceff';
@@ -735,13 +735,8 @@ class MountainView{
    const [L,B]=at(708),[R,T]=at(744);
    c.save();
    c.fillStyle='#092137ba';c.fillRect(L-size*.3,T-size*1.1,R-L+size*.6,B-T+size*1.1);
-   for(const side of [-1,1]){
-    const x=side<0?L-size*.29:R+size*.29;
-    const a=side<0?T-size*.95:T,b=side<0?B:B-size*1.6;
-    this.line(x,a,x,b,'#091921',19);this.line(x,a,x,b,'#32747c',13);
-    this.line(x-side*6,a,x-side*6,b,'#8dfff4',3);
-    for(let y=b-9;y>a;y-=19)this.line(x-4,y,x+4,y-6,'#ffce65',4)
-   }
+   Spark.wall(this,L,T-size*.95,B+2,-1,size);
+   Spark.wall(this,R,T,B-size*1.6,1,size)
    for(let i=0;i<g.tower;i++){
     const [x,y]=at(708+36*i/g.tower);
     for(let j=1;j<6;j++){
@@ -6475,6 +6470,9 @@ function motion(dt){
 function actVertical(k){
  if(k==='hook'){if(g.cam===0&&!g.wall&&!g.hookHeld){g.hookHeld=true;attach()}return}
  if(k==='s'){
+  if(g.cam===0&&(g.express||g.onDeck||g.lift>.01)){
+   g.express=null;g.onDeck=false;g.action='w';g.age=0;g.downhill=0
+  }
   g.autoAim=0;g.autoOnce=false;g.hookHeld=false;g.grace=0;g.buffer=0;
   if(g.action==='w'){
    const incoming=g.speed;detach();g.carry=Math.min(g.carry,Math.max(0,incoming));g.jumpQueued=false;g.vy=-Math.max(12,g.lift/.095);g.dives=true;g.hop=0;
@@ -6527,7 +6525,7 @@ function showTricks(){
  if(wall&&!next)for(const k of ['a','d'])document.querySelector('[data-dir='+k+']').classList.remove('wallKey');b.classList.toggle('lit',!!g.hook&&ReleaseGuide.ready(g.hook));
  b.lastElementChild.textContent=wall?(wall.preHook?'已预挂':g.hookHeld?'已按住':'预挂钩'):g.express?'捷径':g.hookHeld&&!swing&&!Routes.socket()?'等梁':swing?(ReleaseGuide.ready(g.hook)?'松手！':'摆荡'):g.hookDelay>0?g.hookDelay.toFixed(1)+'s':'钩索';
  $('deskhelp').classList.toggle('lit',b.classList.contains('lit'));
- const jumping=g.action==='w';
+ const jumping=g.action==='w'||g.onDeck||!!g.express;
  document.querySelector('[data-dir=w] span').textContent=g.wall?(g.wall.queued?'已预按':'跳跃'):g.cam<=.001&&jumping&&g.jumps===1&&!g.dives?'二段跳':'跳跃';
  document.querySelector('[data-dir=s] span').textContent=jumping?'快落':'滑行'
 }
@@ -6772,6 +6770,70 @@ const Crisis=(()=>{
  return {setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
 })();
 
+
+</script>
+<script>
+'use strict';
+const Spark=(()=>{
+ const colors=['#ff5714','#84ff43','#b7a2ff','#ed49fe','#00bfff','#ff9e12'],sprites=[];
+ function glow(c,x,y,r,i){
+  if(!sprites[i]){
+   const cv=sprites[i]=document.createElement('canvas');cv.width=cv.height=80;
+   const p=cv.getContext('2d'),g=p.createRadialGradient(40,40,0,40,40,40);
+   g.addColorStop(0,'white');g.addColorStop(.15,colors[i]);g.addColorStop(.44,colors[i]+'77');g.addColorStop(1,colors[i]+'00');p.fillStyle=g;p.fillRect(0,0,80,80)
+  }
+  c.drawImage(sprites[i],x-r,y-r,r*2,r*2)
+ }
+ function star(c,x,y,r,i){
+  glow(c,x,y,r*2,i);c.fillStyle='white';c.beginPath();
+  for(let j=0;j<8;j++){const a=j*Math.PI/4,f=j%2?.14:1;c.lineTo(x+Math.cos(a)*r*f,y+Math.sin(a)*r*f*1.34)}c.fill()
+ }
+ function orbit(c,w,h,t,card=-1,front=false){
+  c.save();c.globalCompositeOperation='lighter';const mini=card>=0,S=Math.min(w,h);
+  for(let k=0;k<3;k++){
+   const id=mini?card:k===1?5:4,a=t*(mini?3:1.9+k*.26)+k*2.094;
+   if(mini&&front!==(Math.sin(a)>0))continue;
+   const pt=q=>[w*((mini?.5:w<h?.41:.74)+(mini?.43:w<h?.56:.29)*Math.cos(q)),h*((mini?.68:w<h?.62:.59)+Math.sin(q)*(mini?.12:.18)-.11*Math.cos(q)+.04*Math.sin(3*q+2*t+k))];
+   for(let j=0;j<30;j++){
+    const p=pt(a-j*.05);c.globalAlpha=(1-j/30)*.85;
+    c.beginPath();c.moveTo(...p);c.lineTo(...pt(a-(j+1)*.05));
+    c.lineWidth=S*(mini?.045:.018);c.strokeStyle=colors[id]+'55';c.stroke();
+    c.lineWidth=S*(mini?.016:.004);c.strokeStyle=colors[id];c.stroke();
+    if(j%3===0)glow(c,p[0]+Math.sin(j+t*9)*8,p[1]+Math.cos(j+t*5)*9,S*(mini?.06:.018),id)
+   }
+   c.globalAlpha=.92;star(c,...pt(a),S*(mini?.062:.027),id)
+  }
+  for(let j=0;j<(mini?32:Options.low()?44:114);j++){
+   if(mini&&front!==(j%3===0))continue;
+   const u=(j*.618+t*(mini?.4:.17)+t*.031*(j%5))%1,id=mini?card:j%2?4:5;
+   const x=mini?76+(j%2?1:-1)*(50+19*Math.sin(t*3+j+u*6)):w*(1.08-u*1.24),y=mini?253-u*253:h*((j*.317)%1+.32*u-.16+.05*Math.sin(j+t*2));
+   c.globalAlpha=Math.sin(u*Math.PI)*(.55+.42*Math.cos(j+t*3)**2);
+   const r=mini?15:S*(.009+.004*(j%5));glow(c,x,y,r,id);
+   if(!mini){if(j%9===0)star(c,x,y,r*.62,id);continue}
+   c.fillStyle=c.strokeStyle=colors[id];c.lineWidth=2;c.beginPath();
+   if(id===1)c.ellipse(x,y,4,10,j+t*5,0,7);
+   else if(id===2)c.arc(x,y,6,0,7);
+   else if(id===3)c.rect(x-4,y-4,8,8);
+   else{c.moveTo(x,y);c.lineTo(x+6,y+22);c.lineTo(x-2,y+14)}
+   if(id===2||id===3)c.stroke();else c.fill()
+  }
+  c.restore()
+ }
+ function wall(v,x,top,bottom,side,H){
+  if(bottom<=top)return;
+  const c=v.c,W=clamp(31,H*.86,80),a=x+side*H*.22,L=side<0?a-W:a,B=W*.78,R=B*.48;
+  c.save();c.fillStyle='#502128';c.fillRect(L-2,top-2,W+4,bottom-top+4);
+  c.beginPath();c.rect(L,top,W,bottom-top);c.clip();
+  for(let n=0;top+n*R<bottom;n++)for(let j=-1;j<3;j++){
+   const X=L+(j+(n%2)*.5)*B,Y=top+n*R;
+   c.fillStyle=['#b74228','#933021','#c95330','#a33628','#ce583c'][(n*7+j+5)%5];c.fillRect(X+1,Y+1,B-2,R-2);
+   c.fillStyle='#ffae758c';c.fillRect(X+1,Y+1,B-2,2);
+   c.fillStyle='#5a121870';c.fillRect(X+1,Y+R-4,B-2,3)
+  }
+  c.fillStyle='#ffbb85';c.fillRect(a-2,top,4,bottom-top);c.restore()
+ }
+ return {orbit,wall}
+})();
 
 </script>
 <script>
@@ -7045,11 +7107,11 @@ const Talent=(()=>{
   let last=0;
   function frame(n){
    if(!row.isConnected||ui.panel.hidden)return;
-   if(n-last>55||!last){
+   if(n-last>(Options.low()?32:15)||!last){
     last=n;
     [...row.querySelectorAll('canvas')].forEach((cv,i)=>{
      const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.save();
-     const active=cv.parentNode.getAttribute('aria-pressed')==='true',t=reduceMotion.matches?.4:n*(active?.009:.002)+i;
+     const still=reduceMotion.matches&&!scores.showFx,active=cv.parentNode.getAttribute('aria-pressed')==='true',t=still?.4:n*(active?.009:.002)+i;
      c.scale(cv.width/152,cv.height/246);if(Realms.art.naturalWidth){
       const x=627*(i%2)+2,y=418*Math.floor(i/2)+2;
       c.drawImage(Realms.art,x+140+Math.sin(t*.12)*28,y,252,414,0,0,152,246);
@@ -7058,10 +7120,13 @@ const Talent=(()=>{
      const glow=c.createRadialGradient(76,124,5,76,124,95);
      glow.addColorStop(0,colors[i]+'95');glow.addColorStop(1,colors[i]+'00');c.fillStyle=glow;c.fillRect(0,0,152,246);
      for(let j=0;j<11;j++){c.fillStyle=colors[i];c.fillRect((j*61+Math.sin(t)*5)%146,225-((j*37+t*8)%204),3,7)}
-     portrait(c,i,75,222,active?193:178,t,!active);c.restore()
+     const time=still?0:n*.001;
+     Spark.orbit(c,152,246,time,i,false);
+     portrait(c,i,75,222,active?193:178,t,!active);
+     Spark.orbit(c,152,246,time,i,true);c.restore()
     })
    }
-   if(!reduceMotion.matches)requestAnimationFrame(frame)
+   if(!reduceMotion.matches||scores.showFx)requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
  }
@@ -7334,12 +7399,17 @@ const Routes=(()=>{
  Realms.extend(beams,shafts,lanes);
  const decks=[[186,209],[472,501],[751,785],[879,917]];
  const lifts=()=>shafts[g.track];
+ function nearWall(d,margin=0){
+  return d>=708-margin&&d<=744+margin||lifts().some(w=>d>=w.a-margin&&d<=w.b+margin)
+ }
  function shape(d,x,y){
   for(const w of lifts()){
+   if(d>=w.a-14&&d<w.a)x+=w.dir*2.4*eased((d-w.a+14)/14);
+   if(d>=w.b&&d<w.b+14)x-=w.dir*2.4*(1-eased((d-w.b)/14));
    if(d<w.a||d>w.b+45)continue;
    if(d<w.b){
     const n=(d-w.a)*w.count/12,i=Math.floor(n),u=n-i;
-    return [x-w.dir*(d-w.a)+w.dir*12*(i%2?1-u:u),y-1.54*n-1.6*u*(1-u)]
+    return [x-w.dir*(d-w.a)+w.dir*(2.4+7.2*(i%2?1-u:u)),y-1.54*n-1.6*u*(1-u)]
    }
    y-=4.62*(1-eased((d-w.b)/45))
   }
@@ -7404,8 +7474,7 @@ const Routes=(()=>{
    if(Math.abs(s-w.a)>52)continue;
    const [x,y]=at(w.a),[xx,yy]=at(w.b);
    for(const [u,k] of [[x,-w.dir],[xx,w.dir]]){
-    const X=u+k*size*.32;v.line(X,y+3,X,yy-size,'#0b2637',15);v.line(X,y+3,X,yy-size,'#33728b',10);
-    for(let i=0;i<y-yy+size;i+=18)v.line(X-4,y-i,X+4,y-i-6,'#ffe1a1',3)
+    Spark.wall(v,u,k===w.dir?yy:yy-size,k===w.dir?y-size*.95:y+3,k,size)
    }
    for(let i=1;i<24;i++){const [a,b]=at(w.a+i/2);v.oval(a,b-size*.5,2,2,'#ffde84')}
   }
@@ -7419,7 +7488,7 @@ const Routes=(()=>{
     for(let k=0;k<3;k++){const [u,z]=at(a+4+k*4);const Y=z-size*3.1;v.line(u-sign*6,Y-6,u,Y,'#ffd059',3);v.line(u,Y,u-sign*6,Y+6,'#ffd059',3)}
     c.restore()
    }
-   for(let i=a;i<b;i++){
+   for(let i=a;i<b;i++){if(nearWall(i,1))continue;
     const [u,h]=at(i),[U,H]=at(i+1);
     v.line(u,h-size*2.75,U,H-size*2.75,'#112038',9);
     v.line(u,h-size*2.75,U,H-size*2.75,'#ffdd74',3)
@@ -7485,7 +7554,7 @@ const Routes=(()=>{
   }
   c.restore()
  }
- return {shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
+ return {nearWall,shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
 })();
 function wallCount(){return g.wall?.zone?.count||g.tower}
 function wallDirection(n){return (g.wall?.zone?.dir||1)*(n%2?-1:1)}
@@ -8088,20 +8157,21 @@ function coursePoint(s){
  s=(s%LAP+LAP)%LAP/2;
  const a=(s%240-108)*Math.PI/24;
  if(s>=108&&s<132)return [216+15.28*Math.sin(a),towerHeight()*.5*(1-Math.cos(a))];
- if(s>=348&&s<354)return [-216-(s-348)*2,towerHeight()];
+ if(s>=348&&s<354)return [-216-(s-348)*1.6,towerHeight()];
  if(s>=354&&s<372){
   const n=(s-354)*g.tower/18,j=Math.floor(n),u=n-j;
-  return [-228+12*(j%2?1-u:u),towerHeight()*(1-n/g.tower)-1.9*u*(1-u)]
+  return [-225.6+7.2*(j%2?1-u:u),towerHeight()*(1-n/g.tower)-1.9*u*(1-u)]
  }
  const low=s>=132&&s<348,x=low?240-s:s>348?s-480:s;
  const hill=g?.track>=3?Realms.profileAt(s*2):g?.port?profile(harborHills,s*2):g?.canal?profile(canal,s*2):profile(low?subwayProfile:s>=372?towerProfile:skylineProfile,s*2);
- return Routes.shape(s*2,2*x,(low?towerHeight():0)+hill)
+ return Routes.shape(s*2,2*x-(s>=372?2.4*(1-eased((s-372)/8)):0),(low?towerHeight():0)+hill)
 }
 const spans=[[17,42,1.08],[49,78,1.55],[87,129,2.04],[144,175,1.1],[181,207,1.66],
  [279,320,1.16],[328,355,1.84],[372,405,1.32],[437,468,1.08],[474,506,1.73],[526,565,2.16],[582,612,1.14],[622,650,1.63],[659,686,2.1],
  [758,792,1.08],[801,826,1.58],[834,869,2.04],[880,904,1.14],[910,940,1.74]];
 function bridge(m){
  const d=lapAt(m);
+ if(Routes.nearWall(d,1))return 0;
  const custom=Realms.bridge(d);if(custom!=null)return custom;
  if(g?.port)return Routes.deck(d)||PortCourse.height(d);
  for(const [a,b,h] of (g?.canal?viaducts:spans))if(d>=a&&d<b)return g?.canal?Math.min(2.8,h+Math.max(0,profile(canal,d)-profile(canal,a))):h;
@@ -8109,7 +8179,7 @@ function bridge(m){
 }
 // Ground-level launch zones. The lower lane always stays open.
 const springs=[8,40,76,134,172,269,317,363,427,465,505,572,609,648,748,791,825,870,903];
-function pads(){return Realms.data[g?.track-3]?.[6]|| (g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs)}
+function pads(){const list=Realms.data[g?.track-3]?.[6]|| (g?.port?PortCourse.pads:g?.canal?[12,104,135,265,292,376,409,510,538,648,746,825,876]:springs);return list.filter(m=>!Routes.nearWall(m+2.5,9))}
 function springAt(d){return pads().find(m=>d>=m&&d<m+5)}
 const held=new Map();
 function clearKeys(){held.clear();if(g?.wall){g.wall.queued=0;g.wall.pending=0}}
@@ -8577,7 +8647,7 @@ function simulate(dt){
  g.m+=dt*g.speed;Realms.pace(dt,before);
  const zone=Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
  if(zone&&g.time<g.phaseUntil){g.m+=(zone.b-lapAt(g.m))*STRETCH;resetMotion();g.carry=32;g.action='';notify('灰雾穿墙',.66)}else if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
-  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.onDeck=false;g.action='';resetMotion();
+  g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.express=null;g.onDeck=false;g.action='';resetMotion();
   g.runStats.streak=0;g.wall={since:g.time,clean:true,zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
   noticeT=0;$('notice').style.opacity=0;
   return
@@ -8898,7 +8968,7 @@ if(location.hash==="#tracks")selectRace();
  function resize(){
   w=box.clientWidth;h=box.clientHeight;
   if(!w||!h)return;
-  const d=Math.min(devicePixelRatio,2,Math.sqrt(2400000/(w*h)));
+  const d=Math.min(devicePixelRatio,2,Math.sqrt(4100000/(w*h)));
   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0)
  }
 
@@ -8949,11 +9019,11 @@ if(location.hash==="#tracks")selectRace();
  }
  function draw(now){
   id=requestAnimationFrame(draw);
-  if(now-last<(Options.low()?65:32)||!w||!h)return;
+  if(now-last<(Options.low()?32:15)||!w||!h)return;
   t+=Math.min(.06,(now-last)/1000);last=now;
   ctx.clearRect(0,0,w,h);
   const W=Math.max(w,h*16/9),H=W*9/16,X=(w-W)*(innerWidth<=innerHeight?.987:.91),Y=(h-H)*.32;
-  portrait(X,Y,W,H);ctx.save();ctx.globalCompositeOperation="lighter";
+  portrait(X,Y,W,H);Spark.orbit(ctx,w,h,t);ctx.save();ctx.globalCompositeOperation="lighter";
   const sun=ctx.createRadialGradient(X+W*.764,Y+H*.106,0,X+W*.764,Y+H*.106,H*.24);
   sun.addColorStop(0,'#ffbb5b70');sun.addColorStop(1,'#ff8a2600');
   ctx.globalAlpha=.55+.34*Math.sin(t*1.4);ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
@@ -8997,9 +9067,15 @@ if(location.hash==="#tracks")selectRace();
    ctx.restore()
   }
  }
+ const toggle=document.createElement('button');
+ toggle.style.cssText='position:absolute;right:4%;top:12%;z-index:8;border-radius:18px;background:#05203dd9;color:white;padding:8px 14px';
+ ui.home.append(toggle);
+ toggle.onclick=()=>{scores.showFx=!scores.showFx;save();sync()};
  function sync(){
+  toggle.hidden=!motion.matches;
+  toggle.textContent=scores.showFx?'关闭粒子动效':'开启粒子动效';
   cancelAnimationFrame(id);id=0;
-  if(document.hidden||ui.home.hidden||!ui.panel.hidden||motion.matches){ctx.clearRect(0,0,w,h);return}
+  if(document.hidden||ui.home.hidden||!ui.panel.hidden||motion.matches&&!scores.showFx){ctx.clearRect(0,0,w,h);return}
   resize();last=performance.now();id=requestAnimationFrame(draw)
  }
  const obs=new MutationObserver(sync);

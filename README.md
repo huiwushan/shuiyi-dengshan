@@ -1,6 +1,8 @@
-# 阳阳快跑 · V6.0
+# 阳阳快跑 · V6.1
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=600) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=600#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=610) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=610#tracks)
+
+V6.1 封面及选角增加实时粒子，蹬墙跨度缩短四成并换用红砖，移除墙间跳板，按 S 或触摸快落可离开高空捷径。
 
 V6.0 加入熔岩王座、青帝神域、灰雾之城、赛博天际线和月亮湾。连中三次精准松钩可短时超速。W 跳跃，S 快落接滑行，X 或空格挂钩。W 不控制绳长，S 不提供再挂钩奖励。赛季进度保存在本机，通行证只消耗游戏金币。画质与回放开关在商店或暂停页，结算时可导出无声竖屏视频。
 
