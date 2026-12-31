@@ -21,8 +21,12 @@ await each(p=>p.getByText('准备',{exact:true}).click());
 await pages[0].getByText('开始比赛',{exact:true}).click();
 await each(p=>p.waitForFunction(()=>state==='playing'&&g.room&&g.time>.2,null,{timeout:15000}));
 const fix=(p,d)=>p.evaluate(d=>{g.freeze=99;g.m=loopMetres(d)},d);
+
+await each((p,i)=>fix(p,[20,21,24][i]));await pages[0].waitForTimeout(3300);
+await pages[0].evaluate(()=>{g.action='s';g.duck=1;g.m=loopMetres(22)});
+await pages[1].waitForFunction(()=>g.trippedUntil>0,null,{timeout:2000});console.log('slide PASS');
 await each((p,i)=>fix(p,[1,125,130][i]));
-await pages[0].waitForTimeout(8800);
+await pages[0].waitForTimeout(5100);
 await pages[0].waitForFunction(()=>g.networkLabel.includes('倒计时'),null,{timeout:2000});
 await fix(pages[0],100);await pages[0].waitForTimeout(1200);assert(await pages[0].isHidden('#spectator'));
 await fix(pages[0],8);await pages[0].waitForFunction(()=>state==='trained',null,{timeout:9000});console.log(await pages[0].innerText('#spectator'));assert((await pages[0].innerText('#spectator')).includes('已淘汰'));

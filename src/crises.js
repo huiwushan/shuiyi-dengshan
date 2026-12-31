@@ -84,7 +84,79 @@ const Crisis=(()=>{
   notify(squad[old]+' 出局 · '+squad[g.runner]+' 接棒',1.5);sound(220,.23,'triangle',.05,520);
   return true
  }
+ function startCollapse(){
+  const traps=[];
+  for(const [i,a] of [42,108,176,292,358,424,490,558,632,789,855,921].entries()){
+   for(let j=0;j<39;j++){
+    const d=a+(g.track*7+j)%39-13;
+    if(Routes.nearWall(d,18)||Routes.under(d)||springAt(d)!=null||gates.some(z=>Math.abs(z.d-d)<10)||traps.some(t=>Math.abs(t.d-d)<40))continue;
+    traps.push({d,rock:(i+g.track)%2===0,lap:-1});break
+   }
+  }
+  g.collapse={gap:64,last:0,traps,wait:0}
+ }
+ function collapse(dt){
+  const e=g.collapse,d=lapAt(g.m),m=g.laps*1440+d*STRETCH;
+  const advance=Math.max(0,m-e.last);
+  e.last=m;
+  if(g.wall)e.wait+=dt;else e.wait=0;
+  // Give the player time to line up the first jump, then follow up the shaft.
+  const pace=g.time<4?0:g.wall?(e.wait<1.65?0:9):Math.min(20,13.4+g.time*.039)*(g.port?.82:1);
+  e.gap=Math.min(78,e.gap+advance-dt*pace);
+  if(e.gap<=0){lose(4);g.loss='世界毁灭';return}
+  if(g.wall||g.tunnel)return;
+  for(const trap of e.traps){
+   if(trap.lap===g.laps||d<trap.d||d>=trap.d+1)continue;
+   trap.lap=g.laps;
+   if(g.lift>(trap.rock?.44:1.34)||!trap.rock&&(g.action==='s'||g.duck>.56)||g.shield>0||g.fire.ring>0||g.fire.screen>0)continue;
+   if(g.power?.guard){g.power.guard=false;continue}
+   g.dragUntil=g.time+(trap.rock?.83:.64);g.carry=0;g.downhill=0;g.wallRunUntil=0;
+   if(g.hook)detach();
+   notify(trap.rock?'碎石绊脚 · 跳跃避开':'横梁挡路 · 滑行避开',.82);sound(165,.15,'triangle',.048,53)
+  }
+ }
+ function drawCollapse(v,at,d,px,H,dir){
+  const {c,w,h}=v,e=g.collapse;
+  if(!e)return;
+  c.save();
+  for(const z of e.traps){
+   if(z.d<d-8||z.d>d+45)continue;
+   const [x,y]=at(z.d),hit=z.lap===g.laps;
+   c.save();c.translate(x,y);c.scale(H,H);c.globalAlpha=hit?.3:1;
+   if(z.rock){
+    for(let i=0;i<3;i++){
+     c.save();c.translate((i-1)*.25,0);c.scale(.75,i===1?1:.58);
+     v.poly([[-.36,0],[-.29,-.29],[-.06,-.48],[.22,-.38],[.37,-.1],[.29,0]],'#372634');
+     v.poly([[-.29,-.29],[-.06,-.48],[.22,-.38],[.02,-.23]],'#ffcb82');
+     v.poly([[-.29,-.29],[.02,-.23],[-.07,-.03],[-.32,-.05]],'#aa6642');c.restore()
+    }
+   }else{
+    v.line(.22,0,.22,-1.14,'#27334a',.09);
+    c.fillStyle='#171c30';c.fillRect(-.51,-1.1,1.02,.35);
+    for(let j=-2;j<=2;j++)v.line(j*.18-.04,-.8,j*.18+.05,-1.04,'#ffbf46',.09)
+   }
+   c.restore();
+   if(!hit&&z.d-d<30){
+    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#101b2a';c.beginPath();c.roundRect(x-24,y-H*1.63-16,48,22,6);c.fill();
+    c.fillStyle='#ffeaa5';c.fillText(z.rock?'↑ 跳':'↓ 滑',x,y-H*1.63)
+   }
+  }
+  if(dir<0){c.translate(w,0);c.scale(-1,1);px=w-px}
+  const age=g.time+(g.defeatAge||0),front=px*(1-clamp(0,e.gap/78,1))+(g.defeatAge||0)*w;
+  const lava=c.createLinearGradient(front-70,0,front+32,0);
+  lava.addColorStop(0,'#130d26');lava.addColorStop(.54,'#541b39');lava.addColorStop(.69,'#ff6727');lava.addColorStop(.73,'#ffdb88');lava.addColorStop(1,'#ff481000');
+  c.fillStyle=lava;c.beginPath();c.moveTo(-100,-30);
+  for(let i=0;i<=36;i++)c.lineTo(front+32+Math.sin(age*3+i*.8)*9+Math.sin(i*17+age)*7,h*i/36);
+  c.lineTo(-100,h);c.fill();
+  for(let j=0;j<44;j++){
+   const u=(age*.8+rnd(j+17))%1,k=3+rnd(j)*12;
+   c.save();c.translate(front+28-u*66,h*rnd(j+3)+u*u*105-43);c.rotate(u*4+j);
+   c.fillStyle=j%3?'#31182d':'#ffa84b';c.fillRect(-k,-k,k*1.4,k);c.fillStyle='#ffc66d';c.fillRect(-k,-k,k,1.6);c.restore()
+  }
+  c.restore()
+ }
  function tick(dt){
+  if(g.classic&&state==='playing'){collapse(dt);return}
   if(state==='playing'&&g.drill===5&&g.m>=200){result(true);return}
   if(state!=='playing'||g.practice||g.online||g.survival)return;
   const d=lapAt(g.m);
@@ -133,6 +205,7 @@ const Crisis=(()=>{
   const e=g.event;if(e&&(e.kind===7||e.kind===2))e.gap=Math.max(0,e.gap-n)
  }
  function status(){
+  if(g.classic){const gap=Math.max(0,g.collapse.gap);return {kind:4,main:'世界毁灭 · 领先 '+Math.ceil(gap)+' 米',sub:g.time<g.dragUntil?'减速中！':gap<21?'快用钩索拉开距离！':'跳过碎石 · 滑过横梁',ratio:gap/78,urgent:gap<21}}
   const e=g.event;
   if(!e&&!g.survival)return null;
   let main,sub,ratio;
@@ -197,6 +270,6 @@ const Crisis=(()=>{
   }
   c.textAlign='center';c.font='900 '+Math.min(42,w*.084)+'px sans-serif';c.fillStyle='#ffde93';c.fillText(g.loss,0,0);c.restore()
  }
- return {setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
+ return {startCollapse,drawCollapse,setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
 })();
 

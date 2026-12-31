@@ -15,7 +15,7 @@ const Momentum=(()=>{
  function step(dt){
   const m=g.runStats;
   if(g.cam>.99)m.peak=Math.max(m.peak,Math.abs(g.speed));
-  if(g.wall){if(!g.wall.moving&&g.time-g.wall.since>.11)g.wall.clean=false}
+  if(g.wall){if(!g.wall.moving&&g.time-g.wall.since>(g.wall.n===0?.34:.16))g.wall.clean=false}
   else if(!g.scene&&g.cam===0){
    m.peak=Math.max(m.peak,Math.abs(g.speed));
    if((g.lift<.015||g.onDeck)&&!g.hook)m.streak=0;
@@ -26,7 +26,9 @@ const Momentum=(()=>{
    }
   }
   const target=reduceMotion.matches||g.wall||g.cam>.01?1:1.09-.19*clamp(0,(g.speed-9)/28,1)-.065*Math.max(0,1-(g.time-m.flash)*2);
-  m.zoom+=(target-m.zoom)*(1-Math.exp(-6*dt))
+  const pack=g.pack&&g.others.some(p=>!p.done&&Math.abs(p.total-g.laps*960-lapAt(g.m))<20);
+  const widen=pack&&!reduceMotion.matches&&!g.wall ? .12 : 0;
+  m.zoom+=(target-widen-m.zoom)*(1-Math.exp(-6*dt))
  }
  function report(){
   const m=g.runStats,id=g.practice?'map'+g.track+(g.online?'net':'-'+g.tower):g.teamRun?'team':'classic';

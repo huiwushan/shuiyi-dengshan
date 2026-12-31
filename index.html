@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173d3c">
-<title>阳阳快跑 · 山巅追逐 · V6.3</title><meta name="description" content="横版环线跑酷，好友房间竞速，娱乐模式体验竖版追逐。">
+<title>阳阳快跑 · 山巅追逐 · V6.4</title><meta name="description" content="横版环线跑酷，好友房间竞速，娱乐模式体验竖版追逐。">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#103d3c;--red:#bb351d;--paper:#fff3d8;--kaifont:STKaiti,KaiTi,'Kaiti SC','Songti SC',SimSun,serif;--pad:clamp(15px,3.4vw,64px);--edge:clamp(12px,3.8vh,42px)}
 html,body,main,section,#poster,#world,#flash,#overlay{width:100%;height:100%;position:absolute;inset:0;margin:0;overflow:hidden}
@@ -449,7 +449,7 @@ h1{letter-spacing:-.065em;font-size:min(8.1vw,15.5vh,140px)}
 <section id="home">
  <div id="poster" aria-hidden="true"></div>
  <header class="bar">
- <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.3</span></div>
+ <div class="brand"><svg><use href="#peaks"/></svg><b>松风岭</b><i></i><span>V6.4</span></div>
  <div class="tools">
  <button id="shop" aria-label="角色与商店"><span class="gold"></span><em id="balance">0</em>商店</button>
  <button id="ranks"><svg><use href="#trophy"/></svg>排行榜</button>
@@ -635,6 +635,36 @@ class MountainView{
   c.fillStyle=this.gradient(0,h,'#001a360f','#ffeab510','#1120307d');c.fillRect(0,0,w,h);
   c.restore()
  }
+ raceStrip(g){
+  const p=g.pack;if(!p||!p.order.length||performance.now()<g.goAt)return;
+  const c=this.c,w=this.w,h=this.h,small=w<600;
+  const me=p.order.find(o=>o.slot===p.my);if(!me)return;
+  const gap=o=>Math.max(0,(p.order[0].d-o.d)*STRETCH);
+  const limit=p.knock?p.limit:Math.max(90,gap(p.order.at(-1)));
+  const W=Math.min(290,w-(small?146:260)),x=small?14:(w-W)*.5,y=h<500?h-50:small?Math.max(86,h*.135):81;
+  if(W<124)return;
+  const danger=p.warning>0,hot=p.knock&&!p.protected;
+  c.save();
+  if(danger){
+   const rim=c.createLinearGradient(0,0,w,0);
+   rim.addColorStop(0,'#ff542679');rim.addColorStop(.09,'#ff532300');rim.addColorStop(.91,'#ff532300');rim.addColorStop(1,'#ff542679');
+   c.fillStyle=rim;c.fillRect(0,0,w,h)
+  }
+  c.translate(x,y);c.fillStyle='#061728e6';c.beginPath();c.roundRect(0,0,W,43,10);c.fill();
+  const edge=danger?'#ffca42':hot?'#ffca72':'#78e9ec';
+  c.font='bold 12px sans-serif';c.fillStyle=edge;
+  c.textAlign='left';c.fillText(hot?'淘汰线 '+limit+'m':p.knock?'起跑保护':'相对距离',10,15);
+  c.textAlign='right';c.fillStyle='#fff5db';
+  c.fillText(danger?'追回 '+(Math.floor(gap(me)-limit)+1)+'m':me===p.order[0]?'领跑 P'+(p.my+1):'落后 '+Math.round(gap(me))+'m',W-10,15);
+  this.line(14,30,W-14,30,'#507087',3);
+  this.line(14,22,14,38,edge,2);
+  for(const o of [...p.order.filter(o=>o!==me),me]){
+   const xx=W-14-(W-28)*Math.min(1,gap(o)/limit),mine=o===me;
+   this.oval(xx,30,mine?8:7,mine?8:7,mine?'#ffe094':'#89dafa');
+   c.fillStyle='#0a2542';c.textAlign='center';c.font='bold 11px sans-serif';c.fillText(o.slot+1,xx,34)
+  }
+  c.restore()
+ }
  trackMap(g){
   if(g.cam>.01)return;
   const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),LAP);
@@ -643,6 +673,7 @@ class MountainView{
   const point=m=>{const [x,y]=coursePoint(m);return [x*.1775,y*3.35-13]};
   for(let i=0;i<LAP;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
   for(const i of [0,240,720])this.oval(...point(i),3,3,'white');
+  if(g.pack)for(const o of g.others)if(!o.done)this.oval(...point(o.d),3.6,3.6,'#68deff');
   this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
   c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
   c.fillText(Math.floor(d*STRETCH)+' / 1440 m',0,23);c.restore()
@@ -788,9 +819,10 @@ class MountainView{
    const [x,y]=at((item.m-base)/STRETCH);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
   c.restore();Routes.drawFork(this,at,s,size,project);
+  if(g.classic&&!g.transfer)Crisis.drawCollapse(this,at,s,px,size,dir);
   Momentum.fx(this,at,px,floor,size,dir);
   if(g.online)for(const p of g.others||[]){
-   if(Math.abs(p.d-s)>52)continue;
+   if(p.done||Math.abs(p.d-s)>52||p.total!=null&&Math.abs(p.total-g.laps*960-s)>52)continue;
    const [X,Y]=p.lower?project(Routes.path(Routes.under(p.d),p.d)):at(p.d);
    c.save();c.translate(X,Y-p.y*size);c.globalAlpha=.77;
    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#fff5c5';c.shadowColor='#142233';c.shadowBlur=4;
@@ -806,7 +838,7 @@ class MountainView{
     c.save();c.translate(X,Y-size*lift);
     const dir=a[5]?(Routes.lifts().find(z=>d>=z.a&&d<z.b)?.dir||1)*(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
     c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
-    paintRunner(c,{...g,fire:null,pose:null,socket:null,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
+    paintRunner(c,{...g,fire:null,pose:null,socket:null,portrait:a[9]??1,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
     c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
     this.poly([[-5,-size-12],[5,-size-12],[0,-size-6]],'#8efffa');c.restore()
    }
@@ -843,7 +875,7 @@ class MountainView{
   if(g.facing<0){c.translate(px*2,0);c.scale(-1,1)}
   if(g.chaseLead){
    const d=2.1+Math.min(30,w*.65/scale)*(1-eased(g.chaseLead.p));
-   const sign=g.facing||1,ahead=at(s+d*sign);
+   const sign=g.facing||1,ahead=g.tunnel?project(Routes.path(g.tunnel,s+d*sign)):at(s+d*sign);
    const dx=(ahead[0]-px)*dir,dy=ahead[1]-floor;
    const near=eased((g.chaseLead.p-.72)/.28);
    const u=sign*(dx*Math.cos(pitch)+dy*Math.sin(pitch)),v=dy*Math.cos(pitch)-dx*Math.sin(pitch);
@@ -1525,7 +1557,7 @@ class MountainView{
   c.restore();
   this.passage(g,false);
   if(q===0)this.circuit(g,t);else this.trail(g,t);
-  this.passage(g,true);if(!g.transfer)this.trackMap(g);
+  this.passage(g,true);if(!g.transfer)this.trackMap(g);if(g.pack)this.raceStrip(g);
   if(g.rush>.01){
    c.save();c.globalAlpha=g.rush*.68;
    for(let i=0;i<22;i++){
@@ -6643,7 +6675,79 @@ const Crisis=(()=>{
   notify(squad[old]+' 出局 · '+squad[g.runner]+' 接棒',1.5);sound(220,.23,'triangle',.05,520);
   return true
  }
+ function startCollapse(){
+  const traps=[];
+  for(const [i,a] of [42,108,176,292,358,424,490,558,632,789,855,921].entries()){
+   for(let j=0;j<39;j++){
+    const d=a+(g.track*7+j)%39-13;
+    if(Routes.nearWall(d,18)||Routes.under(d)||springAt(d)!=null||gates.some(z=>Math.abs(z.d-d)<10)||traps.some(t=>Math.abs(t.d-d)<40))continue;
+    traps.push({d,rock:(i+g.track)%2===0,lap:-1});break
+   }
+  }
+  g.collapse={gap:64,last:0,traps,wait:0}
+ }
+ function collapse(dt){
+  const e=g.collapse,d=lapAt(g.m),m=g.laps*1440+d*STRETCH;
+  const advance=Math.max(0,m-e.last);
+  e.last=m;
+  if(g.wall)e.wait+=dt;else e.wait=0;
+  // Give the player time to line up the first jump, then follow up the shaft.
+  const pace=g.time<4?0:g.wall?(e.wait<1.65?0:9):Math.min(20,13.4+g.time*.039)*(g.port?.82:1);
+  e.gap=Math.min(78,e.gap+advance-dt*pace);
+  if(e.gap<=0){lose(4);g.loss='世界毁灭';return}
+  if(g.wall||g.tunnel)return;
+  for(const trap of e.traps){
+   if(trap.lap===g.laps||d<trap.d||d>=trap.d+1)continue;
+   trap.lap=g.laps;
+   if(g.lift>(trap.rock?.44:1.34)||!trap.rock&&(g.action==='s'||g.duck>.56)||g.shield>0||g.fire.ring>0||g.fire.screen>0)continue;
+   if(g.power?.guard){g.power.guard=false;continue}
+   g.dragUntil=g.time+(trap.rock?.83:.64);g.carry=0;g.downhill=0;g.wallRunUntil=0;
+   if(g.hook)detach();
+   notify(trap.rock?'碎石绊脚 · 跳跃避开':'横梁挡路 · 滑行避开',.82);sound(165,.15,'triangle',.048,53)
+  }
+ }
+ function drawCollapse(v,at,d,px,H,dir){
+  const {c,w,h}=v,e=g.collapse;
+  if(!e)return;
+  c.save();
+  for(const z of e.traps){
+   if(z.d<d-8||z.d>d+45)continue;
+   const [x,y]=at(z.d),hit=z.lap===g.laps;
+   c.save();c.translate(x,y);c.scale(H,H);c.globalAlpha=hit?.3:1;
+   if(z.rock){
+    for(let i=0;i<3;i++){
+     c.save();c.translate((i-1)*.25,0);c.scale(.75,i===1?1:.58);
+     v.poly([[-.36,0],[-.29,-.29],[-.06,-.48],[.22,-.38],[.37,-.1],[.29,0]],'#372634');
+     v.poly([[-.29,-.29],[-.06,-.48],[.22,-.38],[.02,-.23]],'#ffcb82');
+     v.poly([[-.29,-.29],[.02,-.23],[-.07,-.03],[-.32,-.05]],'#aa6642');c.restore()
+    }
+   }else{
+    v.line(.22,0,.22,-1.14,'#27334a',.09);
+    c.fillStyle='#171c30';c.fillRect(-.51,-1.1,1.02,.35);
+    for(let j=-2;j<=2;j++)v.line(j*.18-.04,-.8,j*.18+.05,-1.04,'#ffbf46',.09)
+   }
+   c.restore();
+   if(!hit&&z.d-d<30){
+    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#101b2a';c.beginPath();c.roundRect(x-24,y-H*1.63-16,48,22,6);c.fill();
+    c.fillStyle='#ffeaa5';c.fillText(z.rock?'↑ 跳':'↓ 滑',x,y-H*1.63)
+   }
+  }
+  if(dir<0){c.translate(w,0);c.scale(-1,1);px=w-px}
+  const age=g.time+(g.defeatAge||0),front=px*(1-clamp(0,e.gap/78,1))+(g.defeatAge||0)*w;
+  const lava=c.createLinearGradient(front-70,0,front+32,0);
+  lava.addColorStop(0,'#130d26');lava.addColorStop(.54,'#541b39');lava.addColorStop(.69,'#ff6727');lava.addColorStop(.73,'#ffdb88');lava.addColorStop(1,'#ff481000');
+  c.fillStyle=lava;c.beginPath();c.moveTo(-100,-30);
+  for(let i=0;i<=36;i++)c.lineTo(front+32+Math.sin(age*3+i*.8)*9+Math.sin(i*17+age)*7,h*i/36);
+  c.lineTo(-100,h);c.fill();
+  for(let j=0;j<44;j++){
+   const u=(age*.8+rnd(j+17))%1,k=3+rnd(j)*12;
+   c.save();c.translate(front+28-u*66,h*rnd(j+3)+u*u*105-43);c.rotate(u*4+j);
+   c.fillStyle=j%3?'#31182d':'#ffa84b';c.fillRect(-k,-k,k*1.4,k);c.fillStyle='#ffc66d';c.fillRect(-k,-k,k,1.6);c.restore()
+  }
+  c.restore()
+ }
  function tick(dt){
+  if(g.classic&&state==='playing'){collapse(dt);return}
   if(state==='playing'&&g.drill===5&&g.m>=200){result(true);return}
   if(state!=='playing'||g.practice||g.online||g.survival)return;
   const d=lapAt(g.m);
@@ -6692,6 +6796,7 @@ const Crisis=(()=>{
   const e=g.event;if(e&&(e.kind===7||e.kind===2))e.gap=Math.max(0,e.gap-n)
  }
  function status(){
+  if(g.classic){const gap=Math.max(0,g.collapse.gap);return {kind:4,main:'世界毁灭 · 领先 '+Math.ceil(gap)+' 米',sub:g.time<g.dragUntil?'减速中！':gap<21?'快用钩索拉开距离！':'跳过碎石 · 滑过横梁',ratio:gap/78,urgent:gap<21}}
   const e=g.event;
   if(!e&&!g.survival)return null;
   let main,sub,ratio;
@@ -6756,7 +6861,7 @@ const Crisis=(()=>{
   }
   c.textAlign='center';c.font='900 '+Math.min(42,w*.084)+'px sans-serif';c.fillStyle='#ffde93';c.fillText(g.loss,0,0);c.restore()
  }
- return {setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
+ return {startCollapse,drawCollapse,setup,result,plan,alive,pursuit,tick,hunt,status,hud,credit,rescue,rubble,effect}
 })();
 
 
@@ -7183,7 +7288,7 @@ const Talent=(()=>{
 // The local transport is for same-browser playtesting and never contacts a service.
 const Rooms=(()=>{
  const names=['冰冻弹','牵引钩','烟雾弹','反向磁场','能量护盾','时空回溯','引力炸弹'];
- const now=()=>performance.now(),prefix='yykr63-',good=n=>Number.isInteger(n)&&n>=0&&n<5;
+ const now=()=>performance.now(),prefix='yykr64-',good=n=>Number.isInteger(n)&&n>=0&&n<5;
  let room=null,loader=null;
  function lib(){
   if(window.Peer)return Promise.resolve();
@@ -7210,7 +7315,7 @@ const Rooms=(()=>{
   const net=select(['联网配对','同浏览器多标签测试'],'连接方式'),mode=select(['纯竞速','道具赛','落后淘汰'],'模式'),round=select(['一局定胜负','三局两胜','五局三胜'],'赛制');
   text('房主选图与圈数');const track=select(courses,'选择地图'),laps=select(['1 圈','3 圈','5 圈'],'圈数'),runner=select(squad,'选择角色');
   track.selectedIndex=selectedTrack;runner.selectedIndex=selectedRunner;track.onchange=()=>selectedTrack=track.selectedIndex;runner.onchange=()=>selectedRunner=runner.selectedIndex;
-  const rules=text('');mode.onchange=()=>rules.textContent=['先到终点获胜，可选择多圈或系列赛。','每 150 米获得道具，按 F 或点道具使用。','起跑保护 8 秒，落后领跑者 90 米持续 4 秒出局。追回即重置。最后一人或先到终点者获胜。'][mode.selectedIndex];mode.onchange();
+  const rules=text('');mode.onchange=()=>rules.textContent=['先到终点获胜，可选择多圈或系列赛。','每 150 米获得道具，按 F 使用。地面滑铲超车可使对手短暂减速。','保护 8 秒。淘汰线从 90 米逐渐收至 55 米，越线 4 秒出局。滑铲超车可干扰对手。'][mode.selectedIndex];mode.onchange();
   button('创建房间',()=>open(true,String(100000+Math.floor(Math.random()*900000)),!!net.selectedIndex,mode.selectedIndex===1,round.selectedIndex+1,1+2*laps.selectedIndex,mode.selectedIndex===2));
   const box=text('','div');const input=document.createElement('input');input.placeholder='六位房间号';input.inputMode='numeric';input.maxLength=6;input.className='codeIn';box.append(input);input.value=invite;
   button('备用双人直连',Duel.menu);Options.button(box,'加入房间',()=>{if(/^\d{6}$/.test(input.value))open(false,input.value,!!net.selectedIndex);else input.placeholder='请输入六位数字'});
@@ -7271,7 +7376,7 @@ const Rooms=(()=>{
  }
  function broadcast(){
   const r=room;
-  const m={t:'list',players:[...r.rosterById.values()].map(p=>({...p,last:0})),round:r.round,phase:r.status,winner:r.winner,champ:r.champ,elapsed:now()-r.start};
+  const m={t:'list',players:[...r.rosterById.values()].map(p=>({...p,last:0})),round:r.round,phase:r.status,limit:r.limit,winner:r.winner,champ:r.champ,elapsed:now()-r.start};
   for(const id of [...r.rosterById.keys()].reverse())wire(id,m)
  }
  function hostIn(id,m){
@@ -7287,10 +7392,10 @@ const Rooms=(()=>{
   if(r.status!=='race'){
    if(m.t==='ready'){p.ready=!p.ready;broadcast()}
    if(m.t==='start'&&id==='host'&&r.rosterById.size>=2&&[...r.rosterById.values()].every(v=>v.ready&&!v.away)){
-    r.round++;r.start=now()+3200;r.status='race';r.winner=null;
+    r.limit=90;r.round++;r.start=now()+3200;r.status='race';r.winner=null;
     for(const v of r.rosterById.values()){
      if(r.champ!=null)v.wins=0;
-     Object.assign(v,{out:false,danger:0,warning:0,lower:false,done:0,d:0,y:0,step:0,item:-1,next:75,guard:0,ready:false})
+     Object.assign(v,{prev:0,sliding:false,immune:0,hitAt:0,out:false,danger:0,warning:0,lower:false,done:0,d:0,y:0,step:0,item:-1,next:75,guard:0,ready:false})
     }
     r.champ=null;broadcast()
    }
@@ -7299,7 +7404,7 @@ const Rooms=(()=>{
   if(now()<r.start||p.done||p.out)return;
   if(m.t==='pos'){
    const a=m.a;if(!Array.isArray(a)||a.length!==5||!a.every(Number.isFinite))return;
-   p.lower=m.lower===true;p.d=clamp(0,a[0],960*r.laps);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
+   p.sliding=m.sliding===true;p.lower=m.lower===true;p.d=clamp(0,a[0],960*r.laps);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
    if(r.items&&p.d>=p.next){p.next+=100;if(p.item<0)p.item=Math.floor(Math.random()*7)}
   }
   if(m.t==='done'&&p.d>960*r.laps-15){p.done=Math.max(.001,(now()-r.start)/1000);p.d=960*r.laps;broadcast()}
@@ -7319,8 +7424,8 @@ const Rooms=(()=>{
   const previous=r.status==='end',win=previous&&r.winner===r.my;
   state='home';clearKeys();ui.hud.hidden=true;ui.home.hidden=false;ui.canvas.hidden=true;$('itemBtn').hidden=$('spectator').hidden=$('haze').hidden=true;
   dialog('rooms','房间 '+r.code,courses[r.track]+' · '+r.laps+' 圈 · '+(r.knock?'落后淘汰':r.items?'道具赛':'纯竞速')+' · '+(r.target===1?'单局':r.target===2?'三局两胜':'五局三胜'),false,[['退出房间',leave,'soft']]);
-  if(r.host&&!r.local)button('复制邀请链接',async()=>{const url=(location.protocol==='file:'?'https://huiwushan.github.io/shuiyi-dengshan/?v=630':location.origin+location.pathname+'?v=630')+'#room='+r.code;try{await navigator.clipboard.writeText(url);$('eyebrow').textContent='已复制，发给朋友即可加入'}catch{const f=text('','input');f.value=url;f.select()}});
-  if(r.knock)text(previous?(win?'你赢了！':'本局胜者 '+(r.winner==null?'无':'P'+(r.winner+1))):'保护 8 秒 · 落后 90 米持续 4 秒淘汰 · 可追近解除');
+  if(r.host&&!r.local)button('复制邀请链接',async()=>{const url=(location.protocol==='file:'?'https://huiwushan.github.io/shuiyi-dengshan/?v=640':location.origin+location.pathname+'?v=640')+'#room='+r.code;try{await navigator.clipboard.writeText(url);$('eyebrow').textContent='已复制，发给朋友即可加入'}catch{const f=text('','input');f.value=url;f.select()}});
+  if(r.knock)text(previous?(win?'你赢了！':'本局胜者 '+(r.winner==null?'无':'P'+(r.winner+1))):'保护 8 秒 · 淘汰线 90 → 55 米 · 越线 4 秒出局，追回解除');
   if(previous)text(r.champ!=null?'系列冠军 P'+(r.champ+1):win?'本局胜利':'本局结束');
   for(const p of r.roster)text('P'+(p.slot+1)+' '+squad[p.r]+(p.slot===r.my?'（你）':'')+' · '+p.wins+' 胜 '+(p.out?' · 已淘汰 ':p.done?' · '+p.done.toFixed(2)+' 秒 ':'')+(p.away?'掉线':p.ready?'✓ 已准备':'待准备'));
   const me=r.roster.find(p=>p.slot===r.my);
@@ -7333,6 +7438,11 @@ const Rooms=(()=>{
   if(m.t==='stop')return stop(String(m.reason).slice(0,50));
   if(m.t==='welcome'&&good(m.slot)&&Number.isInteger(m.track)&&courses[m.track]){
    Object.assign(r,{my:m.slot,knock:!!m.knock,track:m.track,items:!!m.items,laps:[1,3,5].includes(m.laps)?m.laps:1,target:m.target});return
+  }
+  if(m.t==='slide'&&r.status==='race'&&m.round===r.round&&g?.room&&!r.finished){
+   if(m.pass)notify('滑铲超车',.65);
+   else if(!g.wall&&!g.hook&&g.lift<.36){g.trippedUntil=g.time+.52;notify('被滑铲 · 起跳可躲',.72)}
+   return
   }
   if(m.t==='hit'&&g?.room&&r.round===m.round&&Number.isInteger(m.k)&&names[m.k]){
    if(g.shield>0&&m.k!==5)return;
@@ -7351,7 +7461,7 @@ const Rooms=(()=>{
   }
   if(m.t!=='list'||!Array.isArray(m.players)||m.players.length>5||!Number.isInteger(m.round))return;
   if(m.players.some(p=>!p||!good(p.slot)||!good(p.r)||![p.d,p.step,p.face,p.y,p.duck,p.wins,p.done||0].every(Number.isFinite)))return;
-  r.roster=m.players;r.status=m.phase;r.round=m.round;r.winner=m.winner;r.champ=m.champ;
+  r.limit=Number.isFinite(m.limit)?clamp(55,m.limit,90):90;r.roster=m.players;r.status=m.phase;r.round=m.round;r.winner=m.winner;r.champ=m.champ;
   if(m.phase!=='race'){
    const key=JSON.stringify([m.phase,m.players.map(p=>[p.slot,p.ready,p.away,p.wins])]);
    if(key!==r.shown){r.shown=key;lobby()}
@@ -7365,6 +7475,23 @@ const Rooms=(()=>{
   if(r.knock&&!r.finished&&r.roster.some(p=>p.slot===r.my&&p.out)){r.outOfRace=r.finished=true;state='trained';clearKeys();g.hookHeld=false;g.networkLabel='已淘汰';refresh()}
   g.others=r.roster.filter(p=>p.slot!==r.my&&!p.out).map(p=>({...p,total:p.d,d:p.d%960,id:p.slot+1}));
   if(r.finished)spectate()
+ }
+ // The host compares two snapshots together, so packet arrival order cannot score a pass.
+ function passes(r,t){
+  const racers=[...r.rosterById].filter(([,p])=>!p.done&&!p.out&&!p.away);
+  for(const [id,p] of racers){
+   if(t-r.start<3000||!p.sliding||p.y>.17||p.duck<.38||p.hitAt>t||p.d-p.prev>6||t-p.last>350)continue;
+   for(const [to,q] of racers){
+    if(q===p||q.lower!==p.lower||q.sliding||q.y>.22||q.immune>t||q.d-q.prev>6||t-q.last>350)continue;
+    if(p.d<q.prev||q.d<q.prev)continue;
+    if(!p.lower&&Routes.nearWall(q.d%960,2))continue;
+    if(p.prev>q.prev||p.d<=q.d||p.d-q.d>4||p.d<=p.prev)continue;
+    q.immune=t+2800;p.hitAt=t+1800;
+    if(q.guard){q.guard=0;break}
+    wire(to,{t:'slide',round:r.round});wire(id,{t:'slide',pass:true,round:r.round});break
+   }
+  }
+  for(const [,p] of racers)p.prev=p.d
  }
  function loop(r){
   if(room!==r)return;
@@ -7380,11 +7507,13 @@ const Rooms=(()=>{
   for(const [id,p] of entries)if(id!=='host'){p.away=t-p.last>3000;if(t-p.last>21000)entries.delete(id)}
   if(r.status==='race'){
    const order=[...entries.values()].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity));
+   if(r.knock||r.items)passes(r,t);
    if(r.knock){
+    r.limit=90-Math.floor(35*clamp(0,(t-r.start-20000)/55000,1));
     const live=order.filter(p=>!p.out).sort((a,b)=>b.d-a.d);
     const first=live[0];
     for(const p of live){
-     if(t-r.start<8000||!first||(first.d-p.d)*STRETCH<90){p.danger=p.warning=0;continue}
+     if(t-r.start<8000||!first||(first.d-p.d)*STRETCH<r.limit){p.danger=p.warning=0;continue}
      p.danger ||= t;
      p.warning=Math.ceil((4000-t+p.danger)/100)/10;
      if(p.warning<=0){p.out=true;p.warning=0}
@@ -7403,15 +7532,16 @@ const Rooms=(()=>{
  }
  function frame(){
   const r=room;if(!r||r.finished)return;
-  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{lower:!!g.tunnel,a:[g.laps*960+lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
+  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{sliding:g.action==='s'&&!g.hook&&!g.wall,lower:!!g.tunnel,a:[g.laps*960+lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
   const me=r.roster.find(p=>p.slot===r.my);if(!me)return;
   const order=r.roster.filter(p=>!p.out).sort((a,b)=>b.d-a.d);
   g.networkLabel=now()<g.goAt?'倒计时 '+Math.ceil((g.goAt-now())/1000):'P'+(r.my+1)+' · 第 '+(order.indexOf(me)+1)+' / '+order.length+' 名 · '+Math.max(0,(order[0].d-me.d)*STRETCH).toFixed(0)+' m'+(me.guard?' · 护盾':'');
+  g.pack={order,my:r.my,limit:r.knock?r.limit:90,knock:r.knock,warning:me.warning,protected:now()-g.goAt<8000};
   if(r.knock&&now()>=g.goAt){
    const left=Math.ceil((g.goAt+8000-now())/1000);
    g.networkLabel=me.warning>0?'⚠ 淘汰倒计时 '+me.warning.toFixed(1)+' 秒 · 快追！':g.networkLabel+(left>0?' · 保护 '+left+'s':' · 存活 '+order.length);
    const warn=$('spectator');warn.hidden=!(me.warning>0);
-   if(!warn.hidden)warn.textContent='⚠ '+me.warning.toFixed(1)+' 秒内追回 '+Math.ceil((order[0].d-me.d)*STRETCH-89)+' 米'
+   if(!warn.hidden)warn.textContent='追进黄线内即可解除警报'
   }
   $('itemBtn').hidden=!r.items;$('itemBtn').textContent=names[me.item]?names[me.item]+' F':'道具待补';
   $('haze').hidden=!(g.smoke>0)
@@ -7430,7 +7560,7 @@ const Rooms=(()=>{
   const r=room;
   const p=g.others.filter(o=>!o.done).sort((a,b)=>b.total-a.total)[0];if(!p)return;
   const label=$('spectator');label.hidden=false;label.textContent=(r.outOfRace?'已淘汰':'已完赛')+' · 观战 P'+p.id+'  '+squad[p.r]+'  '+Math.floor(p.total*STRETCH)+' 米';
-  view.draw({...g,tunnel:p.lower?Routes.under(p.d):null,m:loopMetres(p.d),lift:p.y,runner:p.r,step:p.step,pose:null,hook:null,wall:null,others:[],best:null,turn:0,skin:0,courier:false},clock)
+  view.draw({...g,pack:null,tunnel:p.lower?Routes.under(p.d):null,m:loopMetres(p.d),lift:p.y,runner:p.r,step:p.step,pose:null,hook:null,wall:null,others:[],best:null,turn:0,skin:0,courier:false},clock)
  }
  return {menu,close,leave,frame,step,done,use}
 })();
@@ -7818,7 +7948,7 @@ const Momentum=(()=>{
  function step(dt){
   const m=g.runStats;
   if(g.cam>.99)m.peak=Math.max(m.peak,Math.abs(g.speed));
-  if(g.wall){if(!g.wall.moving&&g.time-g.wall.since>.11)g.wall.clean=false}
+  if(g.wall){if(!g.wall.moving&&g.time-g.wall.since>(g.wall.n===0?.34:.16))g.wall.clean=false}
   else if(!g.scene&&g.cam===0){
    m.peak=Math.max(m.peak,Math.abs(g.speed));
    if((g.lift<.015||g.onDeck)&&!g.hook)m.streak=0;
@@ -7829,7 +7959,9 @@ const Momentum=(()=>{
    }
   }
   const target=reduceMotion.matches||g.wall||g.cam>.01?1:1.09-.19*clamp(0,(g.speed-9)/28,1)-.065*Math.max(0,1-(g.time-m.flash)*2);
-  m.zoom+=(target-m.zoom)*(1-Math.exp(-6*dt))
+  const pack=g.pack&&g.others.some(p=>!p.done&&Math.abs(p.total-g.laps*960-lapAt(g.m))<20);
+  const widen=pack&&!reduceMotion.matches&&!g.wall ? .12 : 0;
+  m.zoom+=(target-widen-m.zoom)*(1-Math.exp(-6*dt))
  }
  function report(){
   const m=g.runStats,id=g.practice?'map'+g.track+(g.online?'net':'-'+g.tower):g.teamRun?'team':'classic';
@@ -8105,18 +8237,19 @@ function stationChange(opening=false){
  g.portrait=active[2];g.previous=g.portrait;g.cut=0;
  const stone=!opening&&old===2&&g.portrait===1;
  if(stone){g.cast=(g.chaseLead||newLead(2)).cast;g.castName=squad[g.cast]}
- if(!g.teamRun&&!g.practice)g.runner=g.portrait===1?g.cast:undefined;
+ if(!g.teamRun&&(!g.practice||g.classic))g.runner=g.portrait===1?g.cast:undefined;
  g.power=null;g.shield=0;g.fire.ring=g.fire.burst=g.fire.screen=g.fire.pull=0;
  const capture=!stone&&!opening&&pursuitTarget(old)===g.portrait;
  g.scene={opening,capture,stone,from:opening?1:old,to:opening?0:g.portrait,age:0,duration:capture?6:10,};
  if([2,7].includes(g.event?.kind))g.event=null;
  g.chaseLead=null;
+ if(g.classic){g.pending=null;g.storyAt=g.time;updateTeam()}
  ui.hud.classList.toggle('capture',capture);ui.hud.classList.add('cutscene');$('skipShot').hidden=false;
  $('notice').style.opacity=0;
 }
 function endScene(){
  if(!g?.scene)return;
- const opening=g.scene.opening;g.scene=null;
+ const opening=g.scene.opening;g.scene=null;if(g.classic){g.storyAt=g.time;updateTeam();skillPanel();firePanel()}
  if(opening&&!reduceMotion.matches)ui.canvas.animate([{opacity:.25},{opacity:1}],{duration:250});
  ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true;
  if(!opening)g.shield=Math.max(g.shield,1.8);
@@ -8127,6 +8260,7 @@ $('skipShot').onclick=endScene;
 // The target enters during live play. Only the close-up suspends input.
 function pursuitTick(dt){
  if(g.drill){if(g.chaseLead){g.chaseLead.age+=dt;Crisis.hunt(dt)}return}
+ if(g.classic){classicPursuit(dt);return}
  if(g.teamRun||g.wall||g.practice||pursuitTarget(g.portrait)==null||g.scene)return;
  const remaining=scoreTrack.duration-scoreTrack.currentTime;
  if(!g.chaseLead&&remaining<=12)g.chaseLead=newLead(g.portrait);
@@ -8144,7 +8278,29 @@ function pursuitTick(dt){
   nextRecording();stationChange()
  }
 }
+function classicPursuit(dt){
+ if(g.scene||g.bump||g.wall)return;
+ const elapsed=g.time-g.storyAt;
+ const left=scoreTrack.duration-scoreTrack.currentTime;
+ const remaining=Number.isFinite(left)&&!scoreTrack.error&&!scoreTrack.paused?left:34-elapsed;
+ if(!g.chaseLead&&remaining>12&&elapsed<7)return;
+ const a=g.chaseLead??=newLead(g.portrait);
+ a.age+=dt;
+ const end=a.manual||a.ended||remaining<=0||elapsed>65;
+ const target=end?1:Math.max(.21+.54*clamp(0,(elapsed-7)/39,1),1-remaining/12);
+ a.p=Math.min(1,Math.max(a.p,Math.min(target,a.p+dt/(a.manual?4:7))));
+ if(!end||a.p<.999||g.tunnel||Routes.nearWall(lapAt(g.m),4)||g.collapse.traps.some(z=>Math.abs(z.d-lapAt(g.m))<3))return;
+ // Pause physics in place at the handoff.
+ if(g.hook)detach();
+ g.hookHeld=false;g.onDeck=false;g.express=null;g.lift=g.vy=g.duck=0;g.dives=false;g.action='';
+ nextRecording();stationChange()
+}
 function relay(manual=false){
+ if(g?.classic&&state==='playing'&&!g.scene){
+  const a=g.chaseLead??=newLead(g.portrait);
+  if(manual===true)a.manual=true;else if(!scoreTrack.error)a.ended=true;
+  return
+ }
  if(g?.drill){if(!scoreTrack.error&&state==="playing")scoreTrack.play().catch(()=>{});return}
  if(g?.teamRun){
   if(state==='playing'&&!scoreTrack.error&&g.pending==null&&!g.bump)requestTag(Crisis.alive(g.runner));
@@ -8321,7 +8477,7 @@ function kickWall(){
 function climb(dt){
  const a=g.wall;
  if(a.moving){
-  const duration=g.runner===3?.415:.48;
+  const duration=(g.runner===3?.415:.48)*(g.practice&&a.clean&&a.n>0?.92:1);
   a.phase=Math.min(1,a.phase+dt/duration);
   const du=a.phase*(1+.48*a.phase*(1-a.phase))-a.u;
   const span=a.zone?12:36;
@@ -8330,7 +8486,7 @@ function climb(dt){
    a.n++;a.since=g.time;earnHeat(8);stamp(4,"蹬墙");a.u=0;a.moving=false;g.speed=0;
    if(a.n===wallCount()){
     g.wall=null;Stride.init(g.motionPose);g.motionPose.prior={};g.pose=null;g.bend=null;g.facing=1;g.drive=0;g.land=.17;
-    g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);g.carry=Math.max(19,g.speed+5);g.action='w';g.age=0;g.jumps=1;g.vy=2.48;g.lift=.06;g.land=0;g.autoOnce=!!(a.preHook&&g.hookHeld);if(a.clean)Momentum.award('PERFECT');notify(g.hookHeld?'出塔 · 自动接钩':'出塔 · 惯性飞跃',.72)
+    g.waitKey=0;g.speed=g.drive=g.practice?10:rollingSpeed(g.m);g.carry=Math.max(19,g.speed+5);g.action='w';g.age=0;g.jumps=1;g.vy=2.48;g.lift=.06;g.land=0;g.autoOnce=!!(a.preHook&&g.hookHeld);if(a.clean)Momentum.award('PERFECT');if(a.clean&&g.practice){g.carry=38;g.wallRunUntil=g.time+.84;g.bonusFlash=.32;notify('连续蹬墙 · 出塔加速',.75)}else notify(g.hookHeld?'出塔 · 自动接钩':'出塔 · 惯性飞跃',.72)
    }else kickWall()
   }
  }
@@ -8367,7 +8523,7 @@ function circuitStep(dt){
     Season.earn();g.rewarded=false;g.runStats.hitsAtLap=g.runStats.hits
    }
    g.lapStart=g.time;g.airTime=0;g.frames=[];g.testGate=0;g.seals=0;
-   g.m-=LAP*STRETCH;g.nextM=loopMetres(0);g.prevM=g.m;g.rows=[];g.row=0;g.drops=[];g.trace=[];g.runStats.after=[];g.fire.deckEnd=-1;g.pad=null;g.express=null;g.vine=0;g.history=[];g.routeBurst=null;g.tunnel=null;g.takeLow=0;
+   g.m-=LAP*STRETCH;if(g.hook)g.hook.at-=LAP*STRETCH;g.nextM=loopMetres(0);g.prevM=g.m;g.rows=[];g.row=0;g.drops=[];g.trace=[];g.runStats.after=[];g.fire.deckEnd=-1;g.pad=null;g.express=null;g.vine=0;g.history=[];g.routeBurst=null;g.tunnel=null;g.takeLow=0;
    extendRun();notify('第 '+g.laps+' 圈 · '+time.toFixed(2)+' 秒  /  继续跑！',1.5);return
   }
   if(g.practice){
@@ -8533,14 +8689,14 @@ const ghostKey=(track,n)=>'yy.ghost.38.'+track+(n>3?'.tower'+n:'');
 function readBest(track,n=3){
  try{
   const b=JSON.parse(localStorage.getItem(ghostKey(track,n)));
-  if(b&&Array.isArray(b.frames)&&b.frames.length&&Number.isFinite(b.time))return b
+  if(b&&Array.isArray(b.frames)&&b.frames.length&&b.time>15&&Number.isFinite(b.time))return b
  }catch{}
  return null
 }
 function traceRace(){
  if(g.online||!g.practice||!g.started||state!=='playing')return;
  if(g.frames.length>=18000||g.frames.length>(g.time-(g.lapStart||0))*15)return;
- g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner,+!!g.tunnel])
+ g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner,+!!g.tunnel,g.portrait])
 }
 function raceRecord(time){
  const was=g.best;
@@ -8620,7 +8776,7 @@ $('phaseBtn').onclick=()=>castFire(false);
 $('ringBtn').onclick=()=>castFire(true);
 const teamBar=$('teamBar');
 function updateTeam(){
- const visible=(g.practice||g.teamRun)&&!g.online;
+ const visible=(g.practice||g.teamRun)&&!g.online&&g.portrait===1;
  teamBar.hidden=!visible;
  if(!visible)return;
  if(!teamBar.childElementCount){
@@ -8636,7 +8792,7 @@ function updateTeam(){
  squad.forEach((_,i)=>{const b=teamBar.children[i];b.setAttribute('aria-pressed',i===g.runner);b.classList.toggle('waiting',i===g.pending);b.disabled=g.dead.has(i)})
 }
 function requestTag(i){
- if(state!=='playing'||!g||g.online||!(g.teamRun||g.practice)||g.bump||g.dead.has(i)||!squad[i])return;
+ if(state!=='playing'||!g||g.online||g.portrait!==1||g.scene||!(g.teamRun||g.practice)||g.bump||g.dead.has(i)||!squad[i])return;
  g.pending=i===g.runner?null:i;
  if(g.pending!=null&&!canTag())notify('准备接力 · '+squad[i],1);
  updateTeam()
@@ -8654,7 +8810,7 @@ function tagTick(dt){
  if(b.age>=.76&&!b.hit){
   b.hit=true;if(b.air)g.runStats.lastAir=g.time;
   if(b.from===0){g.fire.burst=g.fire.screen=g.fire.pull=0;if(g.fire.ring>0)g.fire.passed=true}
-  g.windUntil=g.phaseUntil=g.vineUntil=g.autoAim=0;g.power=null;g.runner=b.to;g.shield=1.2;updateTeam();firePanel();skillPanel();
+  g.windUntil=g.phaseUntil=g.vineUntil=g.autoAim=0;g.power=null;g.runner=b.to;if(g.classic){g.cast=b.to;g.castName=squad[b.to]}g.shield=1.2;updateTeam();firePanel();skillPanel();
   sound(135,.12,'triangle',.055,52);sound(640,.16,'sine',.036,1080,.04)
  }
  if(b.age>=1.72){g.bump=null;notify(squad[g.runner]+' · '+(g.fire.ring>0?'余烬护送':passives[g.runner]),1.3)}
@@ -8675,6 +8831,7 @@ function start(modeName='endless',drill=0){
   if(practice){g.started=true;g.frames=[];g.best=readBest(selectedTrack,g.tower);g.m=LEG+30;g.cam=0;g.portrait=g.previous=1;g.cut=0;g.nextM=g.m;g.speed=0;}else{g.portrait=g.previous=1;g.cut=0}
   ui.hud.classList.remove('cutscene','capture');$('skipShot').hidden=true
  }else {g.cast=g.skin&&selectedRunner===4?undefined:selectedRunner;g.castName=squad[selectedRunner];stationChange(true)}
+ if(classic){g.cast=g.runner;g.castName=squad[g.cast];g.storyAt=0;Crisis.startCollapse()}
  if(drill)Crisis.setup(drill);
  g.motionPose={speed:g.speed,impact:.5,rem:0,prior:{}};Stride.init(g.motionPose);
  g.draft=0;g.perfects=0;g.testGate=0;
@@ -8722,6 +8879,7 @@ function action(k){
   sound(250,.09,'sine',.024,375);return
  }
  if(!g.action&&!g.hook&&!g.onDeck&&(k==='w'||k==='s'))g.dodge={jump:k==='w',time:g.time};
+ if(g.practice&&k==='s')g.wallRunUntil=0;
  if(g.practice&&k==='s'&&!g.tunnel)g.takeLow=g.time+.86;
  actVertical(k);
 }
@@ -8767,6 +8925,9 @@ function simulate(dt){
   advance(dt,clamp(-21*firePace()*paceBonus,targetSpeed,21*firePace()*paceBonus)*bonus)
  }
  if(g.cam===0)Routes.flow(dt);
+ if(g.time<g.wallRunUntil&&!g.hook&&!g.tunnel&&g.speed>0&&!g.dives&&g.action!=='s')g.speed=Math.max(g.speed,37-7*(1-(g.wallRunUntil-g.time)/.84));
+ if(g.time<g.trippedUntil&&!g.hook&&g.speed>0)g.speed*=.56;
+ if(g.classic&&g.time<g.dragUntil&&g.speed>0)g.speed*=.49;
  g.m+=dt*g.speed;Routes.choose(before);if(!g.tunnel)Realms.pace(dt,before);
  const zone=!g.tunnel&&Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
  if(zone&&g.time<g.phaseUntil){g.m+=(zone.b-lapAt(g.m))*STRETCH;resetMotion();g.carry=32;g.action='';notify('灰雾穿墙',.66)}else if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
@@ -8895,9 +9056,10 @@ function pause(){
   });
  const crisis=Crisis.status();Crisis.hud();
  if(crisis){const msg=document.createElement('p');msg.textContent=crisis.main+'｜'+crisis.sub;$('body').append(msg)}
+ if(g.classic&&!g.scene)Options.button($('body'),'提前追上下一位',()=>{resume();relay(true)});
  if(g.practice||g.teamRun){if(fireUser()){
  const guide=document.createElement('p');guide.textContent='炎王 · 精准松钩 +12，蹬墙 +8，躲障 +10，快落滑铲 +8，登高架 +15。E 地面聚拢、空中延伸、滑铲展开。满焰提速 15%，R 释放焚天，碰拳传递剩余保护。';$('body').append(guide)
- }$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
+ }if(g.portrait===1)$('body').firstChild.after(' · 点头像或按 1–5 指定角色，Q 顺序换人');return}
  if(g.drill||g.event)return;
  const skip=document.createElement('button');
  skip.className='teal';skip.textContent='切换追逐角色  ▷';
@@ -8910,6 +9072,7 @@ function compare(a,b){return b.m-a.m||a.time-b.time}
 function finish(){
  if(g.drill){Crisis.result(false);return}
  if(state==='finished')return;
+ if(g.classic){state='trained';dialog('trained','世界毁灭追上了你',courses[g.track]+' · '+g.laps+' 圈 · '+Math.floor(g.laps*1440+lapAt(g.m)*STRETCH)+' 米',false,[['大厅',home,'soft'],['换地图',()=>selectRace(),'teal'],['再跑一次',()=>start('classic'),'red']]);$('body').textContent='跳过碎石，滑过横梁。长按钩索或连续蹬墙拉开距离。';Momentum.report();Studio.add();return}
  state='finished';$('notice').style.opacity=0;
  const mode=g.mode,t=+(g.time+g.penalty).toFixed(2),entry={m:Math.floor(g.m),time:t,nick:scores.nick,date:new Date().toLocaleDateString('zh-CN')};
  const table=scores[mode];table.push(entry);table.sort(compare);table.splice(10);balance();
@@ -9000,14 +9163,14 @@ function selectRace(fun=false){
  }
  const blurb=document.createElement('small');blurb.className='realmTip';$('body').append(blurb);
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="red" id="soloRun">开始跑圈</button><button class="teal" id="randomRun">随机地图</button><div class="raceHelp">每圈 1440 米 · 自动开始下一圈，暂停可结算<br>蹬墙重按 WD 或 WA。岔口按 S 或点滑行进下层，跳跃穿环加速。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="red" id="soloRun">开始跑圈</button><button class="teal" id="randomRun">随机地图</button><div class="raceHelp">每圈 1440 米 · 自动开始下一圈，暂停可结算<br>逃离崩塌，跳碎石、滑横梁。交替预按 WD、WA 连跳出塔加速。岔口按 S 或点滑行进下层，跳跃穿环加速。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   blurb.textContent=Realms.data[selectedTrack-3]?.[1]||['林间索道 · 连坡飞越','多层立交 · 连环蹬墙','移动货台 · 吊轨快线'][selectedTrack];grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length
  };
  grid.querySelectorAll('.trackSwitch button').forEach((b,i)=>b.onclick=()=>change(i?1:-1));change(0);
  $('randomRun').onclick=()=>change(1+Math.floor(Math.random()*(courses.length-1)));
- if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='每圈 1440 米，暂停可结算。同时按高亮的方向键与跳跃键蹬墙，可预按下一跳。点预挂钩可在出墙后自动挂一次。长按钩索，闪金光时松手。';
+ if(navigator.maxTouchPoints)grid.querySelector('.raceHelp').textContent='长按钩索逃离崩塌。跳过碎石，滑过横梁。方向和跳跃同时按可蹬墙，连跳出塔加速。暂停可提前追上下一位。';
  $('soloRun').onclick=()=>start('classic')
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='race'?Rooms.menu():selectRace(b.dataset.mode==='fun'));

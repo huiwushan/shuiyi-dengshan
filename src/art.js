@@ -134,6 +134,36 @@ class MountainView{
   c.fillStyle=this.gradient(0,h,'#001a360f','#ffeab510','#1120307d');c.fillRect(0,0,w,h);
   c.restore()
  }
+ raceStrip(g){
+  const p=g.pack;if(!p||!p.order.length||performance.now()<g.goAt)return;
+  const c=this.c,w=this.w,h=this.h,small=w<600;
+  const me=p.order.find(o=>o.slot===p.my);if(!me)return;
+  const gap=o=>Math.max(0,(p.order[0].d-o.d)*STRETCH);
+  const limit=p.knock?p.limit:Math.max(90,gap(p.order.at(-1)));
+  const W=Math.min(290,w-(small?146:260)),x=small?14:(w-W)*.5,y=h<500?h-50:small?Math.max(86,h*.135):81;
+  if(W<124)return;
+  const danger=p.warning>0,hot=p.knock&&!p.protected;
+  c.save();
+  if(danger){
+   const rim=c.createLinearGradient(0,0,w,0);
+   rim.addColorStop(0,'#ff542679');rim.addColorStop(.09,'#ff532300');rim.addColorStop(.91,'#ff532300');rim.addColorStop(1,'#ff542679');
+   c.fillStyle=rim;c.fillRect(0,0,w,h)
+  }
+  c.translate(x,y);c.fillStyle='#061728e6';c.beginPath();c.roundRect(0,0,W,43,10);c.fill();
+  const edge=danger?'#ffca42':hot?'#ffca72':'#78e9ec';
+  c.font='bold 12px sans-serif';c.fillStyle=edge;
+  c.textAlign='left';c.fillText(hot?'淘汰线 '+limit+'m':p.knock?'起跑保护':'相对距离',10,15);
+  c.textAlign='right';c.fillStyle='#fff5db';
+  c.fillText(danger?'追回 '+(Math.floor(gap(me)-limit)+1)+'m':me===p.order[0]?'领跑 P'+(p.my+1):'落后 '+Math.round(gap(me))+'m',W-10,15);
+  this.line(14,30,W-14,30,'#507087',3);
+  this.line(14,22,14,38,edge,2);
+  for(const o of [...p.order.filter(o=>o!==me),me]){
+   const xx=W-14-(W-28)*Math.min(1,gap(o)/limit),mine=o===me;
+   this.oval(xx,30,mine?8:7,mine?8:7,mine?'#ffe094':'#89dafa');
+   c.fillStyle='#0a2542';c.textAlign='center';c.font='bold 11px sans-serif';c.fillText(o.slot+1,xx,34)
+  }
+  c.restore()
+ }
  trackMap(g){
   if(g.cam>.01)return;
   const c=this.c,w=this.w,h=this.h,d=clamp(0,lapAt(g.m),LAP);
@@ -142,6 +172,7 @@ class MountainView{
   const point=m=>{const [x,y]=coursePoint(m);return [x*.1775,y*3.35-13]};
   for(let i=0;i<LAP;i+=2)this.line(...point(i),...point(i+2),i<d?'#ffcf68':'#91b1c2',2.8);
   for(const i of [0,240,720])this.oval(...point(i),3,3,'white');
+  if(g.pack)for(const o of g.others)if(!o.done)this.oval(...point(o.d),3.6,3.6,'#68deff');
   this.oval(...point(d),5,5,'#ff6728');this.oval(...point(d),2,2,'white');
   c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='white';
   c.fillText(Math.floor(d*STRETCH)+' / 1440 m',0,23);c.restore()
@@ -287,9 +318,10 @@ class MountainView{
    const [x,y]=at((item.m-base)/STRETCH);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
   c.restore();Routes.drawFork(this,at,s,size,project);
+  if(g.classic&&!g.transfer)Crisis.drawCollapse(this,at,s,px,size,dir);
   Momentum.fx(this,at,px,floor,size,dir);
   if(g.online)for(const p of g.others||[]){
-   if(Math.abs(p.d-s)>52)continue;
+   if(p.done||Math.abs(p.d-s)>52||p.total!=null&&Math.abs(p.total-g.laps*960-s)>52)continue;
    const [X,Y]=p.lower?project(Routes.path(Routes.under(p.d),p.d)):at(p.d);
    c.save();c.translate(X,Y-p.y*size);c.globalAlpha=.77;
    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#fff5c5';c.shadowColor='#142233';c.shadowBlur=4;
@@ -305,7 +337,7 @@ class MountainView{
     c.save();c.translate(X,Y-size*lift);
     const dir=a[5]?(Routes.lifts().find(z=>d>=z.a&&d<z.b)?.dir||1)*(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
     c.globalAlpha=.47;c.shadowColor='#38faff';c.shadowBlur=7;
-    paintRunner(c,{...g,fire:null,pose:null,socket:null,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
+    paintRunner(c,{...g,fire:null,pose:null,socket:null,portrait:a[9]??1,runner:a[7]??g.best.runner,step:read(2),wall:a[5]?{n:a[5]-1,u:0}:null,hook:a[6]==null?null:{angle:a[6]},action:lift?'w':'',flow:0,skin:0},0,0,size,0,lift,read(4));
     c.globalAlpha=.88;this.line(-size*.22,0,size*.22,0,'#86ffff',3);
     this.poly([[-5,-size-12],[5,-size-12],[0,-size-6]],'#8efffa');c.restore()
    }
@@ -342,7 +374,7 @@ class MountainView{
   if(g.facing<0){c.translate(px*2,0);c.scale(-1,1)}
   if(g.chaseLead){
    const d=2.1+Math.min(30,w*.65/scale)*(1-eased(g.chaseLead.p));
-   const sign=g.facing||1,ahead=at(s+d*sign);
+   const sign=g.facing||1,ahead=g.tunnel?project(Routes.path(g.tunnel,s+d*sign)):at(s+d*sign);
    const dx=(ahead[0]-px)*dir,dy=ahead[1]-floor;
    const near=eased((g.chaseLead.p-.72)/.28);
    const u=sign*(dx*Math.cos(pitch)+dy*Math.sin(pitch)),v=dy*Math.cos(pitch)-dx*Math.sin(pitch);
@@ -1024,7 +1056,7 @@ class MountainView{
   c.restore();
   this.passage(g,false);
   if(q===0)this.circuit(g,t);else this.trail(g,t);
-  this.passage(g,true);if(!g.transfer)this.trackMap(g);
+  this.passage(g,true);if(!g.transfer)this.trackMap(g);if(g.pack)this.raceStrip(g);
   if(g.rush>.01){
    c.save();c.globalAlpha=g.rush*.68;
    for(let i=0;i<22;i++){

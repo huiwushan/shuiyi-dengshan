@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('node
  const a=await b.newPage({viewport:{width:390,height:844},offline:!process.argv[2]});
  const errors=[];a.on('pageerror',e=>errors.push(e.message));
  await a.goto(process.argv[2]||require('url').pathToFileURL(path.resolve(__dirname,'../../index.html')).href);
- assert.match(await a.title(),/V6\.3/);
+ assert.match(await a.title(),/V6\.4/);
  await a.evaluate(()=>{
  scores.gold=150;shop();document.querySelectorAll('.outfit button')[4].click();
  if(scores.gold!==50||scores.worn!==4)throw Error('purchase');

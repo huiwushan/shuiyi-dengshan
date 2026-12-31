@@ -3,7 +3,7 @@
 // The local transport is for same-browser playtesting and never contacts a service.
 const Rooms=(()=>{
  const names=['冰冻弹','牵引钩','烟雾弹','反向磁场','能量护盾','时空回溯','引力炸弹'];
- const now=()=>performance.now(),prefix='yykr63-',good=n=>Number.isInteger(n)&&n>=0&&n<5;
+ const now=()=>performance.now(),prefix='yykr64-',good=n=>Number.isInteger(n)&&n>=0&&n<5;
  let room=null,loader=null;
  function lib(){
   if(window.Peer)return Promise.resolve();
@@ -30,7 +30,7 @@ const Rooms=(()=>{
   const net=select(['联网配对','同浏览器多标签测试'],'连接方式'),mode=select(['纯竞速','道具赛','落后淘汰'],'模式'),round=select(['一局定胜负','三局两胜','五局三胜'],'赛制');
   text('房主选图与圈数');const track=select(courses,'选择地图'),laps=select(['1 圈','3 圈','5 圈'],'圈数'),runner=select(squad,'选择角色');
   track.selectedIndex=selectedTrack;runner.selectedIndex=selectedRunner;track.onchange=()=>selectedTrack=track.selectedIndex;runner.onchange=()=>selectedRunner=runner.selectedIndex;
-  const rules=text('');mode.onchange=()=>rules.textContent=['先到终点获胜，可选择多圈或系列赛。','每 150 米获得道具，按 F 或点道具使用。','起跑保护 8 秒，落后领跑者 90 米持续 4 秒出局。追回即重置。最后一人或先到终点者获胜。'][mode.selectedIndex];mode.onchange();
+  const rules=text('');mode.onchange=()=>rules.textContent=['先到终点获胜，可选择多圈或系列赛。','每 150 米获得道具，按 F 使用。地面滑铲超车可使对手短暂减速。','保护 8 秒。淘汰线从 90 米逐渐收至 55 米，越线 4 秒出局。滑铲超车可干扰对手。'][mode.selectedIndex];mode.onchange();
   button('创建房间',()=>open(true,String(100000+Math.floor(Math.random()*900000)),!!net.selectedIndex,mode.selectedIndex===1,round.selectedIndex+1,1+2*laps.selectedIndex,mode.selectedIndex===2));
   const box=text('','div');const input=document.createElement('input');input.placeholder='六位房间号';input.inputMode='numeric';input.maxLength=6;input.className='codeIn';box.append(input);input.value=invite;
   button('备用双人直连',Duel.menu);Options.button(box,'加入房间',()=>{if(/^\d{6}$/.test(input.value))open(false,input.value,!!net.selectedIndex);else input.placeholder='请输入六位数字'});
@@ -91,7 +91,7 @@ const Rooms=(()=>{
  }
  function broadcast(){
   const r=room;
-  const m={t:'list',players:[...r.rosterById.values()].map(p=>({...p,last:0})),round:r.round,phase:r.status,winner:r.winner,champ:r.champ,elapsed:now()-r.start};
+  const m={t:'list',players:[...r.rosterById.values()].map(p=>({...p,last:0})),round:r.round,phase:r.status,limit:r.limit,winner:r.winner,champ:r.champ,elapsed:now()-r.start};
   for(const id of [...r.rosterById.keys()].reverse())wire(id,m)
  }
  function hostIn(id,m){
@@ -107,10 +107,10 @@ const Rooms=(()=>{
   if(r.status!=='race'){
    if(m.t==='ready'){p.ready=!p.ready;broadcast()}
    if(m.t==='start'&&id==='host'&&r.rosterById.size>=2&&[...r.rosterById.values()].every(v=>v.ready&&!v.away)){
-    r.round++;r.start=now()+3200;r.status='race';r.winner=null;
+    r.limit=90;r.round++;r.start=now()+3200;r.status='race';r.winner=null;
     for(const v of r.rosterById.values()){
      if(r.champ!=null)v.wins=0;
-     Object.assign(v,{out:false,danger:0,warning:0,lower:false,done:0,d:0,y:0,step:0,item:-1,next:75,guard:0,ready:false})
+     Object.assign(v,{prev:0,sliding:false,immune:0,hitAt:0,out:false,danger:0,warning:0,lower:false,done:0,d:0,y:0,step:0,item:-1,next:75,guard:0,ready:false})
     }
     r.champ=null;broadcast()
    }
@@ -119,7 +119,7 @@ const Rooms=(()=>{
   if(now()<r.start||p.done||p.out)return;
   if(m.t==='pos'){
    const a=m.a;if(!Array.isArray(a)||a.length!==5||!a.every(Number.isFinite))return;
-   p.lower=m.lower===true;p.d=clamp(0,a[0],960*r.laps);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
+   p.sliding=m.sliding===true;p.lower=m.lower===true;p.d=clamp(0,a[0],960*r.laps);p.y=clamp(0,a[1],4);p.step=a[2]%10000;p.duck=clamp(0,a[3],1);p.face=a[4]===-1?-1:1;
    if(r.items&&p.d>=p.next){p.next+=100;if(p.item<0)p.item=Math.floor(Math.random()*7)}
   }
   if(m.t==='done'&&p.d>960*r.laps-15){p.done=Math.max(.001,(now()-r.start)/1000);p.d=960*r.laps;broadcast()}
@@ -139,8 +139,8 @@ const Rooms=(()=>{
   const previous=r.status==='end',win=previous&&r.winner===r.my;
   state='home';clearKeys();ui.hud.hidden=true;ui.home.hidden=false;ui.canvas.hidden=true;$('itemBtn').hidden=$('spectator').hidden=$('haze').hidden=true;
   dialog('rooms','房间 '+r.code,courses[r.track]+' · '+r.laps+' 圈 · '+(r.knock?'落后淘汰':r.items?'道具赛':'纯竞速')+' · '+(r.target===1?'单局':r.target===2?'三局两胜':'五局三胜'),false,[['退出房间',leave,'soft']]);
-  if(r.host&&!r.local)button('复制邀请链接',async()=>{const url=(location.protocol==='file:'?'https://huiwushan.github.io/shuiyi-dengshan/?v=630':location.origin+location.pathname+'?v=630')+'#room='+r.code;try{await navigator.clipboard.writeText(url);$('eyebrow').textContent='已复制，发给朋友即可加入'}catch{const f=text('','input');f.value=url;f.select()}});
-  if(r.knock)text(previous?(win?'你赢了！':'本局胜者 '+(r.winner==null?'无':'P'+(r.winner+1))):'保护 8 秒 · 落后 90 米持续 4 秒淘汰 · 可追近解除');
+  if(r.host&&!r.local)button('复制邀请链接',async()=>{const url=(location.protocol==='file:'?'https://huiwushan.github.io/shuiyi-dengshan/?v=640':location.origin+location.pathname+'?v=640')+'#room='+r.code;try{await navigator.clipboard.writeText(url);$('eyebrow').textContent='已复制，发给朋友即可加入'}catch{const f=text('','input');f.value=url;f.select()}});
+  if(r.knock)text(previous?(win?'你赢了！':'本局胜者 '+(r.winner==null?'无':'P'+(r.winner+1))):'保护 8 秒 · 淘汰线 90 → 55 米 · 越线 4 秒出局，追回解除');
   if(previous)text(r.champ!=null?'系列冠军 P'+(r.champ+1):win?'本局胜利':'本局结束');
   for(const p of r.roster)text('P'+(p.slot+1)+' '+squad[p.r]+(p.slot===r.my?'（你）':'')+' · '+p.wins+' 胜 '+(p.out?' · 已淘汰 ':p.done?' · '+p.done.toFixed(2)+' 秒 ':'')+(p.away?'掉线':p.ready?'✓ 已准备':'待准备'));
   const me=r.roster.find(p=>p.slot===r.my);
@@ -153,6 +153,11 @@ const Rooms=(()=>{
   if(m.t==='stop')return stop(String(m.reason).slice(0,50));
   if(m.t==='welcome'&&good(m.slot)&&Number.isInteger(m.track)&&courses[m.track]){
    Object.assign(r,{my:m.slot,knock:!!m.knock,track:m.track,items:!!m.items,laps:[1,3,5].includes(m.laps)?m.laps:1,target:m.target});return
+  }
+  if(m.t==='slide'&&r.status==='race'&&m.round===r.round&&g?.room&&!r.finished){
+   if(m.pass)notify('滑铲超车',.65);
+   else if(!g.wall&&!g.hook&&g.lift<.36){g.trippedUntil=g.time+.52;notify('被滑铲 · 起跳可躲',.72)}
+   return
   }
   if(m.t==='hit'&&g?.room&&r.round===m.round&&Number.isInteger(m.k)&&names[m.k]){
    if(g.shield>0&&m.k!==5)return;
@@ -171,7 +176,7 @@ const Rooms=(()=>{
   }
   if(m.t!=='list'||!Array.isArray(m.players)||m.players.length>5||!Number.isInteger(m.round))return;
   if(m.players.some(p=>!p||!good(p.slot)||!good(p.r)||![p.d,p.step,p.face,p.y,p.duck,p.wins,p.done||0].every(Number.isFinite)))return;
-  r.roster=m.players;r.status=m.phase;r.round=m.round;r.winner=m.winner;r.champ=m.champ;
+  r.limit=Number.isFinite(m.limit)?clamp(55,m.limit,90):90;r.roster=m.players;r.status=m.phase;r.round=m.round;r.winner=m.winner;r.champ=m.champ;
   if(m.phase!=='race'){
    const key=JSON.stringify([m.phase,m.players.map(p=>[p.slot,p.ready,p.away,p.wins])]);
    if(key!==r.shown){r.shown=key;lobby()}
@@ -185,6 +190,23 @@ const Rooms=(()=>{
   if(r.knock&&!r.finished&&r.roster.some(p=>p.slot===r.my&&p.out)){r.outOfRace=r.finished=true;state='trained';clearKeys();g.hookHeld=false;g.networkLabel='已淘汰';refresh()}
   g.others=r.roster.filter(p=>p.slot!==r.my&&!p.out).map(p=>({...p,total:p.d,d:p.d%960,id:p.slot+1}));
   if(r.finished)spectate()
+ }
+ // The host compares two snapshots together, so packet arrival order cannot score a pass.
+ function passes(r,t){
+  const racers=[...r.rosterById].filter(([,p])=>!p.done&&!p.out&&!p.away);
+  for(const [id,p] of racers){
+   if(t-r.start<3000||!p.sliding||p.y>.17||p.duck<.38||p.hitAt>t||p.d-p.prev>6||t-p.last>350)continue;
+   for(const [to,q] of racers){
+    if(q===p||q.lower!==p.lower||q.sliding||q.y>.22||q.immune>t||q.d-q.prev>6||t-q.last>350)continue;
+    if(p.d<q.prev||q.d<q.prev)continue;
+    if(!p.lower&&Routes.nearWall(q.d%960,2))continue;
+    if(p.prev>q.prev||p.d<=q.d||p.d-q.d>4||p.d<=p.prev)continue;
+    q.immune=t+2800;p.hitAt=t+1800;
+    if(q.guard){q.guard=0;break}
+    wire(to,{t:'slide',round:r.round});wire(id,{t:'slide',pass:true,round:r.round});break
+   }
+  }
+  for(const [,p] of racers)p.prev=p.d
  }
  function loop(r){
   if(room!==r)return;
@@ -200,11 +222,13 @@ const Rooms=(()=>{
   for(const [id,p] of entries)if(id!=='host'){p.away=t-p.last>3000;if(t-p.last>21000)entries.delete(id)}
   if(r.status==='race'){
    const order=[...entries.values()].sort((a,b)=>(a.done||Infinity)-(b.done||Infinity));
+   if(r.knock||r.items)passes(r,t);
    if(r.knock){
+    r.limit=90-Math.floor(35*clamp(0,(t-r.start-20000)/55000,1));
     const live=order.filter(p=>!p.out).sort((a,b)=>b.d-a.d);
     const first=live[0];
     for(const p of live){
-     if(t-r.start<8000||!first||(first.d-p.d)*STRETCH<90){p.danger=p.warning=0;continue}
+     if(t-r.start<8000||!first||(first.d-p.d)*STRETCH<r.limit){p.danger=p.warning=0;continue}
      p.danger ||= t;
      p.warning=Math.ceil((4000-t+p.danger)/100)/10;
      if(p.warning<=0){p.out=true;p.warning=0}
@@ -223,15 +247,16 @@ const Rooms=(()=>{
  }
  function frame(){
   const r=room;if(!r||r.finished)return;
-  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{lower:!!g.tunnel,a:[g.laps*960+lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
+  if(!r.lastPos||now()-r.lastPos>65){r.lastPos=now();send('pos',{sliding:g.action==='s'&&!g.hook&&!g.wall,lower:!!g.tunnel,a:[g.laps*960+lapAt(g.m),g.lift,g.step,g.duck,g.wall?wallDirection(g.wall.n)*way(lapAt(g.m)):g.facing||1]})}
   const me=r.roster.find(p=>p.slot===r.my);if(!me)return;
   const order=r.roster.filter(p=>!p.out).sort((a,b)=>b.d-a.d);
   g.networkLabel=now()<g.goAt?'倒计时 '+Math.ceil((g.goAt-now())/1000):'P'+(r.my+1)+' · 第 '+(order.indexOf(me)+1)+' / '+order.length+' 名 · '+Math.max(0,(order[0].d-me.d)*STRETCH).toFixed(0)+' m'+(me.guard?' · 护盾':'');
+  g.pack={order,my:r.my,limit:r.knock?r.limit:90,knock:r.knock,warning:me.warning,protected:now()-g.goAt<8000};
   if(r.knock&&now()>=g.goAt){
    const left=Math.ceil((g.goAt+8000-now())/1000);
    g.networkLabel=me.warning>0?'⚠ 淘汰倒计时 '+me.warning.toFixed(1)+' 秒 · 快追！':g.networkLabel+(left>0?' · 保护 '+left+'s':' · 存活 '+order.length);
    const warn=$('spectator');warn.hidden=!(me.warning>0);
-   if(!warn.hidden)warn.textContent='⚠ '+me.warning.toFixed(1)+' 秒内追回 '+Math.ceil((order[0].d-me.d)*STRETCH-89)+' 米'
+   if(!warn.hidden)warn.textContent='追进黄线内即可解除警报'
   }
   $('itemBtn').hidden=!r.items;$('itemBtn').textContent=names[me.item]?names[me.item]+' F':'道具待补';
   $('haze').hidden=!(g.smoke>0)
@@ -250,7 +275,7 @@ const Rooms=(()=>{
   const r=room;
   const p=g.others.filter(o=>!o.done).sort((a,b)=>b.total-a.total)[0];if(!p)return;
   const label=$('spectator');label.hidden=false;label.textContent=(r.outOfRace?'已淘汰':'已完赛')+' · 观战 P'+p.id+'  '+squad[p.r]+'  '+Math.floor(p.total*STRETCH)+' 米';
-  view.draw({...g,tunnel:p.lower?Routes.under(p.d):null,m:loopMetres(p.d),lift:p.y,runner:p.r,step:p.step,pose:null,hook:null,wall:null,others:[],best:null,turn:0,skin:0,courier:false},clock)
+  view.draw({...g,pack:null,tunnel:p.lower?Routes.under(p.d):null,m:loopMetres(p.d),lift:p.y,runner:p.r,step:p.step,pose:null,hook:null,wall:null,others:[],best:null,turn:0,skin:0,courier:false},clock)
  }
  return {menu,close,leave,frame,step,done,use}
 })();
