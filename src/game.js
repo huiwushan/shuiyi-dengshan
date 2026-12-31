@@ -334,7 +334,7 @@ function circuitStep(dt){
     Season.earn();g.rewarded=false;g.runStats.hitsAtLap=g.runStats.hits
    }
    g.lapStart=g.time;g.airTime=0;g.frames=[];g.testGate=0;g.seals=0;
-   g.m-=LAP*STRETCH;g.nextM=loopMetres(0);g.prevM=g.m;g.rows=[];g.row=0;g.drops=[];g.trace=[];g.runStats.after=[];g.fire.deckEnd=-1;g.pad=null;g.express=null;g.vine=0;g.history=[];g.routeBurst=null;
+   g.m-=LAP*STRETCH;g.nextM=loopMetres(0);g.prevM=g.m;g.rows=[];g.row=0;g.drops=[];g.trace=[];g.runStats.after=[];g.fire.deckEnd=-1;g.pad=null;g.express=null;g.vine=0;g.history=[];g.routeBurst=null;g.tunnel=null;g.takeLow=0;
    extendRun();notify('第 '+g.laps+' 圈 · '+time.toFixed(2)+' 秒  /  继续跑！',1.5);return
   }
   if(g.practice){
@@ -348,9 +348,9 @@ function circuitStep(dt){
   sound(840,.25,'sine',.055,1230)
  }
  if(g.express&&x>=g.express[0])return;
- const h=bridge(g.m),before=g.lift;
+ const h=g.tunnel?0:bridge(g.m),before=g.lift;
  if(g.practice&&!g.started)return;
- const pad=springAt(x);
+ const pad=g.tunnel?undefined:springAt(x);
  if(pad===undefined)g.pad=null;
  if(pad!=null&&g.pad!==pad&&g.speed>1&&!g.onDeck&&!g.hook&&!g.action&&g.lift<.01){
   g.pad=pad;g.action='w';g.age=0;g.vy=6.34;g.jumps=1;g.hop=.28;g.bonusFlash=.32;
@@ -437,7 +437,7 @@ function biome(m){
 }
 
 function collect(dt){
- if(g.practice&&!g.started)return;
+ if(g.tunnel||g.practice&&!g.started)return;
  g.boost=Math.max(0,g.boost-dt);
  g.rush+=clamp(-dt*2.5,(g.boost>0?1:0)-g.rush,dt*3.1);
  for(const item of g.drops){
@@ -507,7 +507,7 @@ function readBest(track,n=3){
 function traceRace(){
  if(g.online||!g.practice||!g.started||state!=='playing')return;
  if(g.frames.length>=18000||g.frames.length>(g.time-(g.lapStart||0))*15)return;
- g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner])
+ g.frames.push([+lapAt(g.m).toFixed(2),+g.lift.toFixed(2),+g.step.toFixed(2),g.facing||1,+g.duck.toFixed(2),g.wall?g.wall.n+1:0,g.hook?+g.hook.angle.toFixed(3):null,g.runner,+!!g.tunnel])
 }
 function raceRecord(time){
  const was=g.best;
@@ -689,6 +689,7 @@ function action(k){
   sound(250,.09,'sine',.024,375);return
  }
  if(!g.action&&!g.hook&&!g.onDeck&&(k==='w'||k==='s'))g.dodge={jump:k==='w',time:g.time};
+ if(g.practice&&k==='s'&&!g.tunnel)g.takeLow=g.time+.86;
  actVertical(k);
 }
 // These light gates test timing without blocking either route.
@@ -733,8 +734,8 @@ function simulate(dt){
   advance(dt,clamp(-21*firePace()*paceBonus,targetSpeed,21*firePace()*paceBonus)*bonus)
  }
  if(g.cam===0)Routes.flow(dt);
- g.m+=dt*g.speed;Realms.pace(dt,before);
- const zone=Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
+ g.m+=dt*g.speed;Routes.choose(before);if(!g.tunnel)Realms.pace(dt,before);
+ const zone=!g.tunnel&&Routes.lifts().find(w=>before<w.a&&lapAt(g.m)>=w.a&&lapAt(g.m)<w.b);
  if(zone&&g.time<g.phaseUntil){g.m+=(zone.b-lapAt(g.m))*STRETCH;resetMotion();g.carry=32;g.action='';notify('灰雾穿墙',.66)}else if(zone||before<708&&lapAt(g.m)>=708&&lapAt(g.m)<744){
   g.m+=((zone?.a??708)-lapAt(g.m))*STRETCH;g.express=null;g.onDeck=false;g.action='';resetMotion();
   g.runStats.streak=0;g.wall={since:g.time,clean:true,zone,n:0,moving:false,u:0};g.socket=null;$('notice').style.opacity=0;g.drive=g.speed=g.idle=0;g.bend=null;g.facing=1;
@@ -758,7 +759,7 @@ function simulate(dt){
  circuitStep(dt);flight(dt);
  if(g.cam===0){
   const gate=gates[g.testGate];
-  if(gate&&lapAt(g.m)>=gate.d){perfectTest(gate.jump,lapAt(g.m)-gate.d);g.testGate++}
+  if(gate&&lapAt(g.m)>=gate.d){if(!g.tunnel)perfectTest(gate.jump,lapAt(g.m)-gate.d);g.testGate++}
  }
  if((g.hookHeld||g.time<g.autoAim)&&!g.express&&!g.hookDelay&&(lapAt(g.m)<695||lapAt(g.m)>744)&&g.cam===0&&!g.hook&&!g.dives&&!g.waitKey&&(g.onDeck||g.lift<2.26)&&g.vy<=.7&&g.speed>1)attach();
  const r=g.rows[g.row];
@@ -966,7 +967,7 @@ function selectRace(fun=false){
  }
  const blurb=document.createElement('small');blurb.className='realmTip';$('body').append(blurb);
  const grid=document.createElement('div');grid.className='funGrid';$('body').append(grid);
- grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="red" id="soloRun">开始跑圈</button><button class="teal" id="randomRun">随机地图</button><div class="raceHelp">每圈 1440 米 · 自动开始下一圈，暂停可结算<br>每跳重按 WD 或 WA，可提前按。长按等梁，绳子闪金光时松手。</div>';
+ grid.innerHTML='<div class="trackSwitch"><button aria-label="上一条赛道">‹</button><b aria-live="polite"></b><button aria-label="下一条赛道">›</button></div><button class="red" id="soloRun">开始跑圈</button><button class="teal" id="randomRun">随机地图</button><div class="raceHelp">每圈 1440 米 · 自动开始下一圈，暂停可结算<br>蹬墙重按 WD 或 WA。岔口按 S 或点滑行进下层，跳跃穿环加速。</div>';
  const change=delta=>{
   selectedTrack=(selectedTrack+delta+courses.length)%courses.length;
   blurb.textContent=Realms.data[selectedTrack-3]?.[1]||['林间索道 · 连坡飞越','多层立交 · 连环蹬墙','移动货台 · 吊轨快线'][selectedTrack];grid.querySelector('b').textContent=courses[selectedTrack]+medal(selectedTrack)+' · '+(selectedTrack+1)+' / '+courses.length

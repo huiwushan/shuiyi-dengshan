@@ -1,6 +1,8 @@
-# 阳阳快跑 · V6.2
+# 阳阳快跑 · V6.3
 
-[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=620) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=620#tracks)
+[在线试玩](https://huiwushan.github.io/shuiyi-dengshan/?v=630) · [选择跑者与赛道](https://huiwushan.github.io/shuiyi-dengshan/?v=630#tracks)
+
+V6.3 经典和竞速的 11 张图新增 31 处分岔。看见下层标志时按 S 或点滑行，跳起穿环可加速，沿上层跑则继续蹬墙。房主选择落后淘汰后，起跑保护 8 秒，落后领跑者 90 米持续 4 秒淘汰，追近解除，出局后自动观战。先到终点或最后留下的玩家获胜。请所有人使用相同版本。
 
 V6.2 经典模式为横版无限圈，新增云海栈道、霓虹下城和风暴船坞。竞速直接进入房间，房主可以从 11 张图中选图，设置 1、3 或 5 圈后复制邀请链接。竖版追逐与接力移至娱乐模式。
 

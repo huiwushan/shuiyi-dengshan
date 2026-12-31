@@ -14,6 +14,62 @@ const Routes=(()=>{
   [[60,113,'吊装通道'],[381,425,'吊车横梁'],[807,847,'港区吊轨'],[196,230,'跨海索桥',1],[465,518,'吊臂飞渡',1],[641,687,'灯塔航线',1],[899,945,'离港快线',1]]
  ];
  Realms.extend(beams,shafts,lanes);
+ // A second road skirts the secondary towers. Both paths share race progress.
+ const bypasses=shafts.map((row,k)=>row.map((wall,j)=>{
+  const a=wall.a-16,b=wall.b+26+4*((k+j)%3);
+  return {a,b,wall,depth:1.4+.32*((k+j)%3),badge:wall.a+4}
+ }).filter(z=>z.a>4&&z.b<952&&(z.b<214||z.a>266&&z.b<694||z.a>750)&&!row.some(w=>w!==z.wall&&w.a<z.b+4&&w.b>z.a-4)));
+ const under=d=>bypasses[g.track].find(z=>d>=z.a&&d<z.b);
+ function path(z,d){
+  if(!z||d<z.a||d>=z.b)return coursePoint(d);
+  const u=(d-z.a)/(z.b-z.a),[x,y]=coursePoint(z.a),[X,Y]=coursePoint(z.b);
+  return [x+(X-x)*u,y+(Y-y)*eased(u)+z.depth*Math.sin(Math.PI*u)**2]
+ }
+ function choose(before){
+  if(!g.practice)return;
+  const d=lapAt(g.m);
+  if(g.tunnel&&(d>=g.tunnel.b||d<g.tunnel.a)){
+   g.tunnel=null;g.carry=Math.max(21,g.speed);g.turbo=false
+  }
+  const z=under(d);
+  if(!z)return;
+  if(before<z.a&&g.time<g.takeLow){
+   resetMotion();g.express=null;g.onDeck=false;g.action='s';g.age=0;g.tunnel=z;g.turbo=false;g.takeLow=0;
+   notify('下层通道 · 跳起吃光环',1.1)
+  }
+  if(g.tunnel&&before<z.badge&&d>=z.badge&&g.lift>.38){
+   g.turbo=true;notify('穿环成功 · 加速出弯',.95)
+  }
+ }
+ function drawFork(v,at,s,H,project){
+  if(!g.practice)return;
+  const c=v.c;
+  for(const z of bypasses[g.track]){
+   if(s<z.a-45||s>z.b+36)continue;
+   const active=g.tunnel===z,ink=active?'#68fff3':'#ffdc86';
+   c.save();c.globalAlpha=active?1:.78;
+   const point=d=>project(path(z,d));
+   for(let i=z.a;i<z.b;i++){
+    const [x,y]=point(i),[X,Y]=point(i+1);
+    v.line(x,y+H*.09,X,Y+H*.09,'#09192c',H*.25);
+    v.line(x,y-2,X,Y-2,ink,4);
+    if(i%5===0)v.line(x,y+7,x,y+H*.45,'#395a73',4)
+   }
+   const [x,y]=point(z.badge);
+   if(!active||!g.turbo){
+    c.beginPath();c.ellipse(x,y-H*1.05,H*.31,H*.62,0,0,Math.PI*2);
+    c.lineWidth=4;c.strokeStyle='#ffd759';c.shadowBlur=12;c.shadowColor='#ffa520';c.stroke();c.shadowBlur=0;
+    c.font='bold 14px sans-serif';c.textAlign='center';c.fillStyle='#ffedac';c.fillText('↑',x,y-H)
+   }
+   if(s<z.a+1){
+    const [a,b]=at(z.a);
+    c.fillStyle='#0a1e36';c.beginPath();c.roundRect(a-63,b-2*H-14,126,29,9);c.fill();
+    c.textAlign='center';c.font='bold 14px sans-serif';c.fillStyle=ink;c.fillText('↓ 滑行进下层',a,b-2*H+5);
+    for(let j=0;j<3;j++){let [u,h]=at(z.a-j*2);v.line(u-6,h-17,u,h-10,ink,3);v.line(u+6,h-17,u,h-10,ink,3)}
+   }
+   c.restore()
+  }
+ }
  const decks=[[186,209],[472,501],[751,785],[879,917]];
  const lifts=()=>shafts[g.track];
  function nearWall(d,margin=0){
@@ -39,7 +95,7 @@ const Routes=(()=>{
   if(d<0||d>=LAP||d>=692&&d<=750||lifts().some(w=>d>w.a-7&&d<w.b+4))return null;
   return beams[g.track].find(b=>d>=b.a&&d<=b.b)
  }
- function socket(){
+ function socket(){if(g.tunnel)return;
   const d=lapAt(g.m);
   for(const offset of [10,8,12,6,4]){
    let at=g.m+offset;const m=lapAt(at),beam=beamAt(m);
@@ -67,7 +123,7 @@ const Routes=(()=>{
    notify(entry[2]+' · 已进入',1)
   }
  }
- function flow(dt){
+ function flow(dt){if(g.tunnel){g.speed=g.turbo?39:19;return}
   const d=lapAt(g.m);
   if(g.express&&d>=g.express[1]){g.express=null;g.onDeck=false;g.action='w';g.vy=2.4;g.carry=34}
   if(g.express&&d>=g.express[0]){
@@ -171,7 +227,7 @@ const Routes=(()=>{
   }
   c.restore()
  }
- return {nearWall,shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
+ return {path,choose,under,drawFork,nearWall,shape,lifts,beamAt,socket,deck,release,flow,scenery,roof,lanes}
 })();
 function wallCount(){return g.wall?.zone?.count||g.tower}
 function wallDirection(n){return (g.wall?.zone?.dir||1)*(n%2?-1:1)}

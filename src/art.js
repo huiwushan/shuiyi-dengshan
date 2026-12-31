@@ -148,18 +148,18 @@ class MountainView{
  }
  circuit(g,t){
   const c=this.c,w=this.w,h=this.h,s=lapAt(g.m),base=g.m-s*STRETCH;
-  const zoom=g.runStats?.zoom||1,pos=coursePoint(s),scale=zoom*STRETCH*w/(w<h?36:55),size=zoom*Math.min(h*.116,w*.151);
+  const zoom=g.runStats?.zoom||1,pos=Routes.path(g.tunnel,s),scale=zoom*STRETCH*w/(w<h?36:55),size=zoom*Math.min(h*.116,w*.151);
   const turn=eased((s-198)/84)-eased((s-678)/84);
   const dir=s>=240&&s<720?-1:1;
   const towerCam=eased((s-683)/22)-eased((s-744)/20);
-  const zone=Routes.lifts().find(z=>s>z.a-17&&s<z.b+17);
+  const zone=!g.tunnel&&Routes.lifts().find(z=>s>z.a-17&&s<z.b+17);
   const focus=zone?eased((s-zone.a+17)/17)-eased((s-zone.b)/17):0;
   let px=w*(.24+.52*turn)*(1-towerCam)+(w*.5+(pos[0]+222)*scale)*towerCam-dir*scale*1.6*(g.recoil>0?Math.sin(g.recoil/.24*Math.PI):0);
   if(zone)px+=(w*.5+(pos[0]-coursePoint(zone.a)[0]-zone.dir*3.6)*scale-px)*focus;
   const inTower=eased((s-683)/22)-eased((s-744)/20);
   const shake=reduceMotion.matches?0:Math.max(0,1-(g.time-(g.runStats?.land??-10))*6);
   const floor=shake*3*Math.sin(g.time*87)+h*(w<h?.70:.765)+size*(.14*g.rise+.27*(pos[1]-(towerHeight()*turn)))*(1-inTower)-inTower*h*.09;
-  const at=m=>{const [x,y]=coursePoint(m);return [px+(x-pos[0])*scale,floor+(y-pos[1])*size]};
+  const project=([x,y])=>[px+(x-pos[0])*scale,floor+(y-pos[1])*size],at=m=>project(coursePoint(m));
   if(g.port)PortCourse.draw(this,pos[0]*scale,s,t);
   if(g.canal){
    c.save();c.fillStyle=this.gradient(0,h,'#2b12636b','#ee678354','#146c91d9');c.fillRect(0,0,w,h);
@@ -183,6 +183,7 @@ class MountainView{
    }c.restore()
   }
   Realms.backdrop(this,pos[0]*scale,t);
+  c.save();if(g.tunnel)c.globalAlpha=.26;
   // Stations and direction markers are anchored to the same coordinates as the track.
   for(const [m,label] of [[14,'01  松岭站'],[84,'02  凌空桥'],[173,'03  东隧道'],[293,'04  地下河'],[410,'05  泵站'],[514,'06  回声谷'],[650,'07  地下西站'],[783,'08  西塔'],[855,'09  云台'],[932,'10  终点']]){
    const [x,y]=at(m);if(Math.abs(m-s)>60||x< -160||x>w+160)continue;
@@ -285,10 +286,11 @@ class MountainView{
    if(item.gone||Math.abs(item.m-g.m)>34)continue;
    const [x,y]=at((item.m-base)/STRETCH);this.pickup(x,y-size*(item.level??.43),size*.119,item.kind==='bolt',t+item.m)
   }
+  c.restore();Routes.drawFork(this,at,s,size,project);
   Momentum.fx(this,at,px,floor,size,dir);
   if(g.online)for(const p of g.others||[]){
    if(Math.abs(p.d-s)>52)continue;
-   const [X,Y]=at(p.d);
+   const [X,Y]=p.lower?project(Routes.path(Routes.under(p.d),p.d)):at(p.d);
    c.save();c.translate(X,Y-p.y*size);c.globalAlpha=.77;
    c.textAlign='center';c.font='bold 13px sans-serif';c.fillStyle='#fff5c5';c.shadowColor='#142233';c.shadowBlur=4;
    c.fillText('P'+p.id+' '+squad[p.r],0,-size-10);
@@ -298,7 +300,7 @@ class MountainView{
   if(g.best&&g.started&&g.time-(g.lapStart||0)<g.best.time){
    const frames=g.best.frames,u=(g.time-(g.lapStart||0))*15,i=Math.min(frames.length-1,Math.floor(u)),a=frames[i],b=frames[i+1]||a;
    const read=k=>a[k]+(b[k]-a[k])*(u-i);
-   const d=read(0),[X,Y]=at(d),lift=read(1);
+   const d=read(0),[X,Y]=a[8]?project(Routes.path(Routes.under(d),d)):at(d),lift=read(1);
    if(Math.abs(d-s)<60){
     c.save();c.translate(X,Y-size*lift);
     const dir=a[5]?(Routes.lifts().find(z=>d>=z.a&&d<z.b)?.dir||1)*(a[5]%2?1:-1):way(d)*a[3];c.scale(dir,1);
